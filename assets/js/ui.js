@@ -503,7 +503,7 @@ window.playImdb = async function(tmdbId) {
         const r = await fetch('api/api_get_imdb_id.php?tmdb_id=' + tmdbId);
         const d = await r.json();
         if (d.success) {
-            window.open('https://vidsrc.sh/embed/' + d.imdb_id, '_blank');
+            window.open('https://vidsrc.sh/embed/movie/' + d.imdb_id + '?ds_lang=fr,en', '_blank');
         } else {
             alert(d.message || 'ID IMDb introuvable');
         }
@@ -521,7 +521,7 @@ window.playImdbEpisode = async function(tmdbId, season, episode) {
         const r = await fetch('api/api_get_imdb_id.php?tmdb_id=' + tmdbId + '&type=tv');
         const d = await r.json();
         if (d.success) {
-            window.open('https://vidsrc.sh/embed/' + d.imdb_id + '/' + season + '/' + episode, '_blank');
+            window.open('https://vidsrc.sh/embed/tv/' + d.imdb_id + '/' + season + '/' + episode + '?ds_lang=fr,en&autonext=1', '_blank');
         } else {
             alert(d.message || 'ID IMDb introuvable');
         }

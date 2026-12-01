@@ -959,8 +959,14 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                         <div class="provider-section">
                             <span class="provider-type" style="opacity:0.4;">VIP</span>
                             <div class="provider-logos">
-                                <?php $episodeVidsrcId = $content['imdb_id'] ?? $content['tmdb_id']; ?>
-                                <a href="https://vidsrc.sh/embed/<?= h($episodeVidsrcId) ?>" target="_blank" rel="noopener noreferrer" style="background:none; border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.45); font-size:0.6rem; text-decoration:none; text-transform:uppercase; letter-spacing:1px; padding:7px 12px; border-radius:8px; white-space:nowrap;">
+                                <?php
+                                    $vidsrcEpUrl = 'https://vidsrc.sh/embed/tv/'
+                                        . h($content['series_id'])
+                                        . '/' . h($content['season_number'])
+                                        . '/' . h($content['episode_number'])
+                                        . '?ds_lang=fr,en&autonext=1';
+                                ?>
+                                <a href="<?= $vidsrcEpUrl ?>" target="_blank" rel="noopener noreferrer" style="background:none; border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.45); font-size:0.6rem; text-decoration:none; text-transform:uppercase; letter-spacing:1px; padding:7px 12px; border-radius:8px; white-space:nowrap;">
                                     ▶ Lire l'épisode
                                 </a>
                             </div>
