@@ -143,6 +143,28 @@ try {
     error_log("Failed to create series_dna table: " . $e->getMessage());
 }
 
+// Création de la table watch_progress si elle n'existe pas
+try {
+    getPDO()->exec("
+        CREATE TABLE IF NOT EXISTS watch_progress (
+            id             INT AUTO_INCREMENT PRIMARY KEY,
+            user_id        VARCHAR(64)        NOT NULL,
+            content_type   ENUM('movie','tv') NOT NULL,
+            tmdb_id        INT                NOT NULL,
+            season_number  SMALLINT           NULL,
+            episode_number SMALLINT           NULL,
+            progress       FLOAT              DEFAULT 0,
+            duration       FLOAT              DEFAULT 0,
+            completed      TINYINT(1)         DEFAULT 0,
+            updated_at     TIMESTAMP          DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            UNIQUE KEY uk_user_content (user_id, content_type, tmdb_id, season_number, episode_number),
+            INDEX idx_user_updated (user_id, updated_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+} catch (Throwable $e) {
+    error_log("Failed to create watch_progress table: " . $e->getMessage());
+}
+
 // Création de la table series_episodes si elle n'existe pas
 try {
     getPDO()->exec("

@@ -496,39 +496,21 @@ window.cancelReply = function () {
     if (indicator) indicator.style.display = 'none';
 };
 
-window.playImdb = async function(tmdbId) {
-    const btn = document.getElementById('btn-play-imdb');
-    if (btn) { btn.textContent = '⏳ Chargement…'; btn.disabled = true; }
-    try {
-        const r = await fetch('api/api_get_imdb_id.php?tmdb_id=' + tmdbId);
-        const d = await r.json();
-        if (d.success) {
-            window.open('https://vidsrc.sh/embed/movie/' + d.imdb_id + '?ds_lang=fr,en', '_blank');
-        } else {
-            alert(d.message || 'ID IMDb introuvable');
-        }
-    } catch(e) {
-        alert('Erreur réseau');
-    } finally {
-        if (btn) { btn.textContent = '▶ Lire via IMDb'; btn.disabled = false; }
+window.playImdb = function(tmdbId) {
+    if (typeof openVidsrcModal === 'function') {
+        openVidsrcModal(
+            'https://vidsrc.sh/embed/movie/' + tmdbId + '?ds_lang=fr,en',
+            { type: 'movie', tmdb_id: tmdbId }
+        );
     }
 };
 
-window.playImdbEpisode = async function(tmdbId, season, episode) {
-    const btn = document.getElementById('btn-play-imdb-tv');
-    if (btn) { btn.textContent = '⏳ Chargement…'; btn.disabled = true; }
-    try {
-        const r = await fetch('api/api_get_imdb_id.php?tmdb_id=' + tmdbId + '&type=tv');
-        const d = await r.json();
-        if (d.success) {
-            window.open('https://vidsrc.sh/embed/tv/' + d.imdb_id + '/' + season + '/' + episode + '?ds_lang=fr,en&autonext=1', '_blank');
-        } else {
-            alert(d.message || 'ID IMDb introuvable');
-        }
-    } catch(e) {
-        alert('Erreur réseau');
-    } finally {
-        if (btn) { btn.textContent = '▶ IMDb Player'; btn.disabled = false; }
+window.playImdbEpisode = function(tmdbId, season, episode) {
+    if (typeof openVidsrcModal === 'function') {
+        openVidsrcModal(
+            'https://vidsrc.sh/embed/tv/' + tmdbId + '/' + season + '/' + episode + '?ds_lang=fr,en&autonext=1',
+            { type: 'tv', tmdb_id: tmdbId, season: season, episode: episode }
+        );
     }
 };
 

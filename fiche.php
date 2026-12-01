@@ -960,15 +960,23 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                             <span class="provider-type" style="opacity:0.4;">VIP</span>
                             <div class="provider-logos">
                                 <?php
-                                    $vidsrcEpUrl = 'https://vidsrc.sh/embed/tv/'
-                                        . h($content['series_id'])
-                                        . '/' . h($content['season_number'])
-                                        . '/' . h($content['episode_number'])
+                                    $vsEpUrl = 'https://vidsrc.sh/embed/tv/'
+                                        . (int)$content['series_id'] . '/'
+                                        . (int)$content['season_number'] . '/'
+                                        . (int)$content['episode_number']
                                         . '?ds_lang=fr,en&autonext=1';
+                                    $vsEpCtx = htmlspecialchars(json_encode([
+                                        'type'    => 'tv',
+                                        'tmdb_id' => (int)$content['series_id'],
+                                        'season'  => (int)$content['season_number'],
+                                        'episode' => (int)$content['episode_number'],
+                                    ]), ENT_QUOTES);
                                 ?>
-                                <a href="<?= $vidsrcEpUrl ?>" target="_blank" rel="noopener noreferrer" style="background:none; border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.45); font-size:0.6rem; text-decoration:none; text-transform:uppercase; letter-spacing:1px; padding:7px 12px; border-radius:8px; white-space:nowrap;">
+                                <button data-url="<?= h($vsEpUrl) ?>" data-ctx="<?= $vsEpCtx ?>"
+                                        onclick="openVidsrcModal(this.dataset.url, JSON.parse(this.dataset.ctx))"
+                                        style="background:none; border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.45); font-size:0.6rem; cursor:pointer; text-transform:uppercase; letter-spacing:1px; padding:7px 12px; border-radius:8px; white-space:nowrap;">
                                     ▶ Lire l'épisode
-                                </a>
+                                </button>
                             </div>
                         </div>
                     </div>
