@@ -328,6 +328,38 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    document.querySelectorAll('.h-scroll').forEach(scroll => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'h-scroll-wrapper';
+        scroll.parentNode.insertBefore(wrapper, scroll);
+        wrapper.appendChild(scroll);
+
+        const prev = document.createElement('button');
+        prev.className = 'h-scroll-arrow prev is-hidden';
+        prev.innerHTML = '&#8249;';
+        prev.setAttribute('aria-label', 'Précédent');
+
+        const next = document.createElement('button');
+        next.className = 'h-scroll-arrow next';
+        next.innerHTML = '&#8250;';
+        next.setAttribute('aria-label', 'Suivant');
+
+        wrapper.appendChild(prev);
+        wrapper.appendChild(next);
+
+        const amt = 420;
+
+        function sync() {
+            prev.classList.toggle('is-hidden', scroll.scrollLeft <= 4);
+            next.classList.toggle('is-hidden', scroll.scrollLeft >= scroll.scrollWidth - scroll.clientWidth - 4);
+        }
+
+        prev.addEventListener('click', () => scroll.scrollBy({ left: -amt, behavior: 'smooth' }));
+        next.addEventListener('click', () => scroll.scrollBy({ left:  amt, behavior: 'smooth' }));
+        scroll.addEventListener('scroll', sync, { passive: true });
+        sync();
+    });
 });
 </script>
 </body>
