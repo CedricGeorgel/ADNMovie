@@ -514,14 +514,14 @@ window.playImdb = async function(tmdbId) {
     }
 };
 
-window.playImdbTv = async function(tmdbId) {
+window.playImdbEpisode = async function(tmdbId, season, episode) {
     const btn = document.getElementById('btn-play-imdb-tv');
     if (btn) { btn.textContent = '⏳ Chargement…'; btn.disabled = true; }
     try {
         const r = await fetch('api/api_get_imdb_id.php?tmdb_id=' + tmdbId + '&type=tv');
         const d = await r.json();
         if (d.success) {
-            window.open('https://vidsrc.sh/embed/' + d.imdb_id, '_blank');
+            window.open('https://vidsrc.sh/embed/' + d.imdb_id + '/' + season + '/' + episode, '_blank');
         } else {
             alert(d.message || 'ID IMDb introuvable');
         }

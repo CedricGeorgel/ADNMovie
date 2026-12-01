@@ -665,16 +665,6 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                                 </div>
                             </div>
                         <?php endif; ?>
-                        <?php if (function_exists('has_role') && has_role('moderator')): ?>
-                            <div class="provider-section" style="margin-top:10px;">
-                                <span class="provider-type" style="opacity:0.4;">VIP</span>
-                                <div class="provider-logos">
-                                    <button id="btn-play-imdb-tv" onclick="window.playImdbTv(<?= (int)$tmdbId ?>)" style="background:none; border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.45); font-size:0.6rem; cursor:pointer; text-transform:uppercase; letter-spacing:1px; padding:7px 12px; border-radius:8px; white-space:nowrap;">
-                                        ▶ IMDb Player
-                                    </button>
-                                </div>
-                            </div>
-                        <?php endif; ?>
                         <div class="justwatch-attribution">
                             <small>Données fournies par JustWatch via TMDB</small>
                         </div>
@@ -682,20 +672,7 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                 </div>
                 <?php else: ?>
                 <div class="movie-streaming" style="margin-top:30px;">
-                    <?php if (function_exists('has_role') && has_role('moderator')): ?>
-                        <div class="watch-providers">
-                            <div class="provider-section">
-                                <span class="provider-type" style="opacity:0.4;">VIP</span>
-                                <div class="provider-logos">
-                                    <button id="btn-play-imdb-tv" onclick="window.playImdbTv(<?= (int)$tmdbId ?>)" style="background:none; border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.45); font-size:0.6rem; cursor:pointer; text-transform:uppercase; letter-spacing:1px; padding:7px 12px; border-radius:8px; white-space:nowrap;">
-                                        ▶ IMDb Player
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    <?php else: ?>
-                        <p class="no-providers">Non disponible en streaming actuellement.</p>
-                    <?php endif; ?>
+                    <p class="no-providers">Non disponible en streaming actuellement.</p>
                 </div>
                 <?php endif; ?>
 
@@ -973,6 +950,21 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                 <div class="movie-synopsis" style="margin-top:30px;">
                     <h3 style="font-size:0.8rem; letter-spacing:2px; color:var(--text-dim); margin-bottom:10px;">SYNOPSIS</h3>
                     <p style="line-height:1.6; color:var(--text-muted);"><?= h($content['synopsis']) ?></p>
+                </div>
+                <?php endif; ?>
+
+                <?php if (function_exists('has_role') && has_role('moderator')): ?>
+                <div class="movie-streaming" style="margin-top:20px;">
+                    <div class="watch-providers">
+                        <div class="provider-section">
+                            <span class="provider-type" style="opacity:0.4;">VIP</span>
+                            <div class="provider-logos">
+                                <button id="btn-play-imdb-tv" onclick="window.playImdbEpisode(<?= (int)$tmdbId ?>, <?= (int)$season ?>, <?= (int)$episode ?>)" style="background:none; border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.45); font-size:0.6rem; cursor:pointer; text-transform:uppercase; letter-spacing:1px; padding:7px 12px; border-radius:8px; white-space:nowrap;">
+                                    ▶ IMDb Player
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <?php endif; ?>
 
