@@ -503,7 +503,7 @@ window.playImdb = async function(tmdbId) {
         const r = await fetch('api/api_get_imdb_id.php?tmdb_id=' + tmdbId);
         const d = await r.json();
         if (d.success) {
-            window.open('https://player.imdb.su/embed/movie/' + d.imdb_id, '_blank');
+            window.open('https://vidsrc.sh/embed/' + d.imdb_id, '_blank');
         } else {
             alert(d.message || 'ID IMDb introuvable');
         }
