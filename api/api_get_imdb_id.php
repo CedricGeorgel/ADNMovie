@@ -10,7 +10,7 @@ require_once __DIR__ . '/../functions/auth_role_helper.php';
 
 header('Content-Type: application/json');
 
-if (!has_role('admin')) {
+if (!has_role('moderator')) {
     exit(json_encode(['success' => false, 'message' => 'Accès refusé']));
 }
 
