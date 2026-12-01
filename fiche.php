@@ -953,15 +953,16 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                 </div>
                 <?php endif; ?>
 
-                <?php if (function_exists('has_role') && has_role('moderator')): ?>
+                <?php if (function_exists('has_role') && has_role('moderator') && (!empty($content['tmdb_id']) || !empty($content['imdb_id']))): ?>
                 <div class="movie-streaming" style="margin-top:20px;">
                     <div class="watch-providers">
                         <div class="provider-section">
                             <span class="provider-type" style="opacity:0.4;">VIP</span>
                             <div class="provider-logos">
-                                <button id="btn-play-imdb-tv" onclick="window.playImdbEpisode(<?= (int)$tmdbId ?>, <?= (int)$season ?>, <?= (int)$episode ?>)" style="background:none; border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.45); font-size:0.6rem; cursor:pointer; text-transform:uppercase; letter-spacing:1px; padding:7px 12px; border-radius:8px; white-space:nowrap;">
-                                    ▶ IMDb Player
-                                </button>
+                                <?php $episodeVidsrcId = $content['tmdb_id'] ?? $content['imdb_id']; ?>
+                                <a href="https://vidsrc.sh/embed/<?= h($episodeVidsrcId) ?>" target="_blank" rel="noopener noreferrer" style="background:none; border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.45); font-size:0.6rem; text-decoration:none; text-transform:uppercase; letter-spacing:1px; padding:7px 12px; border-radius:8px; white-space:nowrap;">
+                                    ▶ Lire l'épisode
+                                </a>
                             </div>
                         </div>
                     </div>

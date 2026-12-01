@@ -232,7 +232,7 @@ function fetch_tmdb_episode(int $seriesId, int $seasonNumber, int $episodeNumber
     $url = "https://api.themoviedb.org/3/tv/{$seriesId}/season/{$seasonNumber}/episode/{$episodeNumber}"
          . "?api_key=" . TMDB_API_KEY
          . "&language=fr-FR"
-         . "&append_to_response=credits";
+         . "&append_to_response=credits,external_ids";
 
     $response = @file_get_contents($url);
     if (!$response) return null;
@@ -273,6 +273,8 @@ function fetch_tmdb_episode(int $seriesId, int $seasonNumber, int $episodeNumber
         'runtime'        => $data['runtime'] ?? null,
         'cast'           => $cast,
         'content_type'   => 'episode',
+        'tmdb_id'        => $data['id'] ?? null,
+        'imdb_id'        => $data['external_ids']['imdb_id'] ?? null,
     ];
 }
 
