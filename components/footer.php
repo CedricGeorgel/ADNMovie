@@ -13,8 +13,7 @@ function renderFooter() {
                     aria-label="Fermer">✕</button>
         </div>
         <iframe id="vidsrc-frame" src="" style="flex:1;width:100%;border:none;"
-                allowfullscreen allow="autoplay; fullscreen; picture-in-picture"
-                sandbox="allow-scripts allow-same-origin allow-presentation allow-pointer-lock"></iframe>
+                allowfullscreen allow="autoplay; fullscreen; picture-in-picture"></iframe>
         <div id="vidsrc-next-banner" style="display:none;position:absolute;bottom:28px;right:24px;z-index:10;display:none;align-items:center;gap:6px;">
             <button id="vidsrc-next-btn"
                     style="background:rgba(10,10,22,0.92);border:1px solid rgba(255,255,255,0.22);color:#fff;font-size:0.82rem;font-weight:600;padding:10px 20px;border-radius:10px;cursor:pointer;backdrop-filter:blur(10px);letter-spacing:.3px;transition:background .15s;">
