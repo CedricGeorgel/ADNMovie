@@ -9,8 +9,6 @@
 require_once __DIR__ . '/auth_helpers.php';
 start_persistent_session();
 require_once __DIR__ . '/../functions/utils.php';
-require_once __DIR__ . '/../functions/api_tmdb.php';
-require_once __DIR__ . '/../functions/auth.php';
 
 header('Content-Type: application/json');
 require_role('admin');
@@ -61,8 +59,8 @@ foreach ($results as $item) {
     $tmdbId = (int)($item['id'] ?? 0);
     if (!$tmdbId) continue;
 
-    // ── Upsert metadata + Oracle (réutilise get_or_create_movie) ─────────────
-    $movieData = get_or_create_movie($tmdbId);
+    // ── Upsert metadata + Oracle (réutilise get_movie_smart) ────────────────
+    $movieData = get_movie_smart($tmdbId);
     if (!$movieData) {
         $log[] = "#{$tmdbId} — fetch échoué, ignoré";
         usleep(200_000);
