@@ -14,14 +14,26 @@ function renderFooter() {
         </div>
         <iframe id="vidsrc-frame" src="" style="flex:1;width:100%;border:none;"
                 allowfullscreen allow="autoplay; fullscreen; picture-in-picture"></iframe>
+        <div id="vidsrc-next-banner" style="display:none;position:absolute;bottom:28px;right:24px;z-index:10;display:none;align-items:center;gap:6px;">
+            <button id="vidsrc-next-btn"
+                    style="background:rgba(10,10,22,0.92);border:1px solid rgba(255,255,255,0.22);color:#fff;font-size:0.82rem;font-weight:600;padding:10px 20px;border-radius:10px;cursor:pointer;backdrop-filter:blur(10px);letter-spacing:.3px;transition:background .15s;">
+                Épisode suivant →
+            </button>
+            <button id="vidsrc-next-dismiss"
+                    style="background:rgba(10,10,22,0.7);border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.45);font-size:0.72rem;padding:7px 9px;border-radius:8px;cursor:pointer;backdrop-filter:blur(10px);"
+                    aria-label="Fermer">✕</button>
+        </div>
     </div>
     <script>
     (function () {
-        var ctx = null, lastSave = 0;
+        var ctx = null, lastSave = 0, nextBannerShown = false;
 
         window.openVidsrcModal = function (url, context) {
             ctx = context;
             lastSave = 0;
+            nextBannerShown = false;
+            var banner = document.getElementById('vidsrc-next-banner');
+            if (banner) banner.style.display = 'none';
             document.getElementById('vidsrc-frame').src = url;
             var m = document.getElementById('vidsrc-modal');
             m.style.display = 'flex';
@@ -33,10 +45,20 @@ function renderFooter() {
             document.addEventListener('keydown', function (e) {
                 if (e.key === 'Escape') closeModal();
             });
+            document.getElementById('vidsrc-next-btn').addEventListener('click', function () {
+                var ne = window.__nextEpisode;
+                if (!ne || !ctx) return;
+                closeModal();
+                window.location.href = 'fiche.php?id=' + ctx.tmdb_id + '&type=tv&season=' + ne[0] + '&episode=' + ne[1] + '&autoplay=1';
+            });
+            document.getElementById('vidsrc-next-dismiss').addEventListener('click', function () {
+                document.getElementById('vidsrc-next-banner').style.display = 'none';
+            });
         });
 
         function closeModal() {
             document.getElementById('vidsrc-modal').style.display = 'none';
+            document.getElementById('vidsrc-next-banner').style.display = 'none';
             document.getElementById('vidsrc-frame').src = '';
             document.body.style.overflow = '';
             ctx = null;
@@ -69,11 +91,17 @@ function renderFooter() {
 
             if (status === 'completed') {
                 saveProgress(progress, duration, 1);
-            } else if (status === 'playing' && progress > 60) {
-                var now = Date.now();
-                if (now - lastSave > 30000) {
-                    lastSave = now;
-                    saveProgress(progress, duration, 0);
+            } else if (status === 'playing') {
+                if (progress > 60) {
+                    var now = Date.now();
+                    if (now - lastSave > 30000) {
+                        lastSave = now;
+                        saveProgress(progress, duration, 0);
+                    }
+                }
+                if (!nextBannerShown && ctx.type === 'tv' && duration > 0 && (duration - progress) <= 240 && window.__nextEpisode) {
+                    nextBannerShown = true;
+                    document.getElementById('vidsrc-next-banner').style.display = 'flex';
                 }
             }
         });
