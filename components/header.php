@@ -76,7 +76,7 @@ function renderHeader($user = null) {
     ?>
     <header class="main-header">
         <div class="header-content">
-            <a href="index.php" class="logo">
+            <a href="home.php" class="logo">
                 <img src="assets/Icons/Named_logo2.svg" alt="ADN Movie" style="height: 32px; width: auto; display: block;">
             </a>
             
