@@ -36,54 +36,44 @@ if ($userId) {
         ORDER BY wp.updated_at DESC LIMIT 5
     ", [$userId]);
 
-    // Épisode suivant après le dernier épisode terminé par série
-    $completedEps = db_fetch_all("
+    // Dernier épisode terminé par série (1 requête, pas de N+1)
+    $inProgressSeriesIds = array_column($cwEps, 'tmdb_id');
+    $lastDone = db_fetch_all("
         SELECT wp.tmdb_id, wp.season_number, wp.episode_number, wp.updated_at,
                s.title, s.poster
         FROM watch_progress wp
         JOIN series s ON s.tmdb_id = wp.tmdb_id
         WHERE wp.user_id = ? AND wp.content_type = 'tv' AND wp.completed = 1
-        ORDER BY wp.tmdb_id, wp.season_number DESC, wp.episode_number DESC
+          AND NOT EXISTS (
+              SELECT 1 FROM watch_progress wp2
+              WHERE wp2.user_id = wp.user_id AND wp2.content_type = 'tv'
+                AND wp2.tmdb_id = wp.tmdb_id AND wp2.completed = 1
+                AND (wp2.season_number > wp.season_number
+                     OR (wp2.season_number = wp.season_number AND wp2.episode_number > wp.episode_number))
+          )
+        ORDER BY wp.updated_at DESC LIMIT 10
     ", [$userId]);
 
-    // Dernier épisode terminé par série
-    $lastDone = [];
-    foreach ($completedEps as $ep) {
-        if (!isset($lastDone[$ep['tmdb_id']])) $lastDone[$ep['tmdb_id']] = $ep;
-    }
+    foreach ($lastDone as $ep) {
+        $seriesId = $ep['tmdb_id'];
+        if (in_array($seriesId, $inProgressSeriesIds)) continue;
 
-    $inProgressSeriesIds = array_column($cwEps, 'tmdb_id');
+        // Épisode suivant non encore regardé (1 requête combinée)
+        $next = db_fetch_one("
+            SELECT se.season_number, se.episode_number
+            FROM series_episodes se
+            WHERE se.series_id = ?
+              AND (se.season_number > ? OR (se.season_number = ? AND se.episode_number > ?))
+              AND NOT EXISTS (
+                  SELECT 1 FROM watch_progress wp
+                  WHERE wp.user_id = ? AND wp.content_type = 'tv' AND wp.tmdb_id = ?
+                    AND wp.season_number = se.season_number AND wp.episode_number = se.episode_number
+                    AND (wp.completed = 1 OR wp.progress > 60)
+              )
+            ORDER BY se.season_number ASC, se.episode_number ASC LIMIT 1
+        ", [$seriesId, $ep['season_number'], $ep['season_number'], $ep['episode_number'], $userId, $seriesId]);
 
-    foreach ($lastDone as $seriesId => $ep) {
-        if (in_array($seriesId, $inProgressSeriesIds)) continue; // déjà un épisode en cours
-        $s = (int)$ep['season_number'];
-        $e = (int)$ep['episode_number'];
-
-        // Cherche l'épisode suivant dans la même saison
-        $next = db_fetch_one(
-            "SELECT season_number, episode_number FROM series_episodes
-             WHERE series_id = ? AND season_number = ? AND episode_number = ?",
-            [$seriesId, $s, $e + 1]
-        );
-        // Sinon premier épisode de la saison suivante
-        if (!$next) {
-            $next = db_fetch_one(
-                "SELECT season_number, MIN(episode_number) AS episode_number
-                 FROM series_episodes WHERE series_id = ? AND season_number > ?
-                 GROUP BY season_number ORDER BY season_number ASC LIMIT 1",
-                [$seriesId, $s]
-            );
-        }
         if (!$next) continue;
-
-        // Vérifier qu'il n'est pas déjà regardé
-        $seen = db_fetch_one(
-            "SELECT id FROM watch_progress
-             WHERE user_id = ? AND content_type = 'tv' AND tmdb_id = ?
-             AND season_number = ? AND episode_number = ? AND (completed = 1 OR progress > 60)",
-            [$userId, $seriesId, $next['season_number'], $next['episode_number']]
-        );
-        if ($seen) continue;
 
         $continueWatching[] = [
             'content_type'   => 'tv',
@@ -107,10 +97,10 @@ if ($userId) {
 
 // ── EN CE MOMENT AU CINÉMA (Via table locale alimentée par le CRON) ───────────
 $nowPlayingRows = db_fetch_all(
-    "SELECT tmdb_id AS id, title, poster_path, release_date 
-     FROM movies_now_playing 
-     ORDER BY release_date DESC 
-     LIMIT 200"
+    "SELECT tmdb_id AS id, title, poster_path, release_date
+     FROM movies_now_playing
+     ORDER BY release_date DESC
+     LIMIT 30"
 );
 
 $nowPlaying = [];
@@ -123,54 +113,60 @@ foreach ($nowPlayingRows as $m) {
     ];
 }
 
+// ── CACHE HELPER ──────────────────────────────────────────────────────────────
+function homeCache(string $key, callable $fn, int $ttl = 3600): array {
+    $file = sys_get_temp_dir() . '/adnmovie_home_' . $key . '.json';
+    if (file_exists($file) && time() - filemtime($file) < $ttl) {
+        $data = json_decode(file_get_contents($file), true);
+        if (is_array($data)) return $data;
+    }
+    $data = $fn();
+    @file_put_contents($file, json_encode($data));
+    return $data;
+}
+
 // ── POLARISATION (films + séries) ─────────────────────────────────────────────
-$agitating = db_fetch_all(
+$agitating = homeCache('agitating', fn() => db_fetch_all(
     "(SELECT DISTINCT m.tmdb_id AS id, m.title, m.poster, m.year, m.polarization_index, 'movie' AS content_type
       FROM movies m
       INNER JOIN ratings r ON r.movie_id = m.tmdb_id
-      WHERE m.polarization_index > 2
-        AND m.total_votes >= 3
+      WHERE m.polarization_index > 2 AND m.total_votes >= 3
         AND r.rated_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
       ORDER BY m.polarization_index DESC LIMIT 12)
      UNION ALL
      (SELECT DISTINCT s.tmdb_id AS id, s.title, s.poster, s.year, s.polarization_index, 'tv' AS content_type
       FROM series s
       INNER JOIN series_ratings sr ON sr.series_id = s.id
-      WHERE s.polarization_index > 2
-        AND s.total_votes >= 3
+      WHERE s.polarization_index > 2 AND s.total_votes >= 3
         AND sr.rated_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
       ORDER BY s.polarization_index DESC LIMIT 12)
-     ORDER BY polarization_index DESC
-     LIMIT 12"
-);
+     ORDER BY polarization_index DESC LIMIT 12"
+), 1800);
 
 // ── ANGLES MORTS (films + séries) ─────────────────────────────────────────────
-$blindSpots = db_fetch_all(
+$blindSpots = homeCache('blind_spots', fn() => db_fetch_all(
     "(SELECT m.tmdb_id AS id, m.title, m.poster, m.year, m.total_votes,
              AVG(ABS(md.avg_score)) AS adn_strength, 'movie' AS content_type
       FROM movies m
       JOIN movie_dna md ON md.movie_id = m.tmdb_id
       WHERE m.total_votes < 5 AND m.total_votes > 0
-      GROUP BY m.tmdb_id
-      HAVING adn_strength > 4)
+      GROUP BY m.tmdb_id HAVING adn_strength > 4)
      UNION ALL
      (SELECT s.tmdb_id AS id, s.title, s.poster, s.year, s.total_votes,
              AVG(ABS(sd.avg_score)) AS adn_strength, 'tv' AS content_type
       FROM series s
       JOIN series_dna sd ON sd.series_id = s.id
       WHERE s.total_votes < 5 AND s.total_votes > 0
-      GROUP BY s.tmdb_id
-      HAVING adn_strength > 4)
-     ORDER BY adn_strength DESC
-     LIMIT 12"
-);
+      GROUP BY s.tmdb_id HAVING adn_strength > 4)
+     ORDER BY adn_strength DESC LIMIT 12"
+));
 
 // ── ACTU SÉRIES (via table series_now_airing alimentée par le CRON) ──────────
 $nowAiringRows = db_fetch_all(
     "SELECT tmdb_id AS id, title, poster_path, first_air_date
      FROM series_now_airing
      ORDER BY first_air_date DESC
-     LIMIT 60"
+     LIMIT 20"
 ) ?: [];
 
 $nowAiringSeries = [];
