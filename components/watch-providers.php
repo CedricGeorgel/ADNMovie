@@ -161,7 +161,7 @@ function renderWatchProviders(int $tmdbId, string $title = '', array $userPlatfo
     $providers = _filter_providers($providers ?? []);
 
     $hasProviders = !empty($providers['flatrate']) || !empty($providers['buy']);
-    $isAdmin      = function_exists('has_vip_access') && has_vip_access();
+    $isAdmin      = function_exists('has_role') && has_role('moderator');
 
     if (!$hasProviders && !$isAdmin) {
         echo '<p class="no-providers">Non disponible en streaming actuellement.</p>';
