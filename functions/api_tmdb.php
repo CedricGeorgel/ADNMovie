@@ -2,13 +2,18 @@
 /**
  * API_TMDB.PHP
  * Centralise les requêtes brutes vers l'API TMDB.
- *
- * Ce fichier expose uniquement :
- *   - fetch_tmdb_movie($tmdbId)  → données brutes d'un film
- *   - search_tmdb($query)        → résultats de recherche TMDB
- *
- * La logique BDD (get_movie_smart, search_movies_hybrid) est dans utils.php.
  */
+
+function _tmdb_cache(string $key, callable $fn, int $ttl = 86400): ?array {
+    $file = sys_get_temp_dir() . '/adnmovie_tmdb_' . $key . '.json';
+    if (file_exists($file) && time() - filemtime($file) < $ttl) {
+        $data = json_decode(file_get_contents($file), true);
+        if (is_array($data)) return $data;
+    }
+    $data = $fn();
+    if ($data !== null) @file_put_contents($file, json_encode($data));
+    return $data;
+}
 
 /**
  * Récupère les détails complets d'un film depuis TMDB.
@@ -118,6 +123,7 @@ function fetch_tmdb_watch_providers(int $tmdbId): array {
  * @return array|null
  */
 function fetch_tmdb_series(int $tmdbId): ?array {
+    return _tmdb_cache('series_' . $tmdbId, function () use ($tmdbId) {
     $url = "https://api.themoviedb.org/3/tv/{$tmdbId}"
          . "?api_key=" . TMDB_API_KEY
          . "&language=fr-FR&append_to_response=credits";
@@ -171,6 +177,7 @@ function fetch_tmdb_series(int $tmdbId): ?array {
         'status'         => $data['status'] ?? null,
         'content_type'   => 'tv',
     ];
+    }, 86400); // 24h
 }
 
 /**
@@ -182,6 +189,7 @@ function fetch_tmdb_series(int $tmdbId): ?array {
  * @return array|null
  */
 function fetch_tmdb_season(int $seriesId, int $seasonNumber): ?array {
+    return _tmdb_cache('season_' . $seriesId . '_' . $seasonNumber, function () use ($seriesId, $seasonNumber) {
     $url = "https://api.themoviedb.org/3/tv/{$seriesId}/season/{$seasonNumber}"
          . "?api_key=" . TMDB_API_KEY
          . "&language=fr-FR";
@@ -217,6 +225,7 @@ function fetch_tmdb_season(int $seriesId, int $seasonNumber): ?array {
         'episodes'      => $episodes,
         'content_type'  => 'season',
     ];
+    }, 86400); // 24h
 }
 
 /**
@@ -229,6 +238,7 @@ function fetch_tmdb_season(int $seriesId, int $seasonNumber): ?array {
  * @return array|null
  */
 function fetch_tmdb_episode(int $seriesId, int $seasonNumber, int $episodeNumber): ?array {
+    return _tmdb_cache('ep_' . $seriesId . '_' . $seasonNumber . '_' . $episodeNumber, function () use ($seriesId, $seasonNumber, $episodeNumber) {
     $url = "https://api.themoviedb.org/3/tv/{$seriesId}/season/{$seasonNumber}/episode/{$episodeNumber}"
          . "?api_key=" . TMDB_API_KEY
          . "&language=fr-FR"
@@ -276,6 +286,7 @@ function fetch_tmdb_episode(int $seriesId, int $seasonNumber, int $episodeNumber
         'tmdb_id'        => $data['id'] ?? null,
         'imdb_id'        => $data['external_ids']['imdb_id'] ?? null,
     ];
+    }, 604800); // 7 jours — les épisodes ne changent pas
 }
 
 /**

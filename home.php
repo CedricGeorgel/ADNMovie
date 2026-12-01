@@ -58,11 +58,12 @@ if ($userId) {
         $seriesId = $ep['tmdb_id'];
         if (in_array($seriesId, $inProgressSeriesIds)) continue;
 
-        // Épisode suivant non encore regardé (1 requête combinée)
+        // Épisode suivant non encore regardé (series_id est l'id local, pas le tmdb_id)
         $next = db_fetch_one("
             SELECT se.season_number, se.episode_number
             FROM series_episodes se
-            WHERE se.series_id = ?
+            JOIN series s ON s.id = se.series_id
+            WHERE s.tmdb_id = ?
               AND (se.season_number > ? OR (se.season_number = ? AND se.episode_number > ?))
               AND NOT EXISTS (
                   SELECT 1 FROM watch_progress wp
