@@ -514,6 +514,24 @@ window.playImdb = async function(tmdbId) {
     }
 };
 
+window.playImdbTv = async function(tmdbId) {
+    const btn = document.getElementById('btn-play-imdb-tv');
+    if (btn) { btn.textContent = '⏳ Chargement…'; btn.disabled = true; }
+    try {
+        const r = await fetch('api/api_get_imdb_id.php?tmdb_id=' + tmdbId + '&type=tv');
+        const d = await r.json();
+        if (d.success) {
+            window.open('https://vidsrc.sh/embed/' + d.imdb_id, '_blank');
+        } else {
+            alert(d.message || 'ID IMDb introuvable');
+        }
+    } catch(e) {
+        alert('Erreur réseau');
+    } finally {
+        if (btn) { btn.textContent = '▶ IMDb Player'; btn.disabled = false; }
+    }
+};
+
 window.purgeFilm = function(id) {
     if (confirm('Purger l\'archive et toutes ses notes ?') && confirm('Action irréversible. Confirmer ?')) {
         fetch('api/api_delete_movie.php', {

@@ -15,11 +15,12 @@ if (!has_vip_access()) {
 }
 
 $tmdbId = (int)($_GET['tmdb_id'] ?? 0);
+$type   = ($_GET['type'] ?? 'movie') === 'tv' ? 'tv' : 'movie';
 if (!$tmdbId) {
     exit(json_encode(['success' => false, 'message' => 'ID manquant']));
 }
 
-$url = "https://api.themoviedb.org/3/movie/{$tmdbId}/external_ids?api_key=" . TMDB_API_KEY;
+$url = "https://api.themoviedb.org/3/{$type}/{$tmdbId}/external_ids?api_key=" . TMDB_API_KEY;
 $ch  = curl_init($url);
 curl_setopt_array($ch, [
     CURLOPT_RETURNTRANSFER => true,
