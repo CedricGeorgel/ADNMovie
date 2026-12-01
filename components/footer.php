@@ -26,7 +26,7 @@ function renderFooter() {
     </div>
     <script>
     (function () {
-        var ctx = null, lastSave = 0, nextBannerShown = false;
+        var ctx = null, lastSave = 0, nextBannerShown = false, mouseOverModal = false;
 
         window.openVidsrcModal = function (url, context) {
             ctx = context;
@@ -39,6 +39,18 @@ function renderFooter() {
             m.style.display = 'flex';
             document.body.style.overflow = 'hidden';
         };
+
+        // Refermer le focus si une pub ouvre un onglet depuis le player
+        var modal = document.getElementById('vidsrc-modal');
+        if (modal) {
+            modal.addEventListener('mouseenter', function () { mouseOverModal = true; });
+            modal.addEventListener('mouseleave', function () { mouseOverModal = false; });
+        }
+        window.addEventListener('blur', function () {
+            if (ctx && mouseOverModal) {
+                setTimeout(function () { window.focus(); }, 50);
+            }
+        });
 
         document.addEventListener('DOMContentLoaded', function () {
             document.getElementById('vidsrc-close').addEventListener('click', closeModal);
