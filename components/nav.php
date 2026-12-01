@@ -8,7 +8,7 @@ function renderNav($activePage = 'home') {
 
     // 2. Définition de base du menu (toujours visible)
     $menu = [
-        'home' => ['label' => 'Découvrir', 'url' => 'home.php'],
+        'home' => ['label' => 'Accueil', 'url' => 'index.php'],
     ];
 
     if ($isLoggedIn) {
