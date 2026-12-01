@@ -24,7 +24,7 @@ $ch  = curl_init($url);
 curl_setopt_array($ch, [
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_TIMEOUT        => 8,
-    CURLOPT_CAINFO         => '/root/.ccr/ca-bundle.crt',
+    CURLOPT_USERAGENT      => 'ADNmovie-App/1.0',
 ]);
 $raw  = curl_exec($ch);
 $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
