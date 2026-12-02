@@ -10,8 +10,14 @@ if (!isset($_GET['code'])) {
         'redirect_uri'  => DISCORD_REDIRECT_URL,
         'response_type' => 'code',
         'scope'         => 'identify',
+        'state'         => oauth_state_issue('discord'),
     ];
     header('Location: https://discord.com/api/oauth2/authorize?' . http_build_query($params));
+    exit;
+}
+
+if (!oauth_state_check('discord')) {
+    header('Location: ../index.php');
     exit;
 }
 
@@ -31,7 +37,8 @@ $response = json_decode($raw, true);
 
 if (!isset($response['access_token'])) {
     curl_close($ch);
-    die("Echec token Discord. reponse=" . htmlspecialchars($raw));
+    error_log('Echec token Discord : ' . $raw);
+    die("Connexion Discord impossible. Réessaie dans un instant.");
 }
 
 curl_setopt($ch, CURLOPT_URL, 'https://discord.com/api/users/@me');
@@ -59,9 +66,11 @@ $local_avatar_path = upsert_avatar_from_url(
 try {
     $wasInactive = upsert_user($uid, $username, $email, $local_avatar_path, 'discord');
 } catch (Exception $e) {
-    die("Erreur BDD : " . $e->getMessage());
+    error_log('Erreur BDD login Discord : ' . $e->getMessage());
+    die("Connexion impossible. Réessaie dans un instant.");
 }
 
+session_regenerate_id(true); // anti session-fixation
 $_SESSION['user_id'] = $uid;
 if ($wasInactive) $_SESSION['signal_perdu'] = true;
 set_remember_token($uid);

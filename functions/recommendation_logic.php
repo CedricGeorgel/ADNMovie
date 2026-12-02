@@ -206,23 +206,7 @@ function computeExplorationScore(array $film, array $underrepresented, array $st
  * Les séries sont stockées avec movie_id = -tmdb_id pour éviter tout changement de PK.
  */
 function _ensure_reco_schema(): void {
-    static $done = false;
-    if ($done) return;
-    $done = true;
-
-    $pdo = getPDO();
-
-    // Supprime la FK movie_id → movies.tmdb_id (bloque les valeurs négatives pour les séries)
-    try {
-        $pdo->exec("ALTER TABLE recommendation_feedback DROP FOREIGN KEY recommendation_feedback_ibfk_2");
-    } catch (\Throwable $e) {}
-
-    // Aligne toutes les tables impliquées dans les JOINs sur utf8mb4_unicode_ci
-    foreach (['recommendation_feedback', 'series_ratings', 'series', 'ratings', 'users'] as $t) {
-        try {
-            $pdo->exec("ALTER TABLE `{$t}` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
-        } catch (\Throwable $e) {}
-    }
+    // FK + collations gérées par functions/schema_bootstrap.php (une seule fois par version).
 }
 
 /**

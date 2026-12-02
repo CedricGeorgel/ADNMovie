@@ -100,7 +100,7 @@ switch ($action) {
             echo json_encode(['success' => true]);
         } catch (Exception $e) {
             db_rollback();
-            echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+            echo json_encode(['success' => false, 'message' => api_error_message($e)]);
         }
         break;
 
@@ -121,7 +121,7 @@ switch ($action) {
             echo json_encode(['success' => true, 'event_id' => $eventId]);
         } catch (Exception $e) {
             db_rollback();
-            echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+            echo json_encode(['success' => false, 'message' => api_error_message($e)]);
         }
         break;
 
@@ -152,7 +152,7 @@ switch ($action) {
             touch_room_activity($roomId);
             echo json_encode(['success' => true]);
         } catch (Throwable $e) {
-            echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+            echo json_encode(['success' => false, 'message' => api_error_message($e)]);
         }
         break;
 
@@ -164,7 +164,7 @@ switch ($action) {
             db_execute('DELETE FROM room_events WHERE id = ? AND room_id = ?', [$eventId, $roomId]);
             echo json_encode(['success' => true]);
         } catch (Throwable $e) {
-            echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+            echo json_encode(['success' => false, 'message' => api_error_message($e)]);
         }
         break;
 

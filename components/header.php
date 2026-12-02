@@ -5,12 +5,6 @@
 require_once __DIR__ . '/../functions/push_logic.php';
 
 function get_site_banner_config(): array {
-    db_execute("CREATE TABLE IF NOT EXISTS site_banner (
-        id        TINYINT UNSIGNED NOT NULL PRIMARY KEY,
-        message   TEXT             NOT NULL DEFAULT '',
-        color     VARCHAR(20)      NOT NULL DEFAULT 'blue',
-        is_active TINYINT(1)       NOT NULL DEFAULT 0
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     $row = db_fetch_one('SELECT * FROM site_banner WHERE id = 1');
     return $row ?: ['id' => 1, 'message' => '', 'color' => 'blue', 'is_active' => 0];
 }

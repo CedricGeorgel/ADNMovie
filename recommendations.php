@@ -66,16 +66,6 @@ $pendingCount = $showRecos ? (int)db_fetch_one(
 
 // ── État des boutons de recalibrage ───────────────────────────────────────────
 function get_refresh_state(string $userId, string $type): array {
-    // Crée la table si elle n'existe pas encore
-    try {
-        getPDO()->exec("CREATE TABLE IF NOT EXISTS reco_refresh_log (
-            id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-            user_id VARCHAR(64) NOT NULL, type ENUM('film','series') NOT NULL,
-            refreshed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            adn_hash VARCHAR(32) NOT NULL, INDEX idx_user_type (user_id, type)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-    } catch (Throwable $e) {}
-
     $table      = ($type === 'series') ? 'user_series_dna' : 'user_dna';
     $adnRows    = db_fetch_all(
         "SELECT criterio, avg_score FROM {$table} WHERE user_id = ? ORDER BY criterio",

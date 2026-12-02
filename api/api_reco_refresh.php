@@ -26,20 +26,6 @@ if (!in_array($type, ['film', 'series'])) {
     echo json_encode(['success' => false, 'message' => 'Type invalide']); exit;
 }
 
-// ── Crée la table si besoin ───────────────────────────────────────────────────
-try {
-    getPDO()->exec("
-        CREATE TABLE IF NOT EXISTS reco_refresh_log (
-            id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-            user_id      VARCHAR(64)           NOT NULL,
-            type         ENUM('film','series') NOT NULL,
-            refreshed_at TIMESTAMP             NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            adn_hash     VARCHAR(32)           NOT NULL,
-            INDEX idx_user_type (user_id, type)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    ");
-} catch (Throwable $e) {}
-
 // ── Hash ADN actuel ───────────────────────────────────────────────────────────
 $table      = ($type === 'series') ? 'user_series_dna' : 'user_dna';
 $adnRows    = db_fetch_all(

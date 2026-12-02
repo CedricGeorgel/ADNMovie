@@ -32,5 +32,5 @@ try {
         'message' => "{$count} film(s) remis en queue pour re-fetch YouTube.",
     ]);
 } catch (Exception $e) {
-    echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    echo json_encode(['success' => false, 'message' => api_error_message($e)]);
 }

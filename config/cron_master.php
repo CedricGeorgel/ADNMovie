@@ -3,7 +3,7 @@
  * CONFIG/CRON_MASTER.PHP
  * Script de maintenance (Mode Diagnostic)
  */
-session_start();
+if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 
 ini_set('display_errors', 0);
 ini_set('display_startup_errors', 0);
@@ -14,7 +14,7 @@ require_once __DIR__ . '/../functions/core_db.php';
 require_once __DIR__ . '/settings.php';
 require_once __DIR__ . '/../functions/auth_role_helper.php';
 
-$isServerCron = (php_sapi_name() === 'cli' || empty($_SERVER['REMOTE_ADDR']));
+$isServerCron = (php_sapi_name() === 'cli'); // jamais déduit de REMOTE_ADDR (absent = non fiable)
 $isAdmin = has_role('admin');
 
 if (!$isServerCron && !$isAdmin) {
@@ -454,15 +454,7 @@ flush();
 try {
     if (!defined('TMDB_API_KEY') || empty(TMDB_API_KEY)) throw new Exception("Clé TMDB_API_KEY manquante.");
 
-    // Créer les colonnes si elles n'existent pas encore
     $pdo = getPDO();
-    $cols = $pdo->query("SHOW COLUMNS FROM series LIKE 'providers_data'")->fetchAll();
-    if (empty($cols)) {
-        $pdo->exec("ALTER TABLE series
-            ADD COLUMN providers_data TEXT NULL DEFAULT NULL,
-            ADD COLUMN providers_updated_at DATETIME NULL DEFAULT NULL");
-        echo "  [MIGRATION] Colonnes providers_data / providers_updated_at ajoutées à series.\n";
-    }
 
     $staleSeries = db_fetch_all(
         "SELECT tmdb_id FROM series

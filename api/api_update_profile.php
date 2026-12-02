@@ -26,13 +26,6 @@ if (empty($newUsername)) {
     exit;
 }
 
-// Auto-migration des colonnes couleurs de fond
-try {
-    $cols = array_column(getPDO()->query("SHOW COLUMNS FROM users")->fetchAll(\PDO::FETCH_ASSOC), 'Field');
-    if (!in_array('banner_color1', $cols)) getPDO()->exec("ALTER TABLE users ADD COLUMN banner_color1 VARCHAR(7) NULL DEFAULT NULL");
-    if (!in_array('banner_color2', $cols)) getPDO()->exec("ALTER TABLE users ADD COLUMN banner_color2 VARCHAR(7) NULL DEFAULT NULL");
-} catch (\Throwable $ignored) {}
-
 // Vérifie que le user existe
 $user = db_fetch_one('SELECT id, avatar FROM users WHERE id = ?', [$userId]);
 if (!$user) {
@@ -119,7 +112,7 @@ $params[] = $userId;
 try {
     db_execute("UPDATE users SET $setCols WHERE id = ?", $params);
 } catch (\Throwable $e) {
-    echo json_encode(['success' => false, 'message' => 'Erreur BDD : ' . $e->getMessage()]);
+    echo json_encode(['success' => false, 'message' => api_error_message($e)]);
     exit;
 }
 

@@ -29,14 +29,6 @@ if (!$withId || $withId === $userId) {
 }
 
 try {
-    // Auto-migration : ajoute reply_to_id si absent
-    static $colChecked = false;
-    if (!$colChecked) {
-        $colChecked = true;
-        $exists = db_fetch_one("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='direct_messages' AND COLUMN_NAME='reply_to_id'");
-        if (!$exists) getPDO()->exec("ALTER TABLE direct_messages ADD COLUMN reply_to_id INT NULL DEFAULT NULL");
-    }
-
     $rows = db_fetch_all(
         "SELECT m.id, m.sender_id, m.body, m.sent_at, m.reply_to_id,
                 u.username AS sender_username, u.avatar AS sender_avatar, u.role AS sender_role,
@@ -88,5 +80,5 @@ try {
     echo json_encode(['success' => true, 'messages' => $messages]);
 
 } catch (Exception $e) {
-    echo json_encode(['success' => false, 'messages' => [], 'error' => $e->getMessage()]);
+    echo json_encode(['success' => false, 'messages' => [], 'error' => api_error_message($e)]);
 }

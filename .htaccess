@@ -16,15 +16,26 @@ Options -Indexes
 ErrorDocument 404 /404.php
 
 # 3. Protéger les fichiers sensibles
+# (syntaxe Apache 2.4 avec repli 2.2, pour ne pas dépendre de mod_access_compat)
 <FilesMatch "\.(json|log)$">
-    Order deny,allow
-    Deny from all
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order deny,allow
+        Deny from all
+    </IfModule>
 </FilesMatch>
 
 # Exception : manifest.json doit être accessible pour le PWA
 <Files "manifest.json">
-    Order allow,deny
-    Allow from all
+    <IfModule mod_authz_core.c>
+        Require all granted
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Allow from all
+    </IfModule>
 </Files>
 
 # Service Worker : autorise le scope racine depuis assets/js/

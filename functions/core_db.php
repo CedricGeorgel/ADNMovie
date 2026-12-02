@@ -90,73 +90,8 @@ function db_rollback(): void {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CRÉATION DE TABLES (si elles n'existent pas)
+// SCHÉMA : création/migrations idempotentes, jouées une seule fois par version
+// (voir functions/schema_bootstrap.php)
 // ─────────────────────────────────────────────────────────────────────────────
-
-// Création de la table user_series_follow si elle n'existe pas
-try {
-    getPDO()->exec("
-        CREATE TABLE IF NOT EXISTS user_series_follow (
-            user_id      VARCHAR(64) NOT NULL,
-            series_id    INT UNSIGNED NOT NULL,
-            is_ended     BOOLEAN NOT NULL DEFAULT 0,
-            followed_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            ended_at     TIMESTAMP NULL DEFAULT NULL,
-            PRIMARY KEY (user_id, series_id),
-            INDEX idx_series_ended (series_id, is_ended)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    ");
-} catch (Throwable $e) {
-    // Log l'erreur si nécessaire, mais ne bloque pas le script
-    error_log("Failed to create user_series_follow table: " . $e->getMessage());
-}
-
-// Création de la table series_now_airing si elle n'existe pas
-try {
-    getPDO()->exec("
-        CREATE TABLE IF NOT EXISTS series_now_airing (
-            tmdb_id        INT          NOT NULL,
-            title          VARCHAR(500) NOT NULL,
-            poster_path    VARCHAR(500) NULL DEFAULT NULL,
-            first_air_date DATE         NULL DEFAULT NULL,
-            overview       TEXT         NULL DEFAULT NULL,
-            PRIMARY KEY (tmdb_id)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    ");
-} catch (Throwable $e) {
-    error_log("Failed to create series_now_airing table: " . $e->getMessage());
-}
-
-// Création de la table series_dna si elle n'existe pas
-try {
-    getPDO()->exec("
-        CREATE TABLE IF NOT EXISTS series_dna (
-            series_id    INT          NOT NULL,
-            criterio     VARCHAR(50)  NOT NULL,
-            avg_score    FLOAT        DEFAULT 0,
-            variance     FLOAT        DEFAULT 0,
-            sample_size  INT          DEFAULT 0,
-            PRIMARY KEY (series_id, criterio)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    ");
-} catch (Throwable $e) {
-    error_log("Failed to create series_dna table: " . $e->getMessage());
-}
-
-// Création de la table series_episodes si elle n'existe pas
-try {
-    getPDO()->exec("
-        CREATE TABLE IF NOT EXISTS series_episodes (
-            series_id       INT UNSIGNED NOT NULL,
-            season_number   SMALLINT UNSIGNED NOT NULL,
-            episode_number  SMALLINT UNSIGNED NOT NULL,
-            air_date        DATE NULL DEFAULT NULL,
-            name            VARCHAR(255) NULL DEFAULT NULL,
-            overview        TEXT NULL DEFAULT NULL,
-            PRIMARY KEY (series_id, season_number, episode_number),
-            INDEX idx_air_date (air_date)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    ");
-} catch (Throwable $e) {
-    error_log("Failed to create series_episodes table: " . $e->getMessage());
-}
+require_once __DIR__ . '/schema_bootstrap.php';
+schema_bootstrap_once();

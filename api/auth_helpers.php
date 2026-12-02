@@ -8,11 +8,58 @@
 const SESSION_LIFETIME = 60 * 60 * 24 * 30; // 30 jours en secondes
 
 /**
+ * Protection CSRF : toute requête qui modifie l'état (hors GET/HEAD/OPTIONS) doit
+ * venir de notre propre site. On compare l'en-tête Origin (ou à défaut Referer)
+ * avec l'hôte de la requête. Les navigateurs envoient toujours Origin sur un POST
+ * cross-site ; une requête sans Origin ni Referer n'est pas un navigateur piégé
+ * par une page tierce (curl, cron…) et reste acceptée.
+ */
+function enforce_same_origin(): void {
+    $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+    if (in_array($method, ['GET', 'HEAD', 'OPTIONS'], true)) return;
+
+    $source = $_SERVER['HTTP_ORIGIN'] ?? $_SERVER['HTTP_REFERER'] ?? '';
+    if ($source === '') return;
+
+    $parts = parse_url($source);
+    $host  = strtolower((string)($parts['host'] ?? ''));
+    if ($host !== '' && isset($parts['port'])) $host .= ':' . $parts['port'];
+
+    $allowed = [strtolower((string)($_SERVER['HTTP_HOST'] ?? ''))];
+    if (defined('SITE_URL')) {
+        $siteHost = parse_url(SITE_URL, PHP_URL_HOST);
+        if ($siteHost) $allowed[] = strtolower($siteHost);
+    }
+
+    if ($host !== '' && in_array($host, $allowed, true)) return;
+
+    http_response_code(403);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['success' => false, 'message' => 'Origine de la requête non autorisée.']);
+    exit;
+}
+
+/**
+ * Message d'erreur sûr à renvoyer au client. Journalise toujours le détail.
+ * Les erreurs techniques (PDO, Error PHP) sont masquées ; les exceptions
+ * « métier » lancées volontairement (new Exception('Accès refusé')) restent visibles.
+ */
+function api_error_message(Throwable $e, string $fallback = 'Erreur serveur, réessaie dans un instant.'): string {
+    error_log(get_class($e) . ' : ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine());
+    if ($e instanceof PDOException || $e instanceof Error || $e instanceof ErrorException) {
+        return $fallback;
+    }
+    return $e->getMessage();
+}
+
+/**
  * Configure et démarre une session longue durée.
  * Si la session est vide mais qu'un remember_token valide existe, restaure la session.
  */
 function start_persistent_session(): void {
     if (session_status() === PHP_SESSION_ACTIVE) return;
+
+    enforce_same_origin();
 
     ini_set('session.gc_maxlifetime', SESSION_LIFETIME);
 
@@ -36,6 +83,26 @@ function start_persistent_session(): void {
         // Session vide : tente de restaurer depuis le remember_token cookie
         restore_session_from_token();
     }
+}
+
+/**
+ * OAuth : génère un `state` aléatoire lié à la session (anti login-CSRF).
+ */
+function oauth_state_issue(string $provider): string {
+    $state = bin2hex(random_bytes(16));
+    $_SESSION['oauth_state_' . $provider] = $state;
+    return $state;
+}
+
+/**
+ * OAuth : vérifie le `state` renvoyé par le fournisseur. À usage unique.
+ */
+function oauth_state_check(string $provider): bool {
+    $key      = 'oauth_state_' . $provider;
+    $expected = $_SESSION[$key] ?? '';
+    unset($_SESSION[$key]);
+    $got = $_GET['state'] ?? '';
+    return is_string($expected) && $expected !== '' && is_string($got) && hash_equals($expected, $got);
 }
 
 /**
