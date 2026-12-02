@@ -528,12 +528,6 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
             <header class="movie-mobile-header">
                 <span class="director-tag">Une série de <?= h($content['creator']) ?></span>
                 <h1><?= h($content['title']) ?></h1>
-                <?php if (!empty($seriesStartEp)): ?>
-                <a href="fiche.php?id=<?= (int)$tmdbId ?>&type=tv&season=<?= (int)$seriesStartEp['season_number'] ?>&episode=<?= (int)$seriesStartEp['episode_number'] ?>&autoplay=1"
-                   style="display:inline-flex;align-items:center;gap:5px;margin-top:8px;font-size:0.75rem;color:var(--text-main);text-decoration:none;background:var(--pastel-blue);padding:6px 14px;border-radius:8px;font-weight:700;">
-                    ▶ Regarder la série
-                </a>
-                <?php endif; ?>
             </header>
 
             <aside class="movie-sidebar">
@@ -572,12 +566,6 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                             </p>
                         <?php endif; ?>
                         <div style="margin-top:10px; display:flex; flex-direction:column; gap:8px;">
-                            <?php if (!empty($seriesStartEp)): ?>
-                            <a href="fiche.php?id=<?= (int)$tmdbId ?>&type=tv&season=<?= (int)$seriesStartEp['season_number'] ?>&episode=<?= (int)$seriesStartEp['episode_number'] ?>&autoplay=1"
-                               class="btn-base active" style="width:100%;display:block;text-align:center;text-decoration:none;">
-                                ▶ Regarder la série
-                            </a>
-                            <?php endif; ?>
                             <?php if (!empty($seriesLocalId)): ?>
                             <button class="btn-base active" onclick="openRateModal()" style="width:100%;">
                                 <?= $seriesExistingScores ? 'Modifier mon analyse de la série' : 'Analyser la série complète' ?>
@@ -670,7 +658,8 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                     );
                 }
 
-                if (!empty($tvProviders['flatrate']) || !empty($tvProviders['buy'])):
+                $tvHasProviders = !empty($tvProviders['flatrate']) || !empty($tvProviders['buy']);
+                if ($tvHasProviders || !empty($seriesStartEp)):
                 ?>
                 <div class="movie-streaming" style="margin-top:30px;">
                     <div class="watch-providers">
@@ -695,9 +684,34 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                                 </div>
                             </div>
                         <?php endif; ?>
+                        <?php if (!empty($seriesStartEp)): ?>
+                            <?php
+                                $vsStartUrl = 'https://player.adnmovie.fr/embed/tv/' . (int)$tmdbId . '/'
+                                    . (int)$seriesStartEp['season_number'] . '/' . (int)$seriesStartEp['episode_number']
+                                    . '?ds_lang=fr,en&autonext=1';
+                                $vsStartCtx = htmlspecialchars(json_encode([
+                                    'type'    => 'tv',
+                                    'tmdb_id' => (int)$tmdbId,
+                                    'season'  => (int)$seriesStartEp['season_number'],
+                                    'episode' => (int)$seriesStartEp['episode_number'],
+                                ]), ENT_QUOTES);
+                            ?>
+                            <div class="provider-section" style="margin-top:10px;">
+                                <span class="provider-type" style="opacity:0.4;">VIP</span>
+                                <div class="provider-logos">
+                                    <button data-url="<?= h($vsStartUrl) ?>" data-ctx="<?= $vsStartCtx ?>"
+                                            onclick="openVidsrcModal(this.dataset.url, JSON.parse(this.dataset.ctx))"
+                                            style="background:none; border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.45); font-size:0.6rem; cursor:pointer; text-transform:uppercase; letter-spacing:1px; padding:7px 12px; border-radius:8px; white-space:nowrap;">
+                                        ▶ Regarder la série
+                                    </button>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+                        <?php if ($tvHasProviders): ?>
                         <div class="justwatch-attribution">
                             <small>Données fournies par JustWatch via TMDB</small>
                         </div>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <?php else: ?>

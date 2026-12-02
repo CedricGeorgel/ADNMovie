@@ -523,7 +523,7 @@ window.purgeFilm = function(id) {
         })
         .then(r => r.json())
         .then(d => {
-            if (d.success) window.location.href = 'films.php';
+            if (d.success) window.location.href = 'home.php';
             else alert(d.message);
         });
     }

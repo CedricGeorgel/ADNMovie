@@ -4,7 +4,7 @@
  */
 function nav_menu_items(): array {
     $menu = [
-        'home' => ['label' => 'Découvrir', 'url' => 'home.php', 'pages' => ['home.php', 'films.php']],
+        'home' => ['label' => 'Découvrir', 'url' => 'home.php', 'pages' => ['home.php']],
     ];
 
     if (isset($_SESSION['user_id'])) {
