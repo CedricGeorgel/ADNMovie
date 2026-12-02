@@ -137,7 +137,7 @@ function renderHeader($user = null) {
             </div>
         </div>
     </header>
-    <?php if (false): // SOCIAL — chat ?>
+    <?php if (feature_enabled('dm')): // Messages privés (interrupteur : config/features.php) ?>
     <?php
     // Bulle de chat flottante
     if ($user) {

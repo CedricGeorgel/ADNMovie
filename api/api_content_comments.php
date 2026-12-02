@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../config/features.php';
+require_feature('comments');
 /**
  * API_CONTENT_COMMENTS.PHP
  * GET  ?content_id=X&offset=0  → liste des commentaires

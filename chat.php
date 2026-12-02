@@ -9,6 +9,8 @@ require_once 'components/avatar.php';
 
 check_auth();
 
+if (!feature_enabled('dm')) { header('Location: home.php'); exit; }
+
 $currentUserId = $_SESSION['user_id'];
 $currentUser   = get_user_by_id($currentUserId);
 

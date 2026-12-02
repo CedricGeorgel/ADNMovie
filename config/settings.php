@@ -13,6 +13,8 @@ define('SITE_NAME',            'ADN Movie');
 define('SITE_URL',             'https://adnmovie.fr');
 define('LEGAL_CONTACT_EMAIL',  'contact@adnmovie.fr');
 
+require_once __DIR__ . '/features.php';
+
 $secretsFile = __DIR__ . '/secrets.php';
 if (!file_exists($secretsFile)) {
     die('Fichier secrets.php manquant. Copier secrets.example.php et remplir les valeurs.');

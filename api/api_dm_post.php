@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../config/features.php';
+require_feature('dm');
 /**
  * API_DM_POST.PHP
  * Envoie un message direct à un ami.

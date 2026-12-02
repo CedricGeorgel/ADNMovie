@@ -484,7 +484,7 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                 </div>
                 <?php endif; ?>
 
-                <?php renderCommentSection('M-' . $movieId, $currentUser, $userId); ?>
+                <?php if (feature_enabled('comments')) renderCommentSection('M-' . $movieId, $currentUser, $userId); ?>
 
                 <?php
                 $refMovieDna = array_column(
@@ -808,7 +808,7 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                 </div>
                 <?php endif; ?>
 
-                <?php renderCommentSection('TV-' . $tmdbId, $currentUser, $userId); ?>
+                <?php if (feature_enabled('comments')) renderCommentSection('TV-' . $tmdbId, $currentUser, $userId); ?>
 
                 <?php
                 $seriesLocalIdForDna = isset($seriesLocalRow['id']) ? (int)$seriesLocalRow['id'] : 0;
@@ -938,7 +938,7 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                 </div>
                 <?php endif; ?>
 
-                <?php renderCommentSection('S-' . $tmdbId . '-' . $season, $currentUser, $userId); ?>
+                <?php if (feature_enabled('comments')) renderCommentSection('S-' . $tmdbId . '-' . $season, $currentUser, $userId); ?>
 
                 <div style="margin-top:30px; opacity:0.3;">
                     <?php renderTMDBAttribution(); ?>
@@ -1097,7 +1097,7 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                 </div>
                 <?php endif; ?>
 
-                <?php renderCommentSection('E-' . $tmdbId . '-' . $season . '-' . $episode, $currentUser, $userId); ?>
+                <?php if (feature_enabled('comments')) renderCommentSection('E-' . $tmdbId . '-' . $season . '-' . $episode, $currentUser, $userId); ?>
 
                 <div style="margin-top:30px; opacity:0.3;">
                     <?php renderTMDBAttribution(); ?>
