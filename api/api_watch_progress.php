@@ -24,8 +24,10 @@ $data = json_decode(file_get_contents('php://input'), true);
 
 $type      = ($data['type'] ?? '') === 'tv' ? 'tv' : 'movie';
 $tmdbId    = (int)($data['tmdb_id'] ?? 0);
-$season    = isset($data['season'])   && $data['season']   !== null ? (int)$data['season']   : null;
-$episode   = isset($data['episode'])  && $data['episode']  !== null ? (int)$data['episode']  : null;
+// Pour les films, on utilise 0 (pas NULL) afin que le UNIQUE KEY (user, type, tmdb, season, episode) fonctionne.
+// MySQL traite deux NULL comme des valeurs distinctes dans un index unique → chaque update créerait une nouvelle ligne.
+$season    = ($type === 'movie') ? 0 : (isset($data['season'])  && $data['season']  !== null ? (int)$data['season']  : null);
+$episode   = ($type === 'movie') ? 0 : (isset($data['episode']) && $data['episode'] !== null ? (int)$data['episode'] : null);
 $progress  = (float)($data['progress']  ?? 0);
 $duration  = (float)($data['duration']  ?? 0);
 $completed = (int)(bool)($data['completed'] ?? 0);

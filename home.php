@@ -16,15 +16,22 @@ $userId      = $_SESSION['user_id'] ?? null;
 $continueWatching = [];
 if ($userId && has_vip_access()) {
     // Films et épisodes en cours (non terminés, > 60 s regardé)
+    // Déduplique par tmdb_id en gardant la ligne la plus récente (bug MySQL NULL dans UNIQUE KEY).
     $cwMovies = db_fetch_all("
         SELECT 'movie' AS content_type, wp.tmdb_id, NULL AS season_number, NULL AS episode_number,
                wp.progress, wp.duration, wp.updated_at, 0 AS is_next, 0 AS is_waiting, 0 AS is_new_episode,
                m.title, m.poster, m.year
         FROM watch_progress wp
         JOIN movies m ON m.tmdb_id = wp.tmdb_id
+        JOIN (
+            SELECT tmdb_id, MAX(updated_at) AS latest_at
+            FROM watch_progress
+            WHERE user_id = ? AND content_type = 'movie'
+            GROUP BY tmdb_id
+        ) dedup ON dedup.tmdb_id = wp.tmdb_id AND dedup.latest_at = wp.updated_at
         WHERE wp.user_id = ? AND wp.content_type = 'movie' AND wp.completed = 0 AND wp.progress > 60
         ORDER BY wp.updated_at DESC LIMIT 5
-    ", [$userId]);
+    ", [$userId, $userId]);
 
     $cwEps = db_fetch_all("
         SELECT 'tv' AS content_type, wp.tmdb_id, wp.season_number, wp.episode_number,
