@@ -254,6 +254,19 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
                     </div>
 
                     <div class="widget">
+                        <div class="widget-title">Test — Continuer à regarder</div>
+                        <p style="font-size:0.75rem;color:var(--text-dim);margin-bottom:14px;">
+                            Injecte sur <strong>ton compte</strong> tous les cas (film en cours, film à 95&nbsp;%, doublons, épisode suivant, changement de saison, série terminée/annulée, série en attente, nouvel épisode avec glow) puis vérifie le résultat.
+                            Ta progression réelle sur ces contenus est sauvegardée et restaurée par la remise à zéro.
+                        </p>
+                        <div style="display:flex;gap:8px;margin-bottom:10px;">
+                            <button id="cwTestRunBtn" class="btn-base active" style="flex:1;font-size:0.75rem;" onclick="runCwTest(this)">▶ Lancer le test</button>
+                            <button id="cwTestResetBtn" class="btn-base" style="flex:1;font-size:0.75rem;" onclick="resetCwTest(this)">↺ Tout remettre à 0</button>
+                        </div>
+                        <div id="cwTestLog" style="display:none;font-size:0.72rem;padding:8px 10px;background:var(--card-bg);border:1px solid var(--border);border-radius:6px;line-height:1.5;"></div>
+                    </div>
+
+                    <div class="widget">
                         <div class="widget-title">Oracle — Sync appréciations TMDB</div>
                         <p style="font-size:0.75rem;color:var(--text-dim);margin-bottom:14px;">
                             Recalcule le <code style="font-size:0.7rem;">like_score</code> Oracle sur tous les films et séries depuis les votes TMDB (50&nbsp;%&nbsp;=&nbsp;0 chez nous).<br>
@@ -830,6 +843,69 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
         const sel = document.getElementById('deleteSelected');
         sel.style.display = 'block';
         sel.textContent   = `Sélectionné : ${title} (TMDB #${tmdbId})`;
+    }
+
+    async function cwTestCall(action) {
+        const res = await fetch('api/api_admin_cw_test.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action }),
+        });
+        return res.json();
+    }
+
+    function cwEsc(s) {
+        const d = document.createElement('div');
+        d.textContent = String(s ?? '');
+        return d.innerHTML;
+    }
+
+    async function runCwTest(btn) {
+        const log = document.getElementById('cwTestLog');
+        btn.disabled = true;
+        btn.textContent = '⏳ Test en cours…';
+        log.style.display = 'block';
+        log.style.color = 'var(--text-dim)';
+        log.textContent = 'Recherche des séries de test sur TMDB et injection des scénarios (~30 s)…';
+        try {
+            const json = await cwTestCall('run');
+            if (!json.ok) throw new Error(json.error || 'Erreur');
+            const passed = json.results.filter(r => r.pass).length;
+            let html = `<div style="font-weight:800;margin-bottom:8px;color:${passed === json.results.length ? '#9dffb0' : '#f87171'}">${passed} / ${json.results.length} cas OK</div>`;
+            for (const r of json.results) {
+                const link = r.type === 'tv' ? `fiche.php?id=${r.tmdb_id}&type=tv` : `fiche.php?id=${r.tmdb_id}`;
+                html += `<div style="padding:6px 0;border-top:1px solid var(--border);">
+                    <div>${r.pass ? '✅' : '❌'} ${cwEsc(r.label)}</div>
+                    <div style="color:var(--text-dim);">↳ <a href="${link}" target="_blank" style="color:var(--pastel-blue);">${cwEsc(r.title)}</a> — ${cwEsc(r.got)}</div>
+                    ${r.errors.length ? `<div style="color:#f87171;">${r.errors.map(cwEsc).join(' · ')}</div>` : ''}
+                </div>`;
+            }
+            if (json.skipped.length) {
+                html += `<div style="padding-top:6px;border-top:1px solid var(--border);color:#fbbf24;">Non testés (aucune série TMDB adaptée trouvée aujourd'hui) : ${json.skipped.map(cwEsc).join(', ')}</div>`;
+            }
+            html += `<div style="padding-top:6px;color:var(--text-dim);">Va voir l'accueil pour le rendu visuel, puis « Tout remettre à 0 ».</div>`;
+            log.innerHTML = html;
+        } catch (e) {
+            log.style.color = '#f87171';
+            log.textContent = 'Erreur : ' + e.message;
+        }
+        btn.disabled = false;
+        btn.textContent = '▶ Lancer le test';
+    }
+
+    async function resetCwTest(btn) {
+        const log = document.getElementById('cwTestLog');
+        btn.disabled = true;
+        try {
+            const json = await cwTestCall('reset');
+            log.style.display = 'block';
+            log.style.color = json.ok ? '#9dffb0' : '#f87171';
+            log.textContent = json.ok ? '✓ ' + json.message : (json.error || 'Erreur');
+        } catch (e) {
+            log.style.color = '#f87171';
+            log.textContent = 'Erreur : ' + e.message;
+        }
+        btn.disabled = false;
     }
 
     async function runDeleteContent() {

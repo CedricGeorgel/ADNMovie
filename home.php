@@ -2,6 +2,7 @@
 
 require_once 'functions/utils.php';
 require_once 'functions/api_tmdb.php';
+require_once 'functions/continue_watching.php';
 require_once 'components/header.php';
 require_once 'components/nav.php';
 require_once 'components/footer.php';
@@ -13,112 +14,7 @@ $currentUser = isset($_SESSION['user_id']) ? get_user_by_id($_SESSION['user_id']
 $userId      = $_SESSION['user_id'] ?? null;
 
 // ── CONTINUER À REGARDER ──────────────────────────────────────────────────────
-$continueWatching = [];
-if ($userId && has_vip_access()) {
-    // Films et épisodes en cours (non terminés, > 60 s regardé)
-    // Déduplique par tmdb_id en gardant la ligne la plus récente (bug MySQL NULL dans UNIQUE KEY).
-    $cwMovies = db_fetch_all("
-        SELECT 'movie' AS content_type, wp.tmdb_id, NULL AS season_number, NULL AS episode_number,
-               wp.progress, wp.duration, wp.updated_at, 0 AS is_next, 0 AS is_waiting, 0 AS is_new_episode,
-               m.title, m.poster, m.year
-        FROM watch_progress wp
-        JOIN movies m ON m.tmdb_id = wp.tmdb_id
-        JOIN (
-            SELECT tmdb_id, MAX(updated_at) AS latest_at
-            FROM watch_progress
-            WHERE user_id = ? AND content_type = 'movie'
-            GROUP BY tmdb_id
-        ) dedup ON dedup.tmdb_id = wp.tmdb_id AND dedup.latest_at = wp.updated_at
-        WHERE wp.user_id = ? AND wp.content_type = 'movie' AND wp.completed = 0 AND wp.progress > 60
-        ORDER BY wp.updated_at DESC LIMIT 5
-    ", [$userId, $userId]);
-
-    $cwEps = db_fetch_all("
-        SELECT 'tv' AS content_type, wp.tmdb_id, wp.season_number, wp.episode_number,
-               wp.progress, wp.duration, wp.updated_at, 0 AS is_next, 0 AS is_waiting, 0 AS is_new_episode,
-               s.title, s.poster, s.year
-        FROM watch_progress wp
-        JOIN series s ON s.tmdb_id = wp.tmdb_id
-        WHERE wp.user_id = ? AND wp.content_type = 'tv' AND wp.completed = 0 AND wp.progress > 60
-        ORDER BY wp.updated_at DESC LIMIT 5
-    ", [$userId]);
-
-    // Dernier épisode terminé par série (1 requête, pas de N+1)
-    $inProgressSeriesIds = array_column($cwEps, 'tmdb_id');
-    $lastDone = db_fetch_all("
-        SELECT wp.tmdb_id, wp.season_number, wp.episode_number, wp.updated_at,
-               s.title, s.poster, s.status AS series_status
-        FROM watch_progress wp
-        JOIN series s ON s.tmdb_id = wp.tmdb_id
-        WHERE wp.user_id = ? AND wp.content_type = 'tv' AND wp.completed = 1
-          AND NOT EXISTS (
-              SELECT 1 FROM watch_progress wp2
-              WHERE wp2.user_id = wp.user_id AND wp2.content_type = 'tv'
-                AND wp2.tmdb_id = wp.tmdb_id AND wp2.completed = 1
-                AND (wp2.season_number > wp.season_number
-                     OR (wp2.season_number = wp.season_number AND wp2.episode_number > wp.episode_number))
-          )
-        ORDER BY wp.updated_at DESC LIMIT 10
-    ", [$userId]);
-
-    foreach ($lastDone as $ep) {
-        $seriesId = $ep['tmdb_id'];
-        if (in_array($seriesId, $inProgressSeriesIds)) continue;
-
-        // Épisode suivant déjà diffusé, d'après TMDB (cache 24h)
-        $_n   = find_next_episode((int)$seriesId, (int)$ep['season_number'], (int)$ep['episode_number']);
-        $next = $_n ? ['season_number' => $_n['season'], 'episode_number' => $_n['episode'], 'air_date' => $_n['air_date']] : null;
-
-        if (!$next) {
-            // Dernier épisode diffusé visionné — décider selon le statut de la série
-            $seriesStatus = $ep['series_status'] ?: (fetch_tmdb_series((int)$seriesId)['status'] ?? '');
-            $isEnded = in_array($seriesStatus, ['Ended', 'Canceled', 'Cancelled'], true);
-            if ($isEnded) continue; // Série terminée/annulée → retirer du continuer à regarder
-
-            // Série en cours ou statut inconnu → afficher en attente de nouveaux épisodes
-            $continueWatching[] = [
-                'content_type'   => 'tv',
-                'tmdb_id'        => $seriesId,
-                'season_number'  => (int)$ep['season_number'],
-                'episode_number' => (int)$ep['episode_number'],
-                'progress'       => 0,
-                'duration'       => 0,
-                'updated_at'     => $ep['updated_at'],
-                'is_next'        => 0,
-                'is_waiting'     => 1,
-                'is_new_episode' => 0,
-                'title'          => $ep['title'],
-                'poster'         => $ep['poster'],
-                'year'           => null,
-            ];
-            continue;
-        }
-
-        // Épisode récent (sorti dans les 14 derniers jours) → glow
-        $isNewEpisode = !empty($next['air_date'])
-            && strtotime($next['air_date']) >= strtotime('-14 days');
-
-        $continueWatching[] = [
-            'content_type'   => 'tv',
-            'tmdb_id'        => $seriesId,
-            'season_number'  => (int)$next['season_number'],
-            'episode_number' => (int)$next['episode_number'],
-            'progress'       => 0,
-            'duration'       => 0,
-            'updated_at'     => $ep['updated_at'],
-            'is_next'        => 1,
-            'is_waiting'     => 0,
-            'is_new_episode' => $isNewEpisode ? 1 : 0,
-            'title'          => $ep['title'],
-            'poster'         => $ep['poster'],
-            'year'           => null,
-        ];
-    }
-
-    $continueWatching = array_merge($cwMovies, $cwEps, $continueWatching);
-    usort($continueWatching, fn($a, $b) => strtotime($b['updated_at']) - strtotime($a['updated_at']));
-    $continueWatching = array_slice($continueWatching, 0, 10);
-}
+$continueWatching = ($userId && has_vip_access()) ? get_continue_watching($userId) : [];
 
 // ── EN CE MOMENT AU CINÉMA (Via table locale alimentée par le CRON) ───────────
 $nowPlayingRows = db_fetch_all(

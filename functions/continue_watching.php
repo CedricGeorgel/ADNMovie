@@ -1,0 +1,125 @@
+<?php
+/**
+ * CONTINUE_WATCHING.PHP
+ * Enregistrement de la progression de visionnage et construction de "Continuer à regarder".
+ */
+require_once __DIR__ . '/core_db.php';
+require_once __DIR__ . '/api_tmdb.php';
+
+const CW_ENDED_STATUSES   = ['Ended', 'Canceled', 'Cancelled'];
+const CW_NEW_EPISODE_DAYS = 14;
+
+/**
+ * Enregistre (ou met à jour) la progression d'un utilisateur.
+ * Les films sont stockés avec season/episode = 0 : MySQL autorise plusieurs NULL
+ * dans un UNIQUE KEY, ce qui créait une ligne par sauvegarde.
+ */
+function save_watch_progress(string $userId, string $type, int $tmdbId, ?int $season, ?int $episode,
+                             float $progress, float $duration, bool $completed): void {
+    if ($type === 'movie') {
+        $season = $episode = 0;
+        // Générique de fin : 95 % = film terminé
+        if ($duration > 0 && $progress / $duration >= 0.95) $completed = true;
+    }
+
+    db_execute("
+        INSERT INTO watch_progress
+            (user_id, content_type, tmdb_id, season_number, episode_number, progress, duration, completed)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ON DUPLICATE KEY UPDATE
+            progress   = VALUES(progress),
+            duration   = VALUES(duration),
+            completed  = GREATEST(completed, VALUES(completed)),
+            updated_at = CURRENT_TIMESTAMP
+    ", [$userId, $type, $tmdbId, $season, $episode, $progress, $duration, (int)$completed]);
+}
+
+/**
+ * Cartes "Continuer à regarder", les plus récentes d'abord.
+ * Chaque carte : content_type, tmdb_id, season_number, episode_number, progress, duration,
+ * updated_at, is_next, is_waiting, is_new_episode, title, poster, year.
+ */
+function get_continue_watching(string $userId, int $limit = 10): array {
+    // Films en cours (non terminés, > 60 s regardé), une ligne par film
+    $cwMovies = db_fetch_all("
+        SELECT 'movie' AS content_type, wp.tmdb_id, NULL AS season_number, NULL AS episode_number,
+               wp.progress, wp.duration, wp.updated_at, 0 AS is_next, 0 AS is_waiting, 0 AS is_new_episode,
+               m.title, m.poster, m.year
+        FROM watch_progress wp
+        JOIN movies m ON m.tmdb_id = wp.tmdb_id
+        JOIN (
+            SELECT tmdb_id, MAX(updated_at) AS latest_at
+            FROM watch_progress
+            WHERE user_id = ? AND content_type = 'movie'
+            GROUP BY tmdb_id
+        ) dedup ON dedup.tmdb_id = wp.tmdb_id AND dedup.latest_at = wp.updated_at
+        WHERE wp.user_id = ? AND wp.content_type = 'movie' AND wp.completed = 0 AND wp.progress > 60
+        ORDER BY wp.updated_at DESC LIMIT 5
+    ", [$userId, $userId]);
+
+    // Épisodes en cours
+    $cwEps = db_fetch_all("
+        SELECT 'tv' AS content_type, wp.tmdb_id, wp.season_number, wp.episode_number,
+               wp.progress, wp.duration, wp.updated_at, 0 AS is_next, 0 AS is_waiting, 0 AS is_new_episode,
+               s.title, s.poster, s.year
+        FROM watch_progress wp
+        JOIN series s ON s.tmdb_id = wp.tmdb_id
+        WHERE wp.user_id = ? AND wp.content_type = 'tv' AND wp.completed = 0 AND wp.progress > 60
+        ORDER BY wp.updated_at DESC LIMIT 5
+    ", [$userId]);
+
+    // Dernier épisode terminé par série
+    $inProgressSeriesIds = array_column($cwEps, 'tmdb_id');
+    $lastDone = db_fetch_all("
+        SELECT wp.tmdb_id, wp.season_number, wp.episode_number, wp.updated_at,
+               s.title, s.poster, s.status AS series_status
+        FROM watch_progress wp
+        JOIN series s ON s.tmdb_id = wp.tmdb_id
+        WHERE wp.user_id = ? AND wp.content_type = 'tv' AND wp.completed = 1
+          AND NOT EXISTS (
+              SELECT 1 FROM watch_progress wp2
+              WHERE wp2.user_id = wp.user_id AND wp2.content_type = 'tv'
+                AND wp2.tmdb_id = wp.tmdb_id AND wp2.completed = 1
+                AND (wp2.season_number > wp.season_number
+                     OR (wp2.season_number = wp.season_number AND wp2.episode_number > wp.episode_number))
+          )
+        ORDER BY wp.updated_at DESC LIMIT 10
+    ", [$userId]);
+
+    $nextCards = [];
+    foreach ($lastDone as $ep) {
+        $seriesId = (int)$ep['tmdb_id'];
+        if (in_array($seriesId, $inProgressSeriesIds)) continue;
+
+        $card = [
+            'content_type' => 'tv', 'tmdb_id' => $seriesId,
+            'progress' => 0, 'duration' => 0, 'updated_at' => $ep['updated_at'],
+            'title' => $ep['title'], 'poster' => $ep['poster'], 'year' => null,
+        ];
+
+        // Épisode suivant déjà diffusé, d'après TMDB (cache 24h)
+        $next = find_next_episode($seriesId, (int)$ep['season_number'], (int)$ep['episode_number']);
+
+        if (!$next) {
+            // Dernier épisode diffusé visionné : série finie → on retire, sinon → en attente
+            $status = $ep['series_status'] ?: (fetch_tmdb_series($seriesId)['status'] ?? '');
+            if (in_array($status, CW_ENDED_STATUSES, true)) continue;
+            $nextCards[] = $card + [
+                'season_number' => (int)$ep['season_number'], 'episode_number' => (int)$ep['episode_number'],
+                'is_next' => 0, 'is_waiting' => 1, 'is_new_episode' => 0,
+            ];
+            continue;
+        }
+
+        $isNew = !empty($next['air_date'])
+            && strtotime($next['air_date']) >= strtotime('-' . CW_NEW_EPISODE_DAYS . ' days');
+        $nextCards[] = $card + [
+            'season_number' => $next['season'], 'episode_number' => $next['episode'],
+            'is_next' => 1, 'is_waiting' => 0, 'is_new_episode' => $isNew ? 1 : 0,
+        ];
+    }
+
+    $all = array_merge($cwMovies, $cwEps, $nextCards);
+    usort($all, fn($a, $b) => strtotime($b['updated_at']) - strtotime($a['updated_at']));
+    return array_slice($all, 0, $limit);
+}

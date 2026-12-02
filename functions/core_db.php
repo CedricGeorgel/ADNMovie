@@ -186,20 +186,26 @@ try {
 }
 
 // Films : season/episode passent de NULL à 0 (MySQL autorise plusieurs NULL dans un UNIQUE KEY → doublons).
-// Nettoyage unique : on garde la ligne la plus récente par (user, film), puis NULL → 0.
+// Nettoyage unique : une seule ligne (la plus récente) par contenu, films en 0/0, puis index unique garanti.
 try {
-    if (db_fetch_one("SELECT 1 FROM watch_progress WHERE content_type = 'movie' AND season_number IS NULL LIMIT 1")) {
+    $hasUniqueKey = (bool)db_fetch_one("SHOW INDEX FROM watch_progress WHERE Key_name = 'uk_user_content'");
+    $hasNullMovie = (bool)db_fetch_one("SELECT 1 FROM watch_progress WHERE content_type = 'movie' AND season_number IS NULL LIMIT 1");
+    if (!$hasUniqueKey || $hasNullMovie) {
         getPDO()->exec("
             DELETE wp FROM watch_progress wp
             JOIN watch_progress newer
-              ON newer.user_id = wp.user_id AND newer.content_type = 'movie' AND newer.tmdb_id = wp.tmdb_id
+              ON newer.user_id = wp.user_id AND newer.content_type = wp.content_type AND newer.tmdb_id = wp.tmdb_id
+             AND (wp.content_type = 'movie'
+                  OR (newer.season_number <=> wp.season_number AND newer.episode_number <=> wp.episode_number))
              AND (newer.updated_at > wp.updated_at OR (newer.updated_at = wp.updated_at AND newer.id > wp.id))
-            WHERE wp.content_type = 'movie'
         ");
-        getPDO()->exec("UPDATE watch_progress SET season_number = 0, episode_number = 0 WHERE content_type = 'movie' AND season_number IS NULL");
+        getPDO()->exec("UPDATE watch_progress SET season_number = 0, episode_number = 0 WHERE content_type = 'movie'");
+        if (!$hasUniqueKey) {
+            getPDO()->exec("ALTER TABLE watch_progress ADD UNIQUE KEY uk_user_content (user_id, content_type, tmdb_id, season_number, episode_number)");
+        }
     }
 } catch (Throwable $e) {
-    error_log("Failed to dedupe movie watch_progress: " . $e->getMessage());
+    error_log("Failed to dedupe watch_progress: " . $e->getMessage());
 }
 // Création de la table series_episodes si elle n'existe pas
 try {
