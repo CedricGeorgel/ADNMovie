@@ -2646,3 +2646,14 @@ body.page-user .container { position: relative; z-index: 1; }
 @media (max-width: 700px) {
     .dna-match-grid { grid-template-columns: 1fr; }
 }
+
+
+/* ── Continuer à regarder : nouvel épisode (glow) ───────────────────────── */
+@keyframes newEpGlow {
+    0%, 100% { box-shadow: 0 0 0 0 transparent; }
+    50%       { box-shadow: 0 0 10px 3px rgba(74, 222, 128, 0.35); }
+}
+.card-new-episode {
+    animation: newEpGlow 2.5s ease-in-out infinite;
+    border-radius: 12px;
+}

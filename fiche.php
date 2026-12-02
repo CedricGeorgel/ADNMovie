@@ -249,6 +249,22 @@ if ($userId && isset($seriesLocalId)) {
     );
     $seriesIsWishlisted = (bool)$wRow;
 }
+    // Bouton "Regarder depuis S01E01" pour VIP n'ayant jamais démarré la série
+    $seriesStartEp = null;
+    if ($userId && has_vip_access() && isset($seriesLocalId)) {
+        $hasWatched = db_fetch_one(
+            'SELECT 1 FROM watch_progress WHERE user_id = ? AND content_type = "tv" AND tmdb_id = ? LIMIT 1',
+            [$userId, $tmdbId]
+        );
+        if (!$hasWatched) {
+            $firstEp = db_fetch_one(
+                'SELECT season_number, episode_number FROM series_episodes WHERE series_id = ? ORDER BY season_number ASC, episode_number ASC LIMIT 1',
+                [$seriesLocalId]
+            );
+            if ($firstEp) $seriesStartEp = $firstEp;
+        }
+    }
+
     $backdropImage = $content['poster'];
     $pageTitle     = h($content['title']) . ' - MOOVIE';
 
@@ -510,6 +526,12 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
             <header class="movie-mobile-header">
                 <span class="director-tag">Une série de <?= h($content['creator']) ?></span>
                 <h1><?= h($content['title']) ?></h1>
+                <?php if (!empty($seriesStartEp)): ?>
+                <a href="fiche.php?id=<?= (int)$tmdbId ?>&type=tv&season=<?= (int)$seriesStartEp['season_number'] ?>&episode=<?= (int)$seriesStartEp['episode_number'] ?>&autoplay=1"
+                   style="display:inline-flex;align-items:center;gap:5px;margin-top:8px;font-size:0.75rem;color:var(--text-main);text-decoration:none;background:var(--pastel-blue);padding:6px 14px;border-radius:8px;font-weight:700;">
+                    ▶ Regarder la série
+                </a>
+                <?php endif; ?>
             </header>
 
             <aside class="movie-sidebar">
@@ -547,6 +569,12 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                             </p>
                         <?php endif; ?>
                         <div style="margin-top:10px; display:flex; flex-direction:column; gap:8px;">
+                            <?php if (!empty($seriesStartEp)): ?>
+                            <a href="fiche.php?id=<?= (int)$tmdbId ?>&type=tv&season=<?= (int)$seriesStartEp['season_number'] ?>&episode=<?= (int)$seriesStartEp['episode_number'] ?>&autoplay=1"
+                               class="btn-base active" style="width:100%;display:block;text-align:center;text-decoration:none;">
+                                ▶ Regarder la série
+                            </a>
+                            <?php endif; ?>
                             <?php if (!empty($seriesLocalId)): ?>
                             <button class="btn-base active" onclick="openRateModal()" style="width:100%;">
                                 <?= $seriesExistingScores ? 'Modifier mon analyse de la série' : 'Analyser la série complète' ?>
@@ -874,6 +902,14 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                 <?php if ($content['runtime']): ?>
                 <div style="margin-top:10px; text-align:center; font-size:0.78rem; color:var(--text-dim);">
                     ⏱️ <?= (int)$content['runtime'] ?> min
+                </div>
+                <?php endif; ?>
+                <?php if ($nextEpisode): ?>
+                <div style="margin-top:10px;">
+                    <a href="fiche.php?id=<?= (int)$tmdbId ?>&type=tv&season=<?= $nextEpisode[0] ?>&episode=<?= $nextEpisode[1] ?>"
+                       class="btn-base active" style="display:block;text-align:center;text-decoration:none;">
+                        Épisode suivant →
+                    </a>
                 </div>
                 <?php endif; ?>
                 <?php if ($currentUser && $episodeSeriesLocalId): ?>

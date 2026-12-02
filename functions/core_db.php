@@ -111,6 +111,64 @@ try {
     error_log("Failed to create user_series_follow table: " . $e->getMessage());
 }
 
+// Création de la table series_now_airing si elle n'existe pas
+try {
+    getPDO()->exec("
+        CREATE TABLE IF NOT EXISTS series_now_airing (
+            tmdb_id        INT          NOT NULL,
+            title          VARCHAR(500) NOT NULL,
+            poster_path    VARCHAR(500) NULL DEFAULT NULL,
+            first_air_date DATE         NULL DEFAULT NULL,
+            overview       TEXT         NULL DEFAULT NULL,
+            PRIMARY KEY (tmdb_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+} catch (Throwable $e) {
+    error_log("Failed to create series_now_airing table: " . $e->getMessage());
+}
+
+// Création de la table series_dna si elle n'existe pas
+try {
+    getPDO()->exec("
+        CREATE TABLE IF NOT EXISTS series_dna (
+            series_id    INT          NOT NULL,
+            criterio     VARCHAR(50)  NOT NULL,
+            avg_score    FLOAT        DEFAULT 0,
+            variance     FLOAT        DEFAULT 0,
+            sample_size  INT          DEFAULT 0,
+            PRIMARY KEY (series_id, criterio)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+} catch (Throwable $e) {
+    error_log("Failed to create series_dna table: " . $e->getMessage());
+}
+
+// Création de la table watch_progress si elle n'existe pas
+try {
+    getPDO()->exec("
+        CREATE TABLE IF NOT EXISTS watch_progress (
+            id             INT AUTO_INCREMENT PRIMARY KEY,
+            user_id        VARCHAR(64)        NOT NULL,
+            content_type   ENUM('movie','tv') NOT NULL,
+            tmdb_id        INT                NOT NULL,
+            season_number  SMALLINT           NULL,
+            episode_number SMALLINT           NULL,
+            progress       FLOAT              DEFAULT 0,
+            duration       FLOAT              DEFAULT 0,
+            completed      TINYINT(1)         DEFAULT 0,
+            updated_at     TIMESTAMP          DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            UNIQUE KEY uk_user_content (user_id, content_type, tmdb_id, season_number, episode_number),
+            INDEX idx_user_updated (user_id, updated_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+} catch (Throwable $e) {
+    error_log("Failed to create watch_progress table: " . $e->getMessage());
+}
+
+// Ajout colonne status sur series si absente
+try {
+    getPDO()->exec("ALTER TABLE series ADD COLUMN status VARCHAR(50) NULL AFTER total_seasons");
+} catch (Throwable $e) { /* colonne déjà présente */ }
 // Création de la table series_episodes si elle n'existe pas
 try {
     getPDO()->exec("

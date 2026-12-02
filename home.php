@@ -12,6 +12,119 @@ require_once 'functions/core_db.php'; // Sécurité : ajout explicite de la conn
 $currentUser = isset($_SESSION['user_id']) ? get_user_by_id($_SESSION['user_id']) : null;
 $userId      = $_SESSION['user_id'] ?? null;
 
+// ── CONTINUER À REGARDER ──────────────────────────────────────────────────────
+$continueWatching = [];
+if ($userId && has_vip_access()) {
+    // Films et épisodes en cours (non terminés, > 60 s regardé)
+    $cwMovies = db_fetch_all("
+        SELECT 'movie' AS content_type, wp.tmdb_id, NULL AS season_number, NULL AS episode_number,
+               wp.progress, wp.duration, wp.updated_at, 0 AS is_next, 0 AS is_waiting, 0 AS is_new_episode,
+               m.title, m.poster, m.year
+        FROM watch_progress wp
+        JOIN movies m ON m.tmdb_id = wp.tmdb_id
+        WHERE wp.user_id = ? AND wp.content_type = 'movie' AND wp.completed = 0 AND wp.progress > 60
+        ORDER BY wp.updated_at DESC LIMIT 5
+    ", [$userId]);
+
+    $cwEps = db_fetch_all("
+        SELECT 'tv' AS content_type, wp.tmdb_id, wp.season_number, wp.episode_number,
+               wp.progress, wp.duration, wp.updated_at, 0 AS is_next, 0 AS is_waiting, 0 AS is_new_episode,
+               s.title, s.poster, s.year
+        FROM watch_progress wp
+        JOIN series s ON s.tmdb_id = wp.tmdb_id
+        WHERE wp.user_id = ? AND wp.content_type = 'tv' AND wp.completed = 0 AND wp.progress > 60
+        ORDER BY wp.updated_at DESC LIMIT 5
+    ", [$userId]);
+
+    // Dernier épisode terminé par série (1 requête, pas de N+1)
+    $inProgressSeriesIds = array_column($cwEps, 'tmdb_id');
+    $lastDone = db_fetch_all("
+        SELECT wp.tmdb_id, wp.season_number, wp.episode_number, wp.updated_at,
+               s.title, s.poster, s.status AS series_status
+        FROM watch_progress wp
+        JOIN series s ON s.tmdb_id = wp.tmdb_id
+        WHERE wp.user_id = ? AND wp.content_type = 'tv' AND wp.completed = 1
+          AND NOT EXISTS (
+              SELECT 1 FROM watch_progress wp2
+              WHERE wp2.user_id = wp.user_id AND wp2.content_type = 'tv'
+                AND wp2.tmdb_id = wp.tmdb_id AND wp2.completed = 1
+                AND (wp2.season_number > wp.season_number
+                     OR (wp2.season_number = wp.season_number AND wp2.episode_number > wp.episode_number))
+          )
+        ORDER BY wp.updated_at DESC LIMIT 10
+    ", [$userId]);
+
+    foreach ($lastDone as $ep) {
+        $seriesId = $ep['tmdb_id'];
+        if (in_array($seriesId, $inProgressSeriesIds)) continue;
+
+        // Épisode suivant non encore regardé (series_id est l'id local, pas le tmdb_id)
+        $next = db_fetch_one("
+            SELECT se.season_number, se.episode_number, se.air_date
+            FROM series_episodes se
+            JOIN series s ON s.id = se.series_id
+            WHERE s.tmdb_id = ?
+              AND (se.season_number > ? OR (se.season_number = ? AND se.episode_number > ?))
+              AND NOT EXISTS (
+                  SELECT 1 FROM watch_progress wp
+                  WHERE wp.user_id = ? AND wp.content_type = 'tv' AND wp.tmdb_id = ?
+                    AND wp.season_number = se.season_number AND wp.episode_number = se.episode_number
+                    AND (wp.completed = 1 OR wp.progress > 60)
+              )
+            ORDER BY se.season_number ASC, se.episode_number ASC LIMIT 1
+        ", [$seriesId, $ep['season_number'], $ep['season_number'], $ep['episode_number'], $userId, $seriesId]);
+
+        if (!$next) {
+            // Dernier épisode connu visionné — décider selon le statut de la série
+            $seriesStatus = $ep['series_status'] ?? '';
+            $isEnded = in_array($seriesStatus, ['Ended', 'Canceled', 'Cancelled'], true);
+            if ($isEnded) continue; // Série terminée/annulée → retirer du continuer à regarder
+
+            // Série en cours ou statut inconnu → afficher en attente de nouveaux épisodes
+            $continueWatching[] = [
+                'content_type'   => 'tv',
+                'tmdb_id'        => $seriesId,
+                'season_number'  => (int)$ep['season_number'],
+                'episode_number' => (int)$ep['episode_number'],
+                'progress'       => 0,
+                'duration'       => 0,
+                'updated_at'     => $ep['updated_at'],
+                'is_next'        => 0,
+                'is_waiting'     => 1,
+                'is_new_episode' => 0,
+                'title'          => $ep['title'],
+                'poster'         => $ep['poster'],
+                'year'           => null,
+            ];
+            continue;
+        }
+
+        // Épisode récent (sorti dans les 14 derniers jours) → glow
+        $isNewEpisode = !empty($next['air_date'])
+            && strtotime($next['air_date']) >= strtotime('-14 days');
+
+        $continueWatching[] = [
+            'content_type'   => 'tv',
+            'tmdb_id'        => $seriesId,
+            'season_number'  => (int)$next['season_number'],
+            'episode_number' => (int)$next['episode_number'],
+            'progress'       => 0,
+            'duration'       => 0,
+            'updated_at'     => $ep['updated_at'],
+            'is_next'        => 1,
+            'is_waiting'     => 0,
+            'is_new_episode' => $isNewEpisode ? 1 : 0,
+            'title'          => $ep['title'],
+            'poster'         => $ep['poster'],
+            'year'           => null,
+        ];
+    }
+
+    $continueWatching = array_merge($cwMovies, $cwEps, $continueWatching);
+    usort($continueWatching, fn($a, $b) => strtotime($b['updated_at']) - strtotime($a['updated_at']));
+    $continueWatching = array_slice($continueWatching, 0, 10);
+}
+
 // ── EN CE MOMENT AU CINÉMA (Via table locale alimentée par le CRON) ───────────
 $nowPlayingRows = db_fetch_all(
     "SELECT tmdb_id AS id, title, poster_path, release_date 
@@ -132,7 +245,89 @@ $classics = db_fetch_all(
         <?php renderSearchBar(); ?>
 
         <div id="default-library-view">
-            
+
+            <?php if (!empty($continueWatching)): ?>
+            <div class="h-section" style="margin-top:0;">
+                <div class="h-section__header">
+                    <span class="h-section__label">▶ Continuer à regarder</span>
+                </div>
+                <div class="h-scroll">
+                    <?php foreach ($continueWatching as $item):
+                        $isEp   = $item['content_type'] === 'tv';
+                        $poster = $item['poster'] ?: 'assets/no-poster.svg';
+                        $title  = $item['title'] ?? '';
+                        $label  = $isEp
+                            ? 'S' . str_pad($item['season_number'], 2, '0', STR_PAD_LEFT)
+                              . 'E' . str_pad($item['episode_number'], 2, '0', STR_PAD_LEFT)
+                            : ($item['year'] ?? '');
+                        $pct = ($item['duration'] > 0)
+                            ? min(100, round($item['progress'] / $item['duration'] * 100)) : 0;
+
+                        $vsUrl = $isEp
+                            ? 'https://player.adnmovie.fr/embed/tv/' . $item['tmdb_id']
+                              . '/' . $item['season_number'] . '/' . $item['episode_number']
+                              . '?ds_lang=fr,en&autonext=1'
+                              . ($item['progress'] > 60 ? '&startAt=' . (int)$item['progress'] : '')
+                            : 'https://player.adnmovie.fr/embed/movie/' . $item['tmdb_id']
+                              . '?ds_lang=fr,en'
+                              . ($item['progress'] > 60 ? '&startAt=' . (int)$item['progress'] : '');
+                        $vsCtx = htmlspecialchars(json_encode([
+                            'type'    => $item['content_type'],
+                            'tmdb_id' => (int)$item['tmdb_id'],
+                            'season'  => $isEp ? (int)$item['season_number']  : null,
+                            'episode' => $isEp ? (int)$item['episode_number'] : null,
+                        ]), ENT_QUOTES);
+                    ?>
+                    <?php
+                        $isWaiting    = !empty($item['is_waiting']);
+                        $isNewEpisode = !empty($item['is_new_episode']);
+                        $cardStyle    = 'width:138px;min-width:138px;flex-shrink:0;display:flex;flex-direction:column;border-radius:12px;overflow:visible;background:none;cursor:pointer;';
+                        $clickAttr    = $isWaiting ? '' : 'onclick="openVidsrcModal(this.dataset.url, JSON.parse(this.dataset.ctx))"';
+                        if ($isWaiting) {
+                            $fiche = 'fiche.php?id=' . (int)$item['tmdb_id'] . '&type=tv';
+                            $clickAttr = 'onclick="location.href=\'' . $fiche . '\'"';
+                        }
+                    ?>
+                    <div class="movie-card<?= $isNewEpisode ? ' card-new-episode' : '' ?>"
+                         style="<?= $cardStyle ?>"
+                         data-url="<?= h($vsUrl) ?>" data-ctx="<?= $vsCtx ?>"
+                         <?= $clickAttr ?>>
+                        <div class="poster-wrapper" style="position:relative;width:100%;aspect-ratio:2/3;overflow:hidden;border-radius:12px 12px 0 0;background:#111;">
+                            <img src="<?= h($poster) ?>" alt="<?= h($title) ?>"
+                                 onerror="this.onerror=null;this.src='assets/no-poster.svg'"
+                                 style="width:100%;height:100%;object-fit:cover;display:block;">
+                            <?php if ($pct > 0): ?>
+                            <div style="position:absolute;bottom:0;left:0;right:0;height:3px;background:rgba(255,255,255,0.15);">
+                                <div style="width:<?= $pct ?>%;height:100%;background:var(--pastel-blue);"></div>
+                            </div>
+                            <?php endif; ?>
+                            <?php if ($item['is_next'] && !$isWaiting): ?>
+                            <div style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.75);font-size:0.5rem;padding:2px 6px;border-radius:4px;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,0.65);">SUIVANT</div>
+                            <?php endif; ?>
+                            <?php if ($isNewEpisode): ?>
+                            <div style="position:absolute;top:6px;left:6px;background:rgba(74,222,128,0.85);font-size:0.5rem;padding:2px 6px;border-radius:4px;letter-spacing:1px;text-transform:uppercase;color:#000;font-weight:800;">NOUVEAU</div>
+                            <?php endif; ?>
+                            <?php if ($isWaiting): ?>
+                            <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.5);">
+                                <div style="font-size:1.3rem;">⏳</div>
+                            </div>
+                            <?php endif; ?>
+                        </div>
+                        <div class="movie-details" style="display:flex;flex-direction:column;background:var(--card-bg);border:1px solid var(--border);border-top:none;padding:10px;border-radius:0 0 12px 12px;min-height:75px;">
+                            <h4 class="movie-title" style="margin:0 0 4px 0;font-size:0.85rem;line-height:1.25em;height:2.5em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:700;color:var(--text-main);"><?= h($title) ?></h4>
+                            <?php if ($isWaiting): ?>
+                            <p class="movie-meta" style="margin:0;font-size:0.65rem;color:var(--text-dim);font-weight:600;font-style:italic;">En attente…</p>
+                            <?php else: ?>
+                            <p class="movie-meta" style="margin:0;font-size:0.7rem;color:var(--text-dim);font-weight:600;"><?= h($label) ?></p>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <hr class="section-divider">
+            <?php endif; ?>
+
             <?php if (!empty($recentSeriesEpisodes)): ?>
             <div class="h-section">
                 <div class="h-section__header">
