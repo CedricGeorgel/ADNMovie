@@ -43,17 +43,38 @@ document.addEventListener('DOMContentLoaded', () => {
     const close = () => { results.hidden = true; };
     const show  = (html) => { results.innerHTML = html; results.hidden = false; };
 
+    const HELP_HTML = `<div class="header-search-help">
+        <div class="header-search-help-title">Affiner la recherche</div>
+        <div><code>a:</code> année <span>Matrix a:1999</span></div>
+        <div><code>r:</code> réalisateur <span>r:Nolan</span></div>
+        <div><code>c:</code> acteur <span>c:Brad Pitt a:2019</span></div>
+        <div class="header-search-help-note">Le titre se met avant les mots-clés, qui se combinent entre eux.</div>
+    </div>`;
+    const showHelp = () => show(HELP_HTML);
+
+    // Placeholder le plus complet qui tient dans le champ
+    const placeholders = [input.placeholder, 'a:année · r:réal · c:acteur', 'Rechercher…'];
+    const fitPlaceholder = () => {
+        const cs  = getComputedStyle(input);
+        const ctx = document.createElement('canvas').getContext('2d');
+        ctx.font  = `${cs.fontSize} ${cs.fontFamily}`;
+        const room = input.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        input.placeholder = placeholders.find(t => ctx.measureText(t).width <= room) ?? placeholders.at(-1);
+    };
+    fitPlaceholder();
+    window.addEventListener('resize', fitPlaceholder);
+
     const setMobileOpen = (open) => {
         header.classList.toggle('search-open', open);
         toggle?.setAttribute('aria-expanded', String(open));
-        if (open) input.focus();
+        if (open) { fitPlaceholder(); input.focus(); }
         else { close(); input.blur(); }
     };
 
     input.addEventListener('input', () => {
         const query = input.value.trim();
         clearTimeout(timer);
-        if (query.length < 2) { lastQuery = ''; close(); return; }
+        if (query.length < 2) { lastQuery = ''; if (query.length === 0) showHelp(); else close(); return; }
 
         timer = setTimeout(async () => {
             if (query === lastQuery) return;
@@ -74,7 +95,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 300);
     });
 
-    input.addEventListener('focus', () => { if (results.innerHTML && input.value.trim().length >= 2) results.hidden = false; });
+    input.addEventListener('focus', () => {
+        if (input.value.trim() === '') showHelp();
+        else if (results.innerHTML && input.value.trim().length >= 2) results.hidden = false;
+    });
 
     input.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
