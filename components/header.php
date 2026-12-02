@@ -89,8 +89,7 @@ function renderHeader($user = null) {
                 <svg class="header-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
                 </svg>
-                <input type="search" id="headerSearchInput" placeholder="Titre · a:année · r:réal · c:acteur"
-                       title="Exemples : Matrix · Matrix a:1999 · r:Nolan · c:Brad Pitt a:2019"
+                <input type="search" id="headerSearchInput" placeholder="Chercher un film ou une série"
                        autocomplete="off" aria-label="Rechercher un film ou une série" aria-controls="headerSearchResults">
                 <div class="header-search-results" id="headerSearchResults" hidden></div>
             </div>

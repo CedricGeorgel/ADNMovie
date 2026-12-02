@@ -53,7 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const showHelp = () => show(HELP_HTML);
 
     // Placeholder le plus complet qui tient dans le champ
-    const placeholders = [input.placeholder, 'a:année · r:réal · c:acteur', 'Rechercher…'];
+    const placeholders = [input.placeholder, 'Film ou série…', 'Rechercher…'];
     const fitPlaceholder = () => {
         const cs  = getComputedStyle(input);
         const ctx = document.createElement('canvas').getContext('2d');
