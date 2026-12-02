@@ -65,7 +65,7 @@ if ($userId) {
                     <div class="user-stat-lab">Analyses transmises</div>
                 </div>
                 <div class="user-stat">
-                    <div class="user-stat-val"><?= $dnaCount ?>/9</div>
+                    <div class="user-stat-val"><?= $dnaCount ?>/<?= count(CRITERIA) ?></div>
                     <div class="user-stat-lab">Axes ADN actifs</div>
                 </div>
                 <div class="user-stat">
@@ -78,56 +78,55 @@ if ($userId) {
 
         <hr class="algo-sep">
 
-        <!-- Étape 1 : Les 9 axes -->
+        <!-- Étape 1 : Les 8 axes -->
         <div class="algo-section">
             <span class="algo-label">Étape 01</span>
-            <h2 class="algo-title">Vous évaluez sur 9 axes bipolaires</h2>
+            <h2 class="algo-title">Vous décrivez l'œuvre sur 8 axes bipolaires</h2>
             <p class="algo-body">
-                Chaque film que vous analysez est évalué sur <strong>jusqu'à 3 axes</strong> que vous choisissez parmi 9.
-                Pas de note globale — vous décrivez l'œuvre sur les dimensions qui comptent vraiment pour vous.
-                Les 6 axes non renseignés restent à <strong>null</strong> : ils n'influencent pas votre ADN.
+                Après une appréciation globale, vous choisissez de <strong>1 à 3 axes</strong> qui décrivent le mieux ce que vous venez de voir,
+                et vous placez un curseur entre deux pôles, de −10 à +10.
+                Vous décrivez l'œuvre telle que <strong>vous la percevez</strong> : c'est la somme de toutes les perceptions qui en fait une mesure objective.
+                Les axes que vous ne choisissez pas restent vides : ils n'influencent pas votre ADN.
             </p>
-
             <table class="criteria-table">
-                <tr><th>Axe</th><th>Pôle négatif</th><th>Pôle positif</th></tr>
-                <tr><td>Complexité</td>    <td>Récit évident</td>         <td>Récit alambiqué</td></tr>
-                <tr><td>Vraisemblance</td> <td>Totalement irréel</td>      <td>Totalement crédible</td></tr>
-                <tr><td>Effroi</td>        <td>Rassurant</td>              <td>Terrifiant</td></tr>
-                <tr><td>Aventure</td>      <td>Aucun ailleurs</td>         <td>Envie de partir</td></tr>
-                <tr><td>Rythme</td>        <td>Lent &amp; dispersé</td>    <td>Intense &amp; prenant</td></tr>
-                <tr><td>Suspense</td>      <td>Prévisible</td>             <td>Imprévisible</td></tr>
-                <tr><td>Vibe</td>          <td>Agréable</td>               <td>Dérangeant</td></tr>
-                <tr><td>Esthétique</td>    <td>Brut / naturaliste</td>     <td>Très stylisé</td></tr>
-                <tr><td>Sentiment</td>     <td>Détaché</td>                <td>Très chargé</td></tr>
+                <tr><th>Axe</th><th>Pôle négatif</th><th>Pôle positif</th><th>Ce que l'axe mesure</th></tr>
+                <?php foreach (criteria_defs() as $critDef): ?>
+                <tr>
+                    <td><?= h($critDef['name']) ?></td>
+                    <td><?= h($critDef['neg']) ?></td>
+                    <td><?= h($critDef['pos']) ?></td>
+                    <td><?= h($critDef['desc']) ?></td>
+                </tr>
+                <?php endforeach; ?>
             </table>
         </div>
 
         <hr class="algo-sep">
 
-        <!-- Étape 2 : DNA différentiel -->
+        <!-- Étape 2 : l'ADN reflète le goût -->
         <div class="algo-section">
             <span class="algo-label">Étape 02</span>
-            <h2 class="algo-title">Votre ADN est construit par différence</h2>
+            <h2 class="algo-title">Votre ADN reflète vos goûts</h2>
             <p class="algo-body">
-                L'algorithme ne moyenne pas vos notes. Il calcule un <strong>signal différentiel</strong> :
-                ce qui vous plaît dans les films que vous aimez, moins ce qui vous plaît dans les films que vous n'aimez pas.
+                Décrire un film ne dit pas si vous l'aimez. Pour chaque axe choisi, vous dites donc aussi si ce niveau vous a
+                <strong>plu</strong>, laissé <strong>indifférent</strong> ou <strong>déplu</strong>.
+                Un trait qui vous a plu rapproche votre ADN de la valeur décrite ; un trait qui vous a déplu l'en éloigne.
             </p>
-
             <div class="algo-formula">
-                DNA[axe] = avg_pondéré(<span style="color:#6ee7b7">films aimés</span>) − avg_pondéré(<span style="color:#f87171">films pas aimés</span>)<br>
-                <span class="comment">// Si vous notez "effroi +8" sur les films adorés et "effroi +8" sur les films détestés</span><br>
-                <span class="comment">// → effroi = 0 : ce critère ne vous différencie pas</span>
+                valeur retenue = <span style="color:#6ee7b7">valeur décrite</span> si ça vous a plu, <span style="color:#f87171">− valeur décrite</span> si ça vous a déplu<br>
+                ADN[axe] = moyenne pondérée des valeurs retenues<br>
+                <span class="comment">// Exemple : un film très complexe (+8) dont la complexité vous a déplu</span><br>
+                <span class="comment">// → votre ADN glisse vers la simplicité (−8), pas vers la complexité</span><br>
+                <span class="comment">// Les notes plus anciennes, sans cette réponse, la déduisent de votre appréciation globale</span>
             </div>
-
             <p class="algo-body" style="margin-top:12px;">
-                Chaque note est aussi pondérée dans le temps :
+                Chaque note est aussi pondérée dans le temps et par l'intensité de votre avis :
             </p>
             <div class="algo-formula">
-                poids = rating_weight × e<sup>−0.01 × jours</sup><br>
+                poids = rating_weight × intensité de l'avis × e<sup>−0.01 × jours</sup><br>
                 <span class="comment">// Une note d'hier compte plus qu'une note de 6 mois</span><br>
                 <span class="comment">// Votre ADN suit l'évolution naturelle de vos goûts</span>
             </div>
-
             <p class="algo-body" style="margin-top:12px;">
                 Un signal inférieur à <strong>|1.5|</strong> est filtré comme du bruit.
                 Seules vos convictions fortes entrent dans votre profil.

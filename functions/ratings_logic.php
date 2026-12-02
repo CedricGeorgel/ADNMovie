@@ -5,6 +5,7 @@
  */
 
 require_once __DIR__ . '/../functions/core_db.php';
+require_once __DIR__ . '/criteria.php'; // noms, pôles et questions des 8 critères
 
 const CRITERIA = ['complexite', 'previsibilite', 'intensite', 'malaise', 'stylisation', 'dynamique', 'depaysement', 'coherence'];
 
@@ -652,9 +653,7 @@ function refresh_user_backdrop(string $userId): void {
  */
 function compute_dna_match(array $user, array $content): array
 {
-    $labels = ['complexite'=>'Complexité','previsibilite'=>'Prévisibilité','intensite'=>'Intensité',
-               'malaise'=>'Malaise','stylisation'=>'Stylisation','dynamique'=>'Dynamique',
-               'depaysement'=>'Dépaysement','coherence'=>'Cohérence'];
+    $labels = criteria_field('name');
 
     // Global : coverage linéaire + soustraction explicite des frictions.
     // - Alignement (mêmes signes) : on comptabilise le min des deux intensités

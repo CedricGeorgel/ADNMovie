@@ -4,11 +4,13 @@
  * Supporte deux modes : 'radar' (spider recentré) et 'sliders' (curseurs bipolaires)
  * Plage : -10 à +10, neutre à 0
  */
+require_once __DIR__ . '/../functions/criteria.php';
+
 function renderRadarChart($data_commu, $data_user = null, $polarization = 0, $id = 'movieChart', $showBadge = false, $voteCount = 0, $data_dna = null) {
     // V2 : 8 critères
-    $criteria     = ['Complexité', 'Prévisibilité', 'Intensité', 'Malaise', 'Stylisation', 'Dynamique', 'Dépaysement', 'Cohérence'];
-    $labels_left  = ['Récit évident', 'Imprévisible', 'Détaché', 'Réconfortant', 'Brut / naturaliste', 'Lent & dispersé', 'Aucun ailleurs', 'Totalement irréel'];
-    $labels_right = ['Récit alambiqué', 'Prévisible', 'Très chargé', 'Profondément dérangeant', 'Très stylisé', 'Intense & prenant', 'Envie de partir', 'Totalement crédible'];
+    $criteria     = criteria_list('name');
+    $labels_left  = criteria_list('neg');
+    $labels_right = criteria_list('pos');
 
     $labels_json = json_encode($criteria);
     // ... le reste de la fonction reste inchangé

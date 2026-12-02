@@ -30,16 +30,7 @@ if ($filter === 'wishlist' && !$wishlistPublic && !$isOwnCollection) $filter = '
 
 $showRating = ($filter === 'seen');
 
-$criteriaLabels = [
-    'complexite'    => 'Complexité',
-    'previsibilite' => 'Prévisib.',
-    'intensite'     => 'Intensité',
-    'malaise'       => 'Malaise',
-    'stylisation'   => 'Stylisation',
-    'dynamique'     => 'Dynamisme',
-    'depaysement'   => 'Dépaysement',
-    'coherence'     => 'Cohérence',
-];
+$criteriaLabels = criteria_field('short');
 
 // ── Films ─────────────────────────────────────────────────────────────────────
 if ($filter === 'liked') {

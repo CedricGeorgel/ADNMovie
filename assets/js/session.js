@@ -19,7 +19,7 @@ async function loadGroupAdn() {
         }
 
         const criteriaKeys   = ['complexite','previsibilite','intensite','malaise','stylisation','dynamique','depaysement','coherence'];
-        const criteriaLabels = ['Complexité','Prévisibilité','Intensité','Malaise','Stylisation','Dynamique','Dépaysement','Cohérence'];
+        const criteriaLabels = criteriaKeys.map(k => (window.ADN_CRITERIA && window.ADN_CRITERIA[k] ? window.ADN_CRITERIA[k].name : k));
         const scores = criteriaKeys.map(k => data.group_adn_assoc[k] ?? 0);
 
         function filmCard(film, label, labelColor) {

@@ -338,7 +338,7 @@ $ogRawClean = strip_tags($ogRawDesc);
 $ogDescBase = mb_substr($ogRawClean, 0, 120) . (mb_strlen($ogRawClean) > 120 ? '…' : '');
 
 if ($contentType === 'movie' && !empty($stats['averages'])) {
-    $labels = ['Complexité','Prévisibilité','Intensité','Malaise','Stylisation','Dynamique','Dépaysement','Cohérence'];
+    $labels = criteria_list('name');
     $adnParts = [];
     foreach ($labels as $i => $label) {
         $val = $stats['averages'][$i] ?? 0;

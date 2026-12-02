@@ -79,7 +79,7 @@ function renderRatePanel(array $cfg): void {
             <!-- ÉTAPE 2 — critères -->
             <div class="rate-step" data-step="2" hidden>
                 <h3 class="rate-q">Décrivez <?= h($n['this']) ?></h3>
-                <p class="rate-help">Choisissez de 1 à 3 critères. Pour chacun, dites ce que <?= h($n['this']) ?> est, puis si cela vous a plu.</p>
+                <p class="rate-help">Choisissez de 1 à 3 critères qui décrivent le mieux <?= h($n['this']) ?>. Pour chacun, placez le curseur, puis dites si cela vous a plu. Il s'agit de décrire l'œuvre, pas de la juger.</p>
 
                 <div class="rate-chips" role="group" aria-label="Critères">
                     <?php foreach ($criteria as $key => $c): $on = in_array($key, $active, true); ?>
@@ -100,16 +100,16 @@ function renderRatePanel(array $cfg): void {
                         <h4 class="rate-card__title"><?= h($c['label']) ?></h4>
                         <p class="rate-card__desc"><?= h($c['desc']) ?></p>
 
-                        <p class="rate-card__q"><?= h($n['This']) ?> est…</p>
+                        <p class="rate-card__q"><?= h($c['question']) ?></p>
                         <div class="rate-slider">
                             <output class="rate-slider__value" id="rate-val-<?= h($key) ?>" for="rate-<?= h($key) ?>"><?= $fmt($val) ?></output>
                             <input type="range" class="rate-range" id="rate-<?= h($key) ?>" min="-10" max="10" step="0.5"
-                                   value="<?= $val ?>" aria-label="<?= h($c['label']) ?> : <?= h($n['this']) ?> est, de <?= h($c['left']) ?> à <?= h($c['right']) ?>">
+                                   value="<?= $val ?>" aria-label="<?= h($c['label']) ?> : <?= h($c['question']) ?> De <?= h($c['left']) ?> à <?= h($c['right']) ?>">
                             <div class="rate-range__labels"><span><?= h($c['left']) ?></span><span><?= h($c['right']) ?></span></div>
                         </div>
 
-                        <p class="rate-card__q">Et pour vous, c'est…</p>
-                        <div class="rate-pref" role="radiogroup" aria-label="<?= h($c['label']) ?> : votre avis">
+                        <p class="rate-card__q"><?= h($c['likeq']) ?></p>
+                        <div class="rate-pref" role="radiogroup" aria-label="<?= h($c['likeq']) ?>">
                             <?php foreach ([-1 => 'Ça m\'a déplu', 0 => 'Neutre', 1 => 'Ça m\'a plu'] as $pv => $plabel): ?>
                             <button type="button" class="rate-pref__btn<?= $pref === $pv ? ' is-on' : '' ?>" role="radio"
                                     aria-checked="<?= $pref === $pv ? 'true' : 'false' ?>" data-pref="<?= $pv ?>"><?= h($plabel) ?></button>

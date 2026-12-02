@@ -120,9 +120,7 @@ $hatedUri  = $hatedRow ? proxy_img($hatedRow['poster'] ?? '') : '';
 
 // ── Trait dominant ────────────────────────────────────────────────────────────
 $CRITERIA_KEYS = ['complexite','previsibilite','intensite','malaise','stylisation','dynamique','depaysement','coherence'];
-$CRIT_FR       = ['complexite'=>'Complexité','previsibilite'=>'Prévisibilité',
-                  'intensite'=>'Intensité','malaise'=>'Malaise','stylisation'=>'Stylisation',
-                  'dynamique'=>'Dynamique','depaysement'=>'Dépaysement','coherence'=>'Cohérence'];
+$CRIT_FR       = criteria_field('name');
 
 $TRAIT_PHRASES = [
     'complexite'    => [true  => 'Un esprit qui cherche le sens là où les autres voient le chaos.',
@@ -174,7 +172,7 @@ $profileUrl  = SITE_URL . '/adn.php?id=' . urlencode($userId);
 $historyGrouped = get_dna_history_grouped($userId, 'monthly');
 $hasEvolution   = count($historyGrouped) >= 2;
 $CRIT_COLORS    = ['#B8A7E7','#7EC8E3','#FF6B6B','#E8C07A','#9dffb0','#FF8C69','#C9B1FF','#7FFFD4'];
-$CRIT_SHORT     = ['Complex.','Prévisib.','Intensité','Malaise','Stylisé','Dynamique','Dépays.','Cohérence'];
+$CRIT_SHORT     = criteria_list('tiny');
 $absStr = [];
 foreach ($CRITERIA_KEYS as $i => $c) $absStr[$c] = abs((float)($filmScores[$i] ?? 0));
 arsort($absStr);

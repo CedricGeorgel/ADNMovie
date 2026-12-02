@@ -70,9 +70,7 @@ $hatedUri  = $hatedRow ? frame_proxy_img($hatedRow['poster'] ?? '') : '';
 
 // ── Trait dominant ────────────────────────────────────────────────────────────
 $CRITERIA_KEYS = ['complexite','previsibilite','intensite','malaise','stylisation','dynamique','depaysement','coherence'];
-$CRIT_FR       = ['complexite'=>'Complexité','previsibilite'=>'Prévisibilité','intensite'=>'Intensité',
-                  'malaise'=>'Malaise','stylisation'=>'Stylisation','dynamique'=>'Dynamique',
-                  'depaysement'=>'Dépaysement','coherence'=>'Cohérence'];
+$CRIT_FR       = criteria_field('name');
 $TRAIT_PHRASES = [
     'complexite'    => [true=>'Un esprit qui cherche le sens là où les autres voient le chaos.',false=>'La clarté narrative comme condition du plaisir cinématographique.'],
     'previsibilite' => [true=>'Le cinéma comme rituel rassurant, la surprise n\'est pas bienvenue.',false=>'Le cinéma comme expérience émotionnelle totale.'],

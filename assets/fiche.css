@@ -250,7 +250,7 @@
 @keyframes rate-card-in { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: none; } }
 .rate-card__title { font-size: 1.05rem; font-weight: 800; }
 .rate-card__desc  { font-size: 0.78rem; color: var(--text-dim); margin: 3px 0 18px; line-height: 1.45; }
-.rate-card__q     { font-size: 0.72rem; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-dim); margin: 0 0 4px; }
+.rate-card__q     { font-size: 0.95rem; font-weight: 700; line-height: 1.35; color: var(--text-main); margin: 0 0 6px; }
 .rate-card__hint  { font-size: 0.7rem; color: var(--text-dim); margin-top: 8px; font-style: italic; }
 .rate-card__hint[hidden] { display: none; }
 
