@@ -25,7 +25,7 @@ $ch  = curl_init($url);
 curl_setopt_array($ch, [
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_TIMEOUT        => 8,
-    CURLOPT_USERAGENT      => 'ADNmovie-App/1.0',
+    CURLOPT_USERAGENT      => 'ADNMovie-App/2.0',
 ]);
 $raw  = curl_exec($ch);
 $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);

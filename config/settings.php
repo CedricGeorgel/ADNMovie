@@ -9,7 +9,7 @@ ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 error_reporting(E_ALL);
 
-define('SITE_NAME',            'ADNMovie');
+define('SITE_NAME',            'ADN Movie');
 define('SITE_URL',             'https://adnmovie.fr');
 define('LEGAL_CONTACT_EMAIL',  'contact@adnmovie.fr');
 

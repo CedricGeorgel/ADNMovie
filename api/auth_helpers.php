@@ -231,7 +231,7 @@ function upsert_avatar_from_url(string $uid, ?string $remoteUrl): string {
     curl_setopt_array($ch, [
         CURLOPT_FILE           => $fp,
         CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_USERAGENT      => 'MoovieApp/2.0',
+        CURLOPT_USERAGENT      => 'ADNMovie-App/2.0',
         CURLOPT_TIMEOUT        => 10,
         CURLOPT_SSL_VERIFYPEER => true,
     ]);

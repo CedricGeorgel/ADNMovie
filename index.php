@@ -13,7 +13,7 @@ $isMobile = preg_match('/iPhone|iPad|iPod|Android/i', $ua);
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>ADNMovie - Décodez votre cinéma</title>
+    <title>ADN Movie · Décodez votre cinéma</title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">
     <meta name='impact-site-verification' value='402dd0c3-d3a8-4a27-a539-1534c3165f8e'>
@@ -39,11 +39,11 @@ $isMobile = preg_match('/iPhone|iPad|iPod|Android/i', $ua);
         <main class="landing-layout" style="position: relative;">
             <section class="hero-manifesto" style="position: relative; z-index: 1;">
                 <div class="hero-content">
-                    <span class="tagline">PROJET : ADNmovie</span>
+                    <span class="tagline">PROJET : ADN Movie</span>
                     <h1>L'ALGORITHME QUI RESSENT.</h1>
                     <p class="manifesto-text">
                         Marre des algorithmes qui vous proposent des comédies parce que vous avez regardé un dessin animé&nbsp;? Nous aussi.<br><br>
-                        ADNmovie ne s'intéresse pas aux étiquettes, mais à ce que vous ressentez vraiment. Nous décodons l'âme, l'ADN de chaque film : son rythme, sa folie, sa beauté brute. On ne vous propose pas ce que vous devriez aimer, mais ce qui va vous faire vibrer.
+                        ADN Movie ne s'intéresse pas aux étiquettes, mais à ce que vous ressentez vraiment. Nous décodons l'âme, l'ADN de chaque film : son rythme, sa folie, sa beauté brute. On ne vous propose pas ce que vous devriez aimer, mais ce qui va vous faire vibrer.
                     </p>
                     <div class="hero-actions">
                         <a href="home.php" class="btn-base active">EXPLORER LA BIBLIOTHÈQUE</a>

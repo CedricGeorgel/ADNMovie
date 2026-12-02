@@ -257,7 +257,7 @@ function sc_bottom(string $pct, string $stability, string $trait, string $phrase
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Carte — <?= $username ?> · MOOVIE</title>
+    <title>Carte — <?= $username ?> · ADN Movie</title>
     <meta name="viewport" content="width=device-width,initial-scale=1.0">
     <link rel="icon" href="/assets/Icons/Logo2.ico">
     <link rel="stylesheet" href="assets/style.css?v=<?= filemtime('assets/style.css') ?>">
@@ -455,9 +455,9 @@ function sc_bottom(string $pct, string $stability, string $trait, string $phrase
 
 <script>
 const DL_NAME = {
-    story:   'moovie-story-<?= rawurlencode($username) ?>.png',
-    square:  'moovie-carre-<?= rawurlencode($username) ?>.png',
-    discord: 'moovie-discord-<?= rawurlencode($username) ?>.png',
+    story:   'adn-movie-story-<?= rawurlencode($username) ?>.png',
+    square:  'adn-movie-carre-<?= rawurlencode($username) ?>.png',
+    discord: 'adn-movie-discord-<?= rawurlencode($username) ?>.png',
 };
 const IFRAME_BASE_URL = <?= json_encode(SITE_URL . '/share-card-frame.php?id=' . rawurlencode($userId)) ?>;
 </script>

@@ -119,7 +119,7 @@ $svgRaw = trim($svgRaw);
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Séquence ADN · <?= $username ?> · MOOVIE</title>
+    <title>Séquence ADN · <?= $username ?> · ADN Movie</title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">
     <meta property="og:site_name" content="ADN Movie">
@@ -150,7 +150,7 @@ $svgRaw = trim($svgRaw);
 
         <!-- Header -->
         <div class="c-header">
-            <div class="c-logo">MOOVIE<span>.</span></div>
+            <div class="c-logo">ADN MOVIE<span>.</span></div>
             <div class="c-period"><?= $periodLabel ?></div>
         </div>
 
@@ -325,7 +325,7 @@ async function exportCard() {
         });
 
         const a = document.createElement('a');
-        a.download = 'moovie-adn-<?= $username ?>-' + currentFormat + '.png';
+        a.download = 'adn-movie-<?= $username ?>-' + currentFormat + '.png';
         a.href = canvas.toDataURL('image/png', 1.0);
         a.click();
     } catch(e) {

@@ -47,7 +47,7 @@ if (file_exists($cachePath)) {
 if (empty($logoMap)) {
     $url = 'https://api.themoviedb.org/3/watch/providers/movie?api_key=' . TMDB_API_KEY . '&language=fr-FR&watch_region=FR';
     $ch  = curl_init($url);
-    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10, CURLOPT_USERAGENT => 'Moovie-App/2.0']);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10, CURLOPT_USERAGENT => 'ADNMovie-App/2.0']);
     $response = curl_exec($ch);
     $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     curl_close($ch);

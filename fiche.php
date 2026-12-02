@@ -149,7 +149,7 @@ if ($contentType === 'movie') {
     }
 
     $backdropImage = $movie['poster'];
-    $pageTitle     = h($movie['title']) . ' - MOOVIE';
+    $pageTitle     = h($movie['title']) . ' · ADN Movie';
 
 } elseif ($contentType === 'tv') {
     $content = fetch_tmdb_series($tmdbId);
@@ -242,7 +242,7 @@ if ($userId && isset($seriesLocalId)) {
     }
 
     $backdropImage = $content['poster'];
-    $pageTitle     = h($content['title']) . ' - MOOVIE';
+    $pageTitle     = h($content['title']) . ' · ADN Movie';
 
 } elseif ($contentType === 'season') {
     $content = fetch_tmdb_season($tmdbId, $season);
@@ -276,7 +276,7 @@ if ($userId && isset($seriesLocalId)) {
     }
 
     $backdropImage = $content['poster'];
-    $pageTitle     = 'Saison ' . $season . ($seriesTitle ? ' — ' . h($seriesTitle) : '') . ' - MOOVIE';
+    $pageTitle     = 'Saison ' . $season . ($seriesTitle ? ' — ' . h($seriesTitle) : '') . ' · ADN Movie';
 
 } elseif ($contentType === 'episode') {
     $content = fetch_tmdb_episode($tmdbId, $season, $episode);
@@ -312,7 +312,7 @@ if ($userId && isset($seriesLocalId)) {
     }
 
     $backdropImage = $content['still'];
-    $pageTitle     = h($content['name']) . ' — S' . str_pad($season, 2, '0', STR_PAD_LEFT) . 'E' . str_pad($episode, 2, '0', STR_PAD_LEFT) . ' - MOOVIE';
+    $pageTitle     = h($content['name']) . ' — S' . str_pad($season, 2, '0', STR_PAD_LEFT) . 'E' . str_pad($episode, 2, '0', STR_PAD_LEFT) . ' · ADN Movie';
 }
 
 // ── SEO ───────────────────────────────────────────────────────────────────────

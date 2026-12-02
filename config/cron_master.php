@@ -131,7 +131,7 @@ try {
                 CURLOPT_URL => $apiUrl,
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_TIMEOUT => 10,
-                CURLOPT_USERAGENT => 'ADNmovie-App/1.0'
+                CURLOPT_USERAGENT => 'ADNMovie-App/2.0'
             ]);
             $response = curl_exec($ch);
             $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -695,7 +695,7 @@ try {
             CURLOPT_URL            => $apiUrl,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT        => 10,
-            CURLOPT_USERAGENT      => 'ADNmovie-App/1.0'
+            CURLOPT_USERAGENT      => 'ADNMovie-App/2.0'
         ]);
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);

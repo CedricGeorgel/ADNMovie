@@ -379,7 +379,7 @@ function renderHeader($user = null) {
 }
 
 /**
- * Charge tous les scripts Moovie.
+ * Charge tous les scripts ADN Movie.
  */
 function renderScripts() {
     ?>

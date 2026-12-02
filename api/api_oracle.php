@@ -384,7 +384,7 @@ function _oracle_fetch_season_tmdb(int $tmdbId, int $seasonNumber): array {
 }
 
 /**
- * Traduit un vote_average TMDB (0–10) en like_score ADNMovie (−10 à +10).
+ * Traduit un vote_average TMDB (0–10) en like_score ADN Movie (−10 à +10).
  * Retourne null si la note est insuffisamment représentative (< 5 votes).
  * Centrage sur 5.0 (médiane TMDB) avec légère amplification.
  */
