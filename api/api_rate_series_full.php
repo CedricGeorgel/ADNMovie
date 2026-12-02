@@ -56,6 +56,8 @@ foreach ($criteria as $c) {
     if ($val !== null) $filledCount++;
 }
 $weight = $filledCount > 0 ? round($filledCount / count($criteria), 2) : 0.1;
+$prefs     = parse_rating_prefs($_POST, $finalScores);
+$prefsJson = $prefs ? json_encode($prefs) : null;
 
 // ── Récupérer les saisons connues pour cette série ────────────────────────────
 // On prend les season_number distincts présents dans season_ratings,
@@ -88,10 +90,10 @@ try {
         // INSERT IGNORE : si l'user a déjà noté cette saison, on ne touche pas
         $result = db_execute(
             'INSERT IGNORE INTO season_ratings
-                (user_id, series_id, season_number, scores, like_score, is_liked,
+                (user_id, series_id, season_number, scores, prefs, like_score, is_liked,
                  rating_weight, context_period, context_slot, rated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
-            [$userId, $seriesId, $seasonNumber, $scoresJson,
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
+            [$userId, $seriesId, $seasonNumber, $scoresJson, $prefsJson,
              $likeScore, $isLiked ? 1 : 0, $weight, $period, $slot]
         );
 

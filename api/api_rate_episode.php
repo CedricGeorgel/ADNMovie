@@ -63,6 +63,8 @@ foreach ($criteria as $c) {
     $finalScores[$c] = $val;
     if ($val !== null) $filledCount++;
 }
+$prefs     = parse_rating_prefs($_POST, $finalScores);
+$prefsJson = $prefs ? json_encode($prefs) : null;
 
 // Poids de l'épisode individuel = 1 / total_episodes de la saison
 // (sera affiné lors de l'agrégation saison, mais on stocke une valeur initiale)
@@ -82,11 +84,12 @@ try {
     db_execute(
         'INSERT INTO episode_ratings
             (user_id, series_id, season_number, episode_number,
-             scores, like_score, is_liked, rating_weight,
+             scores, prefs, like_score, is_liked, rating_weight,
              context_period, context_slot, rated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
          ON DUPLICATE KEY UPDATE
              scores         = VALUES(scores),
+             prefs          = VALUES(prefs),
              like_score     = VALUES(like_score),
              is_liked       = VALUES(is_liked),
              rating_weight  = VALUES(rating_weight),
@@ -94,7 +97,7 @@ try {
              context_slot   = VALUES(context_slot),
              rated_at       = NOW()',
         [$userId, $seriesId, $seasonNumber, $episodeNumber,
-         json_encode($finalScores), $likeScore, $isLiked ? 1 : 0,
+         json_encode($finalScores), $prefsJson, $likeScore, $isLiked ? 1 : 0,
          $epWeight, $period, $slot]
     );
 
