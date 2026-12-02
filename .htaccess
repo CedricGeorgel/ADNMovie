@@ -46,6 +46,14 @@ ErrorDocument 404 /404.php
 # 4. Activation de la réécriture d'URL
 RewriteEngine On
 
+# 4b. Adresses propres des fiches : film, série, saison, épisode → fiche.php
+#     L'adresse affichée reste propre. Les anciennes adresses (fiche.php?id=…&type=tv…) sont
+#     redirigées en 301 par fiche.php lui-même (une seule redirection, vers la bonne adresse).
+RewriteRule ^film/([0-9]+)/?$                                   fiche.php?id=$1                               [L,QSA]
+RewriteRule ^serie/([0-9]+)/?$                                  fiche.php?id=$1&type=tv                       [L,QSA]
+RewriteRule ^serie/([0-9]+)/saison/([0-9]+)/?$                  fiche.php?id=$1&type=tv&season=$2             [L,QSA]
+RewriteRule ^serie/([0-9]+)/saison/([0-9]+)/episode/([0-9]+)/?$ fiche.php?id=$1&type=tv&season=$2&episode=$3  [L,QSA]
+
 # 5. Redirection pour enlever le .php visible (SAUF pour les requêtes POST / API)
 #    - /api/ est exclu : ce sont des appels fetch() du JS, un joli URL ne sert à rien et une
 #      redirection en http:// depuis une page https:// est bloquée (contenu mixte).
@@ -55,12 +63,14 @@ RewriteEngine On
 #      condition de chaque bloc : %1 en dépend.)
 RewriteCond %{REQUEST_METHOD} !=POST
 RewriteCond %{REQUEST_URI} !^/api/
+RewriteCond %{REQUEST_URI} !^/fiche\.php$
 RewriteCond %{HTTP:X-Forwarded-Proto} =https
 RewriteCond %{THE_REQUEST} /([^.]+)\.php [NC]
 RewriteRule ^ https://%{HTTP_HOST}/%1 [NC,L,R=301]
 
 RewriteCond %{REQUEST_METHOD} !=POST
 RewriteCond %{REQUEST_URI} !^/api/
+RewriteCond %{REQUEST_URI} !^/fiche\.php$
 RewriteCond %{THE_REQUEST} /([^.]+)\.php [NC]
 RewriteRule ^ /%1 [NC,L,R=301]
 

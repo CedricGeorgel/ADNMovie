@@ -1,5 +1,5 @@
 /**
- * ASSETS/JS/RADARS.JS — Visualisation DNA + Modal de notation
+ * ASSETS/JS/RADARS.JS — Visualisation DNA (radars, curseurs, mutation). La notation vit dans rate-panel.js
  * Plage : -10 à +10, neutre à 0
  */
 
@@ -188,74 +188,7 @@ function colorBipolarDots(id) {
 }
 
 // ── Helpers score display ─────────────────────────────────────────────────────
-function scoreColor(val) {
-    if (val < 0) return '#E8C07A';
-    if (val > 0) return '#B8A7E7';
-    return '#A7C7E7';
-}
-
-function scoreText(val) {
-    if (val === null || val === undefined) return '—';
-    const n = parseFloat(val);
-    return n > 0 ? '+' + n : String(n);
-}
-
 // ── Modal : activation au clic/touch ──────────────────────────────────────────
-function activateSliderKey(key, event) {
-    const sw       = document.getElementById('switch-' + key);
-    const slider   = document.getElementById('slider-'  + key);
-    const group    = document.getElementById('group-'   + key);
-    const checkbox = document.getElementById('check-'   + key);
-    if (!slider) return;
-
-    if (sw && !sw.classList.contains('slider-switch--on')) {
-        sw.classList.add('slider-switch--on');
-    }
-    slider.disabled = false;
-    slider.classList.remove('slider-untouched');
-    if (checkbox) checkbox.checked = true;
-    if (group)    { group.classList.add('active'); group.classList.remove('inactive'); }
-
-    if (event) {
-        const rect  = slider.getBoundingClientRect();
-        const min   = parseFloat(slider.min);
-        const max   = parseFloat(slider.max);
-        const step  = parseFloat(slider.step) || 1;
-        const clientX = event.touches ? event.touches[0].clientX : event.clientX;
-        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-        const raw   = min + ratio * (max - min);
-        slider.value = Math.round(raw / step) * step;
-    }
-    onCriteriaSliderInput(key, slider.value);
-}
-
-function onCriteriaSliderInput(key, rawVal) {
-    const val      = parseFloat(rawVal);
-    const sw       = document.getElementById('switch-' + key);
-    const slider   = document.getElementById('slider-' + key);
-    const group    = document.getElementById('group-'  + key);
-    const checkbox = document.getElementById('check-'  + key);
-    const scoreEl  = document.getElementById('score-'  + key);
-
-    if (sw && !sw.classList.contains('slider-switch--on')) {
-        sw.classList.add('slider-switch--on');
-        if (slider) { slider.disabled = false; slider.classList.remove('slider-untouched'); }
-        if (checkbox) checkbox.checked = true;
-        if (group)    { group.classList.add('active'); group.classList.remove('inactive'); }
-    }
-
-    if (!sw && checkbox && !checkbox.checked) {
-        checkbox.checked = true;
-        if (slider) { slider.disabled = false; slider.classList.remove('slider-untouched'); }
-        if (group)  { group.classList.add('active'); group.classList.remove('inactive'); }
-    }
-
-    if (scoreEl) {
-        scoreEl.textContent = scoreText(val);
-        scoreEl.style.color = scoreColor(val);
-    }
-}
-
 // ── Export JPG ────────────────────────────────────────────────────────────────
 function exportRadarToJPG(canvasId) {
     const canvas = document.getElementById(canvasId);
@@ -273,39 +206,8 @@ function exportRadarToJPG(canvasId) {
 }
 
 // ── Mutation & DNA Logic ──────────────────────────────────────────────────────
-const MAX_CRITERIA = 3;
 let __mutationChart     = null;
 let __mutationAnimFrame = null;
-
-window.showMutationView = function(dnaBefore, dnaAfter) {
-    // V2 : Nouveaux labels et clés
-    const labels = ['Complexité', 'Prévisibilité', 'Intensité', 'Malaise', 'Stylisation', 'Dynamique', 'Dépaysement', 'Cohérence'];
-    const keys   = ['complexite', 'previsibilite', 'intensite', 'malaise', 'stylisation', 'dynamique', 'depaysement', 'coherence'];
-
-    const beforeValues = keys.map(k => (dnaBefore && dnaBefore[k] !== undefined) ? parseFloat(dnaBefore[k]) : 0);
-// ... suite inchangée
-    const afterValues  = keys.map(k => {
-        if (dnaAfter && dnaAfter[k] !== undefined) return parseFloat(dnaAfter[k]);
-        return (dnaBefore && dnaBefore[k] !== undefined) ? parseFloat(dnaBefore[k]) : 0;
-    });
-
-    document.getElementById('rateStep-1').style.display = 'none';
-    document.getElementById('rateStep-2').style.display = 'none';
-    document.getElementById('rateView-mutation').style.display = 'block';
-
-    window.buildMutationRadar('dnaMutationChart', labels, beforeValues, 'rgba(167,199,231,0.85)', 'rgba(167,199,231,0.12)', 1500);
-
-    const radarContainer = document.getElementById('radarContainer');
-    setTimeout(() => {
-        radarContainer.classList.add('canvas-glitching');
-        setTimeout(() => { radarContainer.classList.remove('canvas-glitching'); }, 400); 
-    }, 1200);
-
-    setTimeout(() => {
-        window.buildMutationRadar('dnaMutationChart', labels, afterValues, 'rgba(184,167,231,0.9)', 'rgba(184,167,231,0.18)', 1500);
-        window.showDeltas(keys, dnaBefore, dnaAfter);
-    }, 1800);
-};
 
 window.buildMutationRadar = function(canvasId, labels, data, borderColor, bgColor, animDuration = 1200) {
     if (__mutationAnimFrame) { cancelAnimationFrame(__mutationAnimFrame); __mutationAnimFrame = null; }

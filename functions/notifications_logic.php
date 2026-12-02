@@ -10,6 +10,7 @@
  */
 
 require_once __DIR__ . '/../functions/core_db.php';
+require_once __DIR__ . '/../functions/formatting.php'; // content_url()
 require_once __DIR__ . '/../functions/push_logic.php';
 
 // ── CRÉATION ─────────────────────────────────────────────────────────────────
@@ -71,15 +72,15 @@ function notify_room_message(string $roomId, string $senderUserId, array $exclud
  * Convertit un ref_id (M-123, TV-123, S-123-1, E-123-1-2) en URL fiche.php.
  */
 function ref_id_to_url(string $refId): string {
-    if (str_starts_with($refId, 'M-'))  return 'fiche.php?id=' . substr($refId, 2);
-    if (str_starts_with($refId, 'TV-')) return 'fiche.php?id=' . substr($refId, 3) . '&type=tv';
+    if (str_starts_with($refId, 'M-'))  return content_url('movie', (int)substr($refId, 2));
+    if (str_starts_with($refId, 'TV-')) return content_url('tv', (int)substr($refId, 3));
     if (str_starts_with($refId, 'S-')) {
         [$tmdb, $s] = array_pad(explode('-', substr($refId, 2), 2), 2, '0');
-        return "fiche.php?id={$tmdb}&type=tv&season={$s}";
+        return content_url('tv', (int)$tmdb, (int)$s);
     }
     if (str_starts_with($refId, 'E-')) {
         [$tmdb, $s, $e] = array_pad(explode('-', substr($refId, 2), 3), 3, '0');
-        return "fiche.php?id={$tmdb}&type=tv&season={$s}&episode={$e}";
+        return content_url('tv', (int)$tmdb, (int)$s, (int)$e);
     }
     return 'fiche.php';
 }
@@ -286,7 +287,7 @@ function notify_friends_dna_vote(string $voterId, int $contentId, array $voteSco
     $dnaTable     = $type === 'series' ? 'user_series_dna' : 'user_dna';
     $sourcePrefix = $type === 'series' ? 'fvs_' : 'fvm_'; // friend_vote_series / friend_vote_movie
     $label        = $type === 'series' ? 'une série' : 'un film';
-    $link         = 'fiche.php?id=' . $contentId . ($type === 'series' ? '&type=tv' : '');
+    $link         = content_url($type === 'series' ? 'tv' : 'movie', (int)$contentId);
 
     $voterName = db_fetch_one('SELECT username FROM users WHERE id = ?', [$voterId])['username'] ?? 'Un Spécimen';
 

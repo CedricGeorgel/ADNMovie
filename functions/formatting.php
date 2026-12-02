@@ -42,3 +42,30 @@ function chat_decrypt(string $blob): string {
     $result = openssl_decrypt(substr($raw, 16), 'aes-256-cbc', CHAT_KEY, OPENSSL_RAW_DATA, $iv);
     return $result !== false ? $result : $blob;
 }
+
+/**
+ * URL d'une fiche (film, série, saison, épisode). Seul endroit où cette adresse est fabriquée :
+ * pour changer le format des adresses, on ne modifie que cette fonction (+ les règles .htaccess).
+ *
+ *   film      → film/603
+ *   série     → serie/1399
+ *   saison    → serie/1399/saison/2
+ *   épisode   → serie/1399/saison/2/episode/3
+ *
+ * L'adresse est relative à la racine du site : les pages en profondeur déclarent <base href>.
+ * Les anciennes adresses (fiche.php?id=…&type=tv…) sont redirigées en 301 par fiche.php.
+ *
+ * @param string   $type    'movie' ou 'tv'
+ * @param int      $id      identifiant TMDB
+ * @param int|null $season  numéro de saison (séries)
+ * @param int|null $episode numéro d'épisode (séries, avec une saison)
+ */
+function content_url(string $type, int $id, ?int $season = null, ?int $episode = null): string {
+    if ($type !== 'tv') return 'film/' . $id;
+    $url = 'serie/' . $id;
+    if ($season !== null && $season > 0) {
+        $url .= '/saison/' . $season;
+        if ($episode !== null && $episode > 0) $url .= '/episode/' . $episode;
+    }
+    return $url;
+}

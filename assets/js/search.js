@@ -10,8 +10,8 @@ function createMovieRowHTML(movie) {
     const isSeries = movie.content_type === 'tv';
     const id = parseInt(movie.id, 10);
     const url = isSeries
-        ? `fiche.php?id=${id}&type=tv`
-        : `fiche.php?id=${id}`;
+        ? `serie/${id}`
+        : `film/${id}`;
     const badgeStyle = 'font-size:0.65rem;border-radius:4px;padding:1px 5px;margin-right:6px;vertical-align:middle;';
     const badge = isSeries
         ? `<span style="${badgeStyle}color:#93c5fd;background:rgba(147,197,253,0.12);border:1px solid rgba(147,197,253,0.25);">SÉRIE</span>`

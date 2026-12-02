@@ -583,14 +583,6 @@ hr.section-divider { border: none; border-top: 1px dashed var(--border); margin:
 .bipolar-legend-tick       { display: inline-block; width: 1px; height: 10px; background: rgba(255,255,255,0.25); border-radius: 1px; flex-shrink: 0; }
 .bipolar-legend-item--neutral { color: rgba(255,255,255,0.2); }
 
-/* Modale notation */
-.modal-content--rate {
-    max-width: 560px; max-height: 88vh; overflow-y: auto; overflow-x: hidden;
-    padding: 28px 24px 24px; scrollbar-width: thin;
-    scrollbar-color: rgba(255,255,255,0.1) transparent;
-    background: #1c1c2a; box-sizing: border-box;
-}
-.modal-content--rate * { box-sizing: border-box; }
 .modal-title { font-size: 0.75rem; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; color: var(--text-dim); margin: 0 0 12px; }
 .rate-section { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
 .rate-section:last-of-type { border-bottom: none; margin-bottom: 0; }

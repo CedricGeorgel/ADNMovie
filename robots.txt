@@ -2,6 +2,8 @@ User-agent: *
 Allow: /archives.php
 Allow: /content.php
 Allow: /fiche.php
+Allow: /film/
+Allow: /serie/
 Allow: /assets/
 Disallow: /api/
 Disallow: /config/

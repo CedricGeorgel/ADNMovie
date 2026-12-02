@@ -12,7 +12,7 @@
  * rejoue à chaque requête (comportement d'avant, jamais plus lent).
  */
 
-const SCHEMA_BOOTSTRAP_VERSION = 2;
+const SCHEMA_BOOTSTRAP_VERSION = 3;
 
 function schema_bootstrap_once(): void {
     static $done = false;
@@ -144,6 +144,13 @@ function schema_bootstrap_once(): void {
     $addColumn('series',        'creator',               'VARCHAR(255) NULL');
     $addColumn('series',        'genres',                'TEXT NULL');
     $addColumn('series',        'cast_data',             'TEXT NULL');
+
+    // Réponses du membre « ça m'a plu / neutre / ça m'a déplu » par critère (v3).
+    // Elles disent si le membre a AIMÉ chaque trait décrit dans scores : voir rating_orientation().
+    $addColumn('ratings',         'prefs', 'JSON NULL');
+    $addColumn('season_ratings',  'prefs', 'JSON NULL');
+    $addColumn('episode_ratings', 'prefs', 'JSON NULL');
+    $addColumn('series_ratings',  'prefs', 'JSON NULL');
 
     // ── Recommandations : FK bloquant les movie_id négatifs (séries) + collations ──
     // (ancien _ensure_reco_schema, qui tournait à chaque calcul de reco)

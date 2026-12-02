@@ -208,12 +208,69 @@ function get_user_adn($userId): array {
 }
 
 /**
+ * Orientation d'une note pour un critère : dans quelle mesure le membre a AIMÉ ce trait du
+ * contenu, de -1 (« ça m'a déplu ») à +1 (« ça m'a plu »).
+ *
+ * Les critères (scores) DÉCRIVENT le contenu ; ils ne disent pas si le membre apprécie cette
+ * caractéristique. L'ADN d'un membre doit refléter son GOÛT : un trait aimé le rapproche de la
+ * valeur décrite, un trait détesté l'en éloigne (valeur inversée).
+ *
+ *   1. réponse explicite du membre (colonne prefs) : +1 plu / 0 neutre / -1 déplu
+ *      (ou la moyenne de ses réponses pour une saison ou une série agrégée) ;
+ *   2. à défaut (anciennes notes) : déduite de l'appréciation globale, like_score / 10 ;
+ *   3. à défaut : +1 (comportement historique, avant cette règle).
+ *
+ * @param array $row  ligne de ratings / season_ratings / series_ratings (prefs, like_score)
+ */
+function rating_orientation(array $row, string $criterion): float {
+    $prefs = $row['prefs'] ?? null;
+    if (is_string($prefs)) $prefs = json_decode($prefs, true);
+    if (is_array($prefs) && array_key_exists($criterion, $prefs) && $prefs[$criterion] !== null && $prefs[$criterion] !== '') {
+        return max(-1.0, min(1.0, (float)$prefs[$criterion]));
+    }
+    if (isset($row['like_score']) && $row['like_score'] !== '') {
+        return max(-1.0, min(1.0, ((float)$row['like_score']) / 10.0));
+    }
+    return 1.0;
+}
+
+/**
+ * Contribution d'une note à l'ADN du membre pour un critère.
+ * @return array{0: float, 1: float}|null  [valeur orientée, intensité 0..1], null si neutre / absente
+ */
+function oriented_score(array $row, string $criterion, $score): ?array {
+    if ($score === null || $score === '') return null;
+    $f = rating_orientation($row, $criterion);
+    if (abs($f) < 0.001) return null;
+    return [$f > 0 ? (float)$score : -(float)$score, abs($f)];
+}
+
+/**
+ * Lit les réponses du membre « ça m'a plu / neutre / ça m'a déplu » envoyées par le formulaire
+ * de notation (champ prefs[critère] = 1 | 0 | -1). Seuls les critères effectivement notés
+ * sont conservés. Retourne null si le formulaire n'en envoie aucune : l'orientation sera
+ * alors déduite de l'appréciation globale (voir rating_orientation).
+ */
+function parse_rating_prefs(array $post, array $finalScores): ?array {
+    $raw = $post['prefs'] ?? null;
+    if (!is_array($raw)) return null;
+    $out = [];
+    foreach (CRITERIA as $c) {
+        if (($finalScores[$c] ?? null) === null) continue;
+        if (!isset($raw[$c])) continue;
+        $v = (int)$raw[$c];
+        $out[$c] = $v > 0 ? 1 : ($v < 0 ? -1 : 0);
+    }
+    return $out ?: null;
+}
+
+/**
  * V3 : Mise à jour de l'ADN UTILISATEUR avec décroissance temporelle.
  * Formule : poids = e^(-TEMPORAL_LAMBDA * jours_écoulés)
  */
 function update_user_dna($userId) {
     $ratings = db_fetch_all(
-        "SELECT scores, rated_at FROM ratings WHERE user_id = ? AND scores IS NOT NULL",
+        "SELECT scores, rated_at, like_score, prefs FROM ratings WHERE user_id = ? AND scores IS NOT NULL",
         [$userId]
     );
     if (empty($ratings)) return false;
@@ -224,23 +281,27 @@ function update_user_dna($userId) {
     foreach ($ratings as $r) {
         $data = json_decode($r['scores'], true);
         if (!$data) continue;
-
-        $daysSince = ($now - strtotime($r['rated_at'])) / 86400;
-        $weight    = exp(-TEMPORAL_LAMBDA * $daysSince);
+        $daysSince  = ($now - strtotime($r['rated_at'])) / 86400;
+        $timeWeight = exp(-TEMPORAL_LAMBDA * $daysSince);
 
         foreach (CRITERIA as $c) {
-            if (isset($data[$c]) && $data[$c] !== null) {
-                $stats[$c][] = ['val' => (float) $data[$c], 'w' => $weight];
-            }
+            if (!isset($data[$c])) continue;
+            // valeur orientée par le goût du membre ; poids = ancienneté x intensité de l'avis
+            $o = oriented_score($r, $c, $data[$c]);
+            if ($o === null) continue;
+            $stats[$c][] = ['val' => $o[0], 'w' => $timeWeight * $o[1]];
         }
     }
 
     foreach (CRITERIA as $c) {
-        if (!isset($stats[$c])) continue;
-
+        if (empty($stats[$c])) {
+            db_execute('DELETE FROM user_dna WHERE user_id = ? AND criterio = ?', [$userId, $c]);
+            continue;
+        }
         $entries     = $stats[$c];
         $n           = count($entries);
         $totalWeight = array_sum(array_column($entries, 'w'));
+        if ($totalWeight <= 0) continue;
 
         $avg = 0.0;
         foreach ($entries as $e) { $avg += $e['val'] * $e['w']; }
@@ -257,40 +318,40 @@ function update_user_dna($userId) {
             "INSERT INTO user_dna (user_id, criterio, avg_score, strength, vote_count, variance, min_score, max_score, updated_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())
              ON DUPLICATE KEY UPDATE
-             avg_score = VALUES(avg_score), strength = VALUES(strength), vote_count = VALUES(vote_count),
-             variance = VALUES(variance), min_score = VALUES(min_score), max_score = VALUES(max_score), updated_at = NOW()",
+                avg_score = VALUES(avg_score), strength = VALUES(strength), vote_count = VALUES(vote_count),
+                variance = VALUES(variance), min_score = VALUES(min_score), max_score = VALUES(max_score), updated_at = NOW()",
             [$userId, $c, $avg, $strength, $n, $variance, min($allVals), max($allVals)]
         );
     }
 
-    // Momentum (10 derniers votes)
+    // Momentum (10 derniers votes), orienté de la même façon
     $recent = db_fetch_all(
-        "SELECT scores FROM ratings WHERE user_id = ? ORDER BY rated_at DESC LIMIT 10",
+        "SELECT scores, like_score, prefs FROM ratings WHERE user_id = ? ORDER BY rated_at DESC LIMIT 10",
         [$userId]
     );
     $recent_data = [];
     foreach ($recent as $r) {
         $data = json_decode($r['scores'], true);
-        if ($data) {
-            foreach (CRITERIA as $c) {
-                if (isset($data[$c]) && $data[$c] !== null) {
-                    $recent_data[$c][] = (float) $data[$c];
-                }
-            }
+        if (!$data) continue;
+        foreach (CRITERIA as $c) {
+            if (!isset($data[$c])) continue;
+            $o = oriented_score($r, $c, $data[$c]);
+            if ($o !== null) $recent_data[$c][] = $o;
         }
+    }
+    foreach (CRITERIA as $c) {
+        if (empty($recent_data[$c])) continue;
+        $wSum = array_sum(array_column($recent_data[$c], 1));
+        $sum  = 0.0;
+        foreach ($recent_data[$c] as $o) { $sum += $o[0] * $o[1]; }
+        db_execute(
+            "INSERT INTO user_dna_recent (user_id, criterio, recent_avg, sample_size)
+             VALUES (?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE recent_avg = VALUES(recent_avg), sample_size = VALUES(sample_size)",
+            [$userId, $c, $wSum > 0 ? $sum / $wSum : 0.0, count($recent_data[$c])]
+        );
     }
 
-    foreach (CRITERIA as $c) {
-        if (!empty($recent_data[$c])) {
-            $recent_avg = array_sum($recent_data[$c]) / count($recent_data[$c]);
-            db_execute(
-                "INSERT INTO user_dna_recent (user_id, criterio, recent_avg, sample_size)
-                 VALUES (?, ?, ?, ?)
-                 ON DUPLICATE KEY UPDATE recent_avg = VALUES(recent_avg), sample_size = VALUES(sample_size)",
-                [$userId, $c, $recent_avg, count($recent_data[$c])]
-            );
-        }
-    }
     return true;
 }
 
@@ -493,7 +554,7 @@ function get_episode_stats(int $seriesId, int $seasonNumber, int $episodeNumber)
  */
 function update_user_series_dna(string $userId): void {
     $ratings = db_fetch_all(
-        'SELECT scores, rating_weight FROM series_ratings WHERE user_id = ? AND scores IS NOT NULL',
+        'SELECT scores, rating_weight, like_score, prefs FROM series_ratings WHERE user_id = ? AND scores IS NOT NULL',
         [$userId]
     );
     if (empty($ratings)) return;
@@ -506,10 +567,12 @@ function update_user_series_dna(string $userId): void {
         if (!is_array($data)) continue;
         $w = (float)($r['rating_weight'] ?? 1.0);
         foreach (CRITERIA as $c) {
-            if (isset($data[$c]) && $data[$c] !== null) {
-                $vals_by_crit[$c][] = (float)$data[$c];
-                $w_by_crit[$c][]    = $w;
-            }
+            if (!isset($data[$c])) continue;
+            // valeur orientée par le goût du membre ; poids = poids de la note x intensité de l'avis
+            $o = oriented_score($r, $c, $data[$c]);
+            if ($o === null) continue;
+            $vals_by_crit[$c][] = $o[0];
+            $w_by_crit[$c][]    = $w * $o[1];
         }
     }
 
@@ -517,9 +580,13 @@ function update_user_series_dna(string $userId): void {
         $vals = $vals_by_crit[$c];
         $ws   = $w_by_crit[$c];
         $n    = count($vals);
-        if ($n === 0) continue;
+        if ($n === 0) {
+            db_execute('DELETE FROM user_series_dna WHERE user_id = ? AND criterio = ?', [$userId, $c]);
+            continue;
+        }
 
         $wSum = array_sum($ws);
+        if ($wSum <= 0) continue;
         $avg  = array_sum(array_map(fn($v, $w) => $v * $w, $vals, $ws)) / $wSum;
         $mean = array_sum($vals) / $n;
         $variance = $n > 1
@@ -529,12 +596,12 @@ function update_user_series_dna(string $userId): void {
 
         db_execute(
             'INSERT INTO user_series_dna
-                 (user_id, criterio, avg_score, strength, vote_count, variance, min_score, max_score)
+                (user_id, criterio, avg_score, strength, vote_count, variance, min_score, max_score)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?)
              ON DUPLICATE KEY UPDATE
-                 avg_score  = VALUES(avg_score),  strength   = VALUES(strength),
-                 vote_count = VALUES(vote_count),  variance   = VALUES(variance),
-                 min_score  = VALUES(min_score),   max_score  = VALUES(max_score)',
+                avg_score  = VALUES(avg_score),  strength   = VALUES(strength),
+                vote_count = VALUES(vote_count),  variance   = VALUES(variance),
+                min_score  = VALUES(min_score),   max_score  = VALUES(max_score)',
             [$userId, $c, round($avg, 4), $strength, $n, round($variance, 4), min($vals), max($vals)]
         );
     }

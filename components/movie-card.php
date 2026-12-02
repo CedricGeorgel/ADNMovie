@@ -27,13 +27,13 @@ function renderMovieCard($movie, $options = []) {
 
     // Build link URL based on content type
     if ($contentType === 'tv') {
-        $linkUrl = 'fiche.php?id=' . h($movieId) . '&type=tv';
+        $linkUrl = content_url('tv', (int)$movieId);
     } elseif ($contentType === 'season') {
-        $linkUrl = 'fiche.php?id=' . h($movieId) . '&type=tv&season=' . (int)$seasonNumber;
+        $linkUrl = content_url('tv', (int)$movieId, (int)$seasonNumber);
     } elseif ($contentType === 'episode') {
-        $linkUrl = 'fiche.php?id=' . h($movieId) . '&type=tv&season=' . (int)$seasonNumber . '&episode=' . (int)$episodeNumber;
+        $linkUrl = content_url('tv', (int)$movieId, (int)$seasonNumber, (int)$episodeNumber);
     } else {
-        $linkUrl = 'fiche.php?id=' . h($movieId);
+        $linkUrl = content_url('movie', (int)$movieId);
     }
 
     $noPoster  = 'assets/no-poster.svg';

@@ -20,6 +20,7 @@
 if (!function_exists('db_fetch_all')) {
     require_once __DIR__ . '/core_db.php';
 }
+require_once __DIR__ . '/ratings_logic.php'; // rating_orientation()
 
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -44,7 +45,7 @@ if (!function_exists('_recalc_season_from_episodes')) {
 function _recalc_season_from_episodes(string $userId, int $seriesId, int $seasonNumber): void
 {
     $episodes = db_fetch_all(
-        'SELECT scores, like_score, is_liked, rating_weight
+        'SELECT scores, like_score, is_liked, rating_weight, prefs
          FROM episode_ratings
          WHERE user_id = ? AND series_id = ? AND season_number = ? AND scores IS NOT NULL',
         [$userId, $seriesId, $seasonNumber]
@@ -80,12 +81,14 @@ function _recalc_season_from_episodes(string $userId, int $seriesId, int $season
     $countLikeScore = 0;
     $isLikedAny     = 0;
 
+    $sumPref = []; // orientation (goût du membre) cumulée par critère
     foreach ($episodes as $row) {
         $scores = json_decode($row['scores'], true) ?? [];
         foreach ($scores as $criterio => $val) {
             if ($val !== null) {
                 $sumByCritere[$criterio]   = ($sumByCritere[$criterio]   ?? 0) + (float)$val;
                 $countByCritere[$criterio] = ($countByCritere[$criterio] ?? 0) + 1;
+                $sumPref[$criterio]        = ($sumPref[$criterio] ?? 0) + rating_orientation($row, (string)$criterio);
             }
         }
         if ($row['like_score'] !== null) {
@@ -96,8 +99,10 @@ function _recalc_season_from_episodes(string $userId, int $seriesId, int $season
     }
 
     $aggScores = [];
+    $aggPrefs  = [];
     foreach ($sumByCritere as $criterio => $sum) {
         $aggScores[$criterio] = round($sum / $countByCritere[$criterio], 4);
+        $aggPrefs[$criterio]  = round($sumPref[$criterio] / $countByCritere[$criterio], 4);
     }
     $aggLikeScore = $countLikeScore > 0 ? (int)round($sumLikeScore / $countLikeScore) : null;
 
@@ -108,11 +113,12 @@ function _recalc_season_from_episodes(string $userId, int $seriesId, int $season
 
     db_execute(
         'INSERT INTO season_ratings
-            (user_id, series_id, season_number, scores, like_score, is_liked,
+            (user_id, series_id, season_number, scores, prefs, like_score, is_liked,
              rating_weight, context_period, context_slot, rated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
          ON DUPLICATE KEY UPDATE
              scores         = VALUES(scores),
+             prefs          = VALUES(prefs),
              like_score     = VALUES(like_score),
              is_liked       = VALUES(is_liked),
              rating_weight  = VALUES(rating_weight),
@@ -120,7 +126,7 @@ function _recalc_season_from_episodes(string $userId, int $seriesId, int $season
              context_slot   = VALUES(context_slot),
              rated_at       = NOW()',
         [$userId, $seriesId, $seasonNumber,
-         json_encode($aggScores), $aggLikeScore, $isLikedAny ? 1 : 0,
+         json_encode($aggScores), json_encode($aggPrefs), $aggLikeScore, $isLikedAny ? 1 : 0,
          $weight, $period, $slot]
     );
 }
@@ -141,7 +147,7 @@ if (!function_exists('_recalc_series_aggregate')) {
 function _recalc_series_aggregate(string $userId, int $seriesId): void
 {
     $seasons = db_fetch_all(
-        'SELECT scores, like_score, is_liked, rating_weight
+        'SELECT scores, like_score, is_liked, rating_weight, prefs
          FROM season_ratings
          WHERE user_id = ? AND series_id = ? AND scores IS NOT NULL',
         [$userId, $seriesId]
@@ -162,12 +168,14 @@ function _recalc_series_aggregate(string $userId, int $seriesId): void
     $sumWeight      = 0;
     $isLikedAny     = 0;
 
+    $sumPref = [];
     foreach ($seasons as $row) {
         $scores = json_decode($row['scores'], true) ?? [];
         foreach ($scores as $criterio => $val) {
             if ($val !== null) {
                 $sumByCritere[$criterio]   = ($sumByCritere[$criterio]   ?? 0) + (float)$val;
                 $countByCritere[$criterio] = ($countByCritere[$criterio] ?? 0) + 1;
+                $sumPref[$criterio]        = ($sumPref[$criterio] ?? 0) + rating_orientation($row, (string)$criterio);
             }
         }
         if ($row['like_score'] !== null) {
@@ -179,8 +187,10 @@ function _recalc_series_aggregate(string $userId, int $seriesId): void
     }
 
     $aggScores = [];
+    $aggPrefs  = [];
     foreach ($sumByCritere as $criterio => $sum) {
         $aggScores[$criterio] = round($sum / $countByCritere[$criterio], 4);
+        $aggPrefs[$criterio]  = round($sumPref[$criterio] / $countByCritere[$criterio], 4);
     }
 
     $aggLikeScore = $countLikeScore > 0 ? (int)round($sumLikeScore / $countLikeScore) : null;
@@ -188,15 +198,16 @@ function _recalc_series_aggregate(string $userId, int $seriesId): void
 
     db_execute(
         'INSERT INTO series_ratings
-            (user_id, series_id, scores, like_score, is_liked, rating_weight, rated_at)
-         VALUES (?, ?, ?, ?, ?, ?, NOW())
+            (user_id, series_id, scores, prefs, like_score, is_liked, rating_weight, rated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
          ON DUPLICATE KEY UPDATE
              scores        = VALUES(scores),
+             prefs         = VALUES(prefs),
              like_score    = VALUES(like_score),
              is_liked      = VALUES(is_liked),
              rating_weight = VALUES(rating_weight),
              rated_at      = NOW()',
-        [$userId, $seriesId, json_encode($aggScores), $aggLikeScore, $isLikedAny, $aggWeight]
+        [$userId, $seriesId, json_encode($aggScores), json_encode($aggPrefs), $aggLikeScore, $isLikedAny, $aggWeight]
     );
 }
 

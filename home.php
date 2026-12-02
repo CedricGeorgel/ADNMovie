@@ -225,7 +225,7 @@ $classics = db_fetch_all(
                         $cardStyle    = 'width:138px;min-width:138px;flex-shrink:0;display:flex;flex-direction:column;border-radius:12px;overflow:visible;background:none;cursor:pointer;';
                         $clickAttr    = $isWaiting ? '' : 'onclick="openVidsrcModal(this.dataset.url, JSON.parse(this.dataset.ctx))"';
                         if ($isWaiting) {
-                            $fiche = 'fiche.php?id=' . (int)$item['tmdb_id'] . '&type=tv';
+                            $fiche = content_url('tv', (int)$item['tmdb_id']);
                             $clickAttr = 'onclick="location.href=\'' . $fiche . '\'"';
                         }
                     ?>
@@ -431,38 +431,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    document.querySelectorAll('.h-scroll').forEach(scroll => {
-        const wrapper = document.createElement('div');
-        wrapper.className = 'h-scroll-wrapper';
-        scroll.parentNode.insertBefore(wrapper, scroll);
-        wrapper.appendChild(scroll);
-
-        const prev = document.createElement('button');
-        prev.className = 'h-scroll-arrow prev is-hidden';
-        prev.innerHTML = '<span class="h-scroll-arrow__icon">&#8249;</span>';
-        prev.setAttribute('aria-label', 'Précédent');
-
-        const next = document.createElement('button');
-        next.className = 'h-scroll-arrow next';
-        next.innerHTML = '<span class="h-scroll-arrow__icon">&#8250;</span>';
-        next.setAttribute('aria-label', 'Suivant');
-
-        wrapper.appendChild(prev);
-        wrapper.appendChild(next);
-
-        const amt = 420;
-
-        function sync() {
-            prev.classList.toggle('is-hidden', scroll.scrollLeft <= 4);
-            next.classList.toggle('is-hidden', scroll.scrollLeft >= scroll.scrollWidth - scroll.clientWidth - 4);
-        }
-
-        prev.addEventListener('click', () => scroll.scrollBy({ left: -amt, behavior: 'smooth' }));
-        next.addEventListener('click', () => scroll.scrollBy({ left:  amt, behavior: 'smooth' }));
-        scroll.addEventListener('scroll', sync, { passive: true });
-        sync();
-    });
 });
 </script>
+<script src="assets/js/h-scroll.js?v=<?= filemtime('assets/js/h-scroll.js') ?>" defer></script>
 </body>
 </html>

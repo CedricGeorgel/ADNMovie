@@ -161,15 +161,15 @@ $typeColor = match($content['type']) { 'list' => 'var(--pastel-blue)', 'guide' =
             <div class="content-item-row">
                 <div class="content-item-rank"><?= $i + 1 ?></div>
                 <div class="content-item-poster">
-                    <a href="fiche.php?id=<?= (int)$item['id'] ?>">
-                        <img alt="" src="<?= h($item['poster']) ?>"
+                    <a href="<?= h(content_url('movie', (int)$item['id'])) ?>">
+                        <img src="<?= h($item['poster']) ?>"
                              onerror="this.src='assets/default-avatar.png'"
                              alt="<?= h($item['title']) ?>">
                     </a>
                 </div>
                 <div class="content-item-info">
                     <div class="content-item-title">
-                        <a href="fiche.php?id=<?= (int)$item['id'] ?>"
+                        <a href="<?= h(content_url('movie', (int)$item['id'])) ?>"
                            style="color:inherit;text-decoration:none;">
                             <?= h($item['title']) ?>
                         </a>

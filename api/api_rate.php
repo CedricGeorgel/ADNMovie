@@ -100,6 +100,8 @@ if ($contentKind === 'tv') {
     }
 
     $weight = $filledCount > 0 ? round($filledCount / count($criteria), 2) : 0.1;
+    $prefs     = parse_rating_prefs($_POST, $finalScores);
+    $prefsJson = $prefs ? json_encode($prefs) : null;
 
     // Contexte temporel
     $h      = (int)date('G');
@@ -113,18 +115,19 @@ if ($contentKind === 'tv') {
         // 1. Upsert du vote de saison
         db_execute(
             'INSERT INTO season_ratings
-                (user_id, series_id, season_number, scores, like_score, is_liked,
+                (user_id, series_id, season_number, scores, prefs, like_score, is_liked,
                  rating_weight, context_period, context_slot, rated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
              ON DUPLICATE KEY UPDATE
                  scores         = VALUES(scores),
+                 prefs          = VALUES(prefs),
                  like_score     = VALUES(like_score),
                  is_liked       = VALUES(is_liked),
                  rating_weight  = VALUES(rating_weight),
                  context_period = VALUES(context_period),
                  context_slot   = VALUES(context_slot),
                  rated_at       = NOW()',
-            [$userId, $seriesId, $seasonNumber, json_encode($finalScores),
+            [$userId, $seriesId, $seasonNumber, json_encode($finalScores), $prefsJson,
              $likeScore, $isLiked ? 1 : 0, $weight, $period, $slot]
         );
 
@@ -277,6 +280,8 @@ foreach ($criteria as $c) {
 }
 
 $weight = $filledCount > 0 ? round($filledCount / count($criteria), 2) : 0.1;
+$prefs     = parse_rating_prefs($_POST, $finalScores);
+$prefsJson = $prefs ? json_encode($prefs) : null;
 
 $h      = (int)date('G');
 $d      = (int)date('N');
@@ -288,13 +293,13 @@ try {
 
     db_execute(
         'INSERT INTO ratings
-            (user_id, movie_id, scores, like_score, is_liked, rating_weight, context_period, context_slot, rated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())
+            (user_id, movie_id, scores, prefs, like_score, is_liked, rating_weight, context_period, context_slot, rated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
          ON DUPLICATE KEY UPDATE
-             scores = VALUES(scores), like_score = VALUES(like_score), is_liked = VALUES(is_liked),
+             scores = VALUES(scores), prefs = VALUES(prefs), like_score = VALUES(like_score), is_liked = VALUES(is_liked),
              rating_weight = VALUES(rating_weight), context_period = VALUES(context_period),
              context_slot = VALUES(context_slot), rated_at = NOW()',
-        [$userId, $movieId, json_encode($finalScores), $likeScore, $isLiked ? 1 : 0, $weight, $period, $slot]
+        [$userId, $movieId, json_encode($finalScores), $prefsJson, $likeScore, $isLiked ? 1 : 0, $weight, $period, $slot]
     );
 
     db_execute(
