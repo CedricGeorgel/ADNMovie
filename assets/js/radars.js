@@ -59,15 +59,16 @@ function initRadars() {
                 label:                'Mon ADN',
                 data:                 dataDna,
                 originalData:         [...dataDna],
-                fill:                 false,
-                backgroundColor:      'transparent',
-                borderColor:          '#9dffb0',
-                borderWidth:          2.5,
-                borderDash:           [5, 3],
-                pointRadius:          4,
-                pointBackgroundColor: '#9dffb0',
-                pointBorderColor:     '#9dffb0',
-                pointHoverRadius:     5,
+                // Seul l'intérieur est coloré : ni contour, ni points
+                fill:                 true,
+                backgroundColor:      'rgba(157, 255, 176, 0.14)',
+                borderColor:          'transparent',
+                borderWidth:          0,
+                pointRadius:          0,
+                pointHoverRadius:     0,
+                pointHitRadius:       6,
+                pointBackgroundColor: 'transparent',
+                pointBorderColor:     'transparent',
             });
         }
 
