@@ -429,14 +429,22 @@ hr.section-divider { border: none; border-top: 1px dashed var(--border); margin:
 .h-scroll-wrapper { position: relative; }
 .h-scroll-arrow {
     position: absolute; top: 0; bottom: 15px; /* 15px = scrollbar padding */
-    width: 44px; z-index: 10; border: none; padding: 0; cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 22px; color: rgba(255,255,255,0.85);
-    transition: opacity .15s, color .15s;
+    width: 72px; z-index: 10; border: none; padding: 0; cursor: pointer;
+    display: flex; align-items: center;
+    color: #fff; transition: opacity .15s;
 }
-.h-scroll-arrow:hover { color: #fff; }
-.h-scroll-arrow.prev { left: 0; background: linear-gradient(to right, rgba(8,8,12,0.9) 0%, transparent 100%); }
-.h-scroll-arrow.next { right: 0; background: linear-gradient(to left,  rgba(8,8,12,0.9) 0%, transparent 100%); }
+.h-scroll-arrow.prev { left: 0;  justify-content: flex-start; padding-left: 6px;
+    background: linear-gradient(to right, rgba(8,8,12,0.95) 0%, rgba(8,8,12,0.75) 45%, transparent 100%); }
+.h-scroll-arrow.next { right: 0; justify-content: flex-end;   padding-right: 6px;
+    background: linear-gradient(to left,  rgba(8,8,12,0.95) 0%, rgba(8,8,12,0.75) 45%, transparent 100%); }
+.h-scroll-arrow__icon {
+    width: 38px; height: 38px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px; line-height: 1; padding-bottom: 3px; box-sizing: border-box;
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.3);
+    backdrop-filter: blur(6px); transition: background .15s, color .15s, border-color .15s;
+}
+.h-scroll-arrow:hover .h-scroll-arrow__icon { background: var(--pastel-blue); border-color: var(--pastel-blue); color: #000; }
 .h-scroll-arrow.is-hidden { opacity: 0; pointer-events: none; }
 @media (hover: none) { .h-scroll-arrow { display: none; } }
 
@@ -2752,3 +2760,22 @@ body.page-user .container { position: relative; z-index: 1; }
 
 /* Pages sans gros titre : espace sous l'en-tête */
 main.main-untitled { padding-top: 32px; }
+
+/* Continuer à regarder : un clic lance la lecture, on le signale au survol */
+.cw-card .cw-hover {
+    position: absolute; inset: 0; z-index: 5;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    background: rgba(0,0,0,0.55); opacity: 0; transition: opacity .2s ease;
+}
+.cw-card:hover .cw-hover { opacity: 1; }
+.cw-play {
+    width: 46px; height: 46px; border-radius: 50%; padding-left: 3px; box-sizing: border-box;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--pastel-blue); color: #000; box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+}
+.cw-pct { font-size: 0.72rem; font-weight: 800; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.8); }
+.cw-ep-code {
+    display: inline-block; margin-right: 5px; padding: 0 4px; border-radius: 4px; vertical-align: 1px;
+    font-size: 0.62rem; font-weight: 800; letter-spacing: 0.3px;
+    color: var(--pastel-blue); background: rgba(167,199,231,0.12); border: 1px solid rgba(167,199,231,0.25);
+}

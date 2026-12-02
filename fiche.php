@@ -1021,7 +1021,7 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                 </div>
                 <?php endif; ?>
 
-                <?php if (function_exists('has_role') && has_role('moderator') && (!empty($content['tmdb_id']) || !empty($content['imdb_id']))): ?>
+                <?php if (function_exists('has_vip_access') && has_vip_access() && (!empty($content['tmdb_id']) || !empty($content['imdb_id']))): ?>
                 <div class="movie-streaming" style="margin-top:20px;">
                     <div class="watch-providers">
                         <div class="provider-section">
@@ -1117,7 +1117,7 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
             window.__episodeNumber        = <?= (int)$episode ?>;
             window.__episodeTotalEpisodes = <?= (int)$episodeTotalEpisodes ?>;
             window.__nextEpisode = <?= $nextEpisode ? json_encode($nextEpisode) : 'null' ?>;
-            <?php if (function_exists('has_role') && has_role('moderator')): ?>
+            <?php if (function_exists('has_vip_access') && has_vip_access()): ?>
             window.__vsEpUrl = <?= json_encode('https://player.adnmovie.fr/embed/tv/' . (int)$content['series_id'] . '/' . (int)$content['season_number'] . '/' . (int)$content['episode_number'] . '?ds_lang=fr,en&autonext=1') ?>;
             window.__vsEpCtx = <?= json_encode(['type'=>'tv','tmdb_id'=>(int)$content['series_id'],'season'=>(int)$content['season_number'],'episode'=>(int)$content['episode_number']]) ?>;
             if (new URLSearchParams(location.search).get('autoplay') === '1') {

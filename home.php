@@ -188,10 +188,10 @@ $classics = db_fetch_all(
                         $isEp   = $item['content_type'] === 'tv';
                         $poster = $item['poster'] ?: 'assets/no-poster.svg';
                         $title  = $item['title'] ?? '';
-                        $label  = $isEp
+                        $epCode = $isEp
                             ? 'S' . str_pad($item['season_number'], 2, '0', STR_PAD_LEFT)
                               . 'E' . str_pad($item['episode_number'], 2, '0', STR_PAD_LEFT)
-                            : ($item['year'] ?? '');
+                            : '';
                         $pct = ($item['duration'] > 0)
                             ? min(100, round($item['progress'] / $item['duration'] * 100)) : 0;
 
@@ -220,7 +220,7 @@ $classics = db_fetch_all(
                             $clickAttr = 'onclick="location.href=\'' . $fiche . '\'"';
                         }
                     ?>
-                    <div class="movie-card<?= $isNewEpisode ? ' card-new-episode' : '' ?>"
+                    <div class="movie-card cw-card<?= $isNewEpisode ? ' card-new-episode' : '' ?>"
                          style="<?= $cardStyle ?>"
                          data-url="<?= h($vsUrl) ?>" data-ctx="<?= $vsCtx ?>"
                          <?= $clickAttr ?>>
@@ -243,14 +243,23 @@ $classics = db_fetch_all(
                             <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.5);">
                                 <div style="font-size:1.3rem;">⏳</div>
                             </div>
+                            <?php else: ?>
+                            <div class="cw-hover" aria-hidden="true">
+                                <span class="cw-play">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+                                </span>
+                                <?php if ($pct > 0): ?><span class="cw-pct">Vu à <?= (int)$pct ?> %</span><?php endif; ?>
+                            </div>
                             <?php endif; ?>
                         </div>
                         <div class="movie-details" style="display:flex;flex-direction:column;background:var(--card-bg);border:1px solid var(--border);border-top:none;padding:10px;border-radius:0 0 12px 12px;min-height:75px;">
-                            <h4 class="movie-title" style="margin:0 0 4px 0;font-size:0.85rem;line-height:1.25em;height:2.5em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:700;color:var(--text-main);"><?= h($title) ?></h4>
+                            <h4 class="movie-title" style="margin:0 0 4px 0;font-size:0.85rem;line-height:1.25em;height:2.5em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:700;color:var(--text-main);">
+                                <?php if ($isEp && !$isWaiting): ?><span class="cw-ep-code"><?= $epCode ?></span><?= h($item['episode_title'] ?? $title) ?><?php else: ?><?= h($title) ?><?php endif; ?>
+                            </h4>
                             <?php if ($isWaiting): ?>
                             <p class="movie-meta" style="margin:0;font-size:0.65rem;color:var(--text-dim);font-weight:600;font-style:italic;">En attente…</p>
                             <?php else: ?>
-                            <p class="movie-meta" style="margin:0;font-size:0.7rem;color:var(--text-dim);font-weight:600;"><?= h($label) ?></p>
+                            <p class="movie-meta" style="margin:0;font-size:0.7rem;color:var(--text-dim);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><?= h($isEp ? (!empty($item['episode_title']) ? $title : '') : ($item['year'] ?? '')) ?></p>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -421,12 +430,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const prev = document.createElement('button');
         prev.className = 'h-scroll-arrow prev is-hidden';
-        prev.innerHTML = '&#8249;';
+        prev.innerHTML = '<span class="h-scroll-arrow__icon">&#8249;</span>';
         prev.setAttribute('aria-label', 'Précédent');
 
         const next = document.createElement('button');
         next.className = 'h-scroll-arrow next';
-        next.innerHTML = '&#8250;';
+        next.innerHTML = '<span class="h-scroll-arrow__icon">&#8250;</span>';
         next.setAttribute('aria-label', 'Suivant');
 
         wrapper.appendChild(prev);

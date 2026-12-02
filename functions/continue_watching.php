@@ -35,9 +35,23 @@ function save_watch_progress(string $userId, string $type, int $tmdbId, ?int $se
 }
 
 /**
+ * Titre d'un épisode d'après TMDB (cache 24h), ou null s'il n'a pas de vrai titre
+ * (TMDB renvoie "Épisode 3" quand aucune traduction n'existe).
+ */
+function cw_episode_title(int $seriesId, int $season, int $episode): ?string {
+    foreach (fetch_tmdb_season($seriesId, $season)['episodes'] ?? [] as $ep) {
+        if ((int)$ep['episode_number'] !== $episode) continue;
+        $name = trim((string)($ep['name'] ?? ''));
+        return ($name === '' || preg_match('/^[ÉE]pisode\s*\d+$/iu', $name)) ? null : $name;
+    }
+    return null;
+}
+
+/**
  * Cartes "Continuer à regarder", les plus récentes d'abord.
  * Chaque carte : content_type, tmdb_id, season_number, episode_number, progress, duration,
- * updated_at, is_next, is_waiting, is_new_episode, title, poster, year.
+ * updated_at, is_next, is_waiting, is_new_episode, title, poster, year,
+ * episode_title (séries : titre TMDB de l'épisode, null s'il n'en a pas).
  */
 function get_continue_watching(string $userId, int $limit = 10): array {
     // Films en cours (non terminés, > 60 s regardé), une ligne par film
@@ -121,5 +135,13 @@ function get_continue_watching(string $userId, int $limit = 10): array {
 
     $all = array_merge($cwMovies, $cwEps, $nextCards);
     usort($all, fn($a, $b) => strtotime($b['updated_at']) - strtotime($a['updated_at']));
-    return array_slice($all, 0, $limit);
+    $all = array_slice($all, 0, $limit);
+
+    foreach ($all as &$card) {
+        $card['episode_title'] = ($card['content_type'] === 'tv' && empty($card['is_waiting']))
+            ? cw_episode_title((int)$card['tmdb_id'], (int)$card['season_number'], (int)$card['episode_number'])
+            : null;
+    }
+    unset($card);
+    return $all;
 }
