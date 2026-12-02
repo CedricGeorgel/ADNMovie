@@ -210,7 +210,7 @@ $dims = match($format) {
     <?php frame_bg(); ?>
     <div style="position:relative;z-index:1;display:flex;flex-direction:column;height:100%;padding:18px 18px 16px;box-sizing:border-box;">
         <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
-            <img src="<?= $avatarUri ?: SITE_URL.'/assets/default-avatar.png' ?>" loading="eager"
+            <img alt="" src="<?= $avatarUri ?: SITE_URL.'/assets/default-avatar.png' ?>" loading="eager"
                  style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:1px solid #1e1e1e;flex-shrink:0;">
             <div style="flex:1;min-width:0;">
                 <p style="margin:0 0 2px;font-size:0.85rem;font-weight:bold;letter-spacing:1px;color:#e0e0e0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:4px;"><?= $username ?></p>
@@ -238,7 +238,7 @@ $dims = match($format) {
     <?php frame_bg(); ?>
     <div style="position:relative;z-index:1;display:flex;flex-direction:column;height:100%;padding:18px 18px 14px;box-sizing:border-box;">
         <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
-            <img src="<?= $avatarUri ?: SITE_URL.'/assets/default-avatar.png' ?>" loading="eager"
+            <img alt="" src="<?= $avatarUri ?: SITE_URL.'/assets/default-avatar.png' ?>" loading="eager"
                  style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid #1e1e1e;flex-shrink:0;">
             <div style="flex:1;min-width:0;">
                 <p style="margin:0 0 2px;font-size:0.82rem;font-weight:bold;letter-spacing:1px;color:#e0e0e0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:4px;"><?= $username ?></p>
@@ -266,7 +266,7 @@ $dims = match($format) {
     <?php frame_bg(); ?>
     <div style="position:relative;z-index:1;display:flex;flex-direction:column;height:100%;padding:18px 20px 14px;box-sizing:border-box;">
         <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
-            <img src="<?= $avatarUri ?: SITE_URL.'/assets/default-avatar.png' ?>" loading="eager"
+            <img alt="" src="<?= $avatarUri ?: SITE_URL.'/assets/default-avatar.png' ?>" loading="eager"
                  style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid #1e1e1e;flex-shrink:0;">
             <div style="flex:1;min-width:0;">
                 <p style="margin:0 0 2px;font-size:0.8rem;font-weight:bold;letter-spacing:1px;color:#e0e0e0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:4px;"><?= $username ?></p>

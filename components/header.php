@@ -123,7 +123,7 @@ function renderHeader($user = null) {
         </div>
 
         <a href="user.php" class="user-pill">
-            <img src="<?= h($user['avatar']) ?>" onerror="this.src='assets/default-avatar.png';" class="header-avatar">
+            <img alt="Mon profil" src="<?= h($user['avatar']) ?>" onerror="this.src='assets/default-avatar.png';" class="header-avatar">
             <span class="header-username"><?= h($user['username']) ?></span>
         </a>
     <?php else: ?>
@@ -176,7 +176,7 @@ function renderHeader($user = null) {
                 <div class="chat-panel-header">
                     <button class="chat-panel-back" onclick="chatPanelBack()">←</button>
                     <div id="chatPanelThreadAvatarWrap" style="display:none;flex-shrink:0;cursor:pointer;" onclick="chatPanelAvatarClick()">
-                        <img id="chatPanelThreadAvatar" src="" onerror="this.src='assets/default-avatar.png'"
+                        <img alt="" id="chatPanelThreadAvatar" src="" onerror="this.src='assets/default-avatar.png'"
                              class="member-avatar-img" style="width:32px;height:32px;">
                     </div>
                     <span id="chatPanelThreadName" style="flex:1;"></span>
@@ -241,7 +241,7 @@ function renderHeader($user = null) {
                     const el = document.createElement('div');
                     el.className = 'chat-panel-conv';
                     el.innerHTML = `
-                        <img src="${c.avatar||'assets/default-avatar.png'}" onerror="this.src='assets/default-avatar.png'"
+                        <img alt="" src="${c.avatar||'assets/default-avatar.png'}" onerror="this.src='assets/default-avatar.png'"
                              style="width:38px;height:38px;border-radius:50%;object-fit:cover;flex-shrink:0;">
                         <div style="flex:1;min-width:0;">
                             <div class="chat-panel-conv-name">${c.username.replace(/</g,'&lt;')}</div>

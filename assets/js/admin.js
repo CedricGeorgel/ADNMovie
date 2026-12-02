@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const shortId = safeId.length > 6 ? safeId.substring(0, 6) : safeId;
 
                     div.innerHTML = `
-                        <img src="${u.avatar}" class="autocomplete-avatar" onerror="this.src='assets/default-avatar.png'">
+                        <img alt="" src="${u.avatar}" class="autocomplete-avatar" onerror="this.src='assets/default-avatar.png'">
                         <span>${u.username} <small>(${shortId}...)</small></span>
                     `;
                     div.onclick = () => {

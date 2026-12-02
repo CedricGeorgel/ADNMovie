@@ -61,7 +61,7 @@ $conversations = get_dm_conversations($currentUserId);
                         <?php foreach ($conversations as $conv): ?>
                             <a href="chat.php?with=<?= h($conv['id']) ?>"
                                class="chat-sidebar-item <?= $activeWith === $conv['id'] ? 'active' : '' ?>">
-                                <img src="<?= h($conv['avatar'] ?? 'assets/default-avatar.png') ?>"
+                                <img alt="" src="<?= h($conv['avatar'] ?? 'assets/default-avatar.png') ?>"
                                      onerror="this.src='assets/default-avatar.png'"
                                      style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0;">
                                 <div style="flex:1;min-width:0;">

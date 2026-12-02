@@ -61,7 +61,7 @@ async function searchFilms(q) {
     if (!data.results?.length) { hideSuggestions(); return; }
     box.innerHTML = data.results.slice(0, 8).map(m => `
         <div class="film-suggestion-item" onclick="addItem(${m.id},'${escJs(m.title)}','${escJs(m.poster || '')}','${escJs(m.year || '')}')">
-            <img src="${m.poster || 'assets/default-avatar.png'}" onerror="this.src='assets/default-avatar.png'">
+            <img alt="" src="${m.poster || 'assets/default-avatar.png'}" onerror="this.src='assets/default-avatar.png'">
             <span style="font-size:0.8rem;">${m.title} <span style="color:var(--text-dim);">${m.year || ''}</span></span>
         </div>`).join('');
     box.style.display = 'block';
@@ -85,7 +85,7 @@ function addItem(movieId, title, poster, year) {
     row.innerHTML = `
         <span class="item-handle">⠿</span>
         <span class="item-rank">${pos + 1}</span>
-        <div class="item-poster"><img src="${poster}" onerror="this.src='assets/default-avatar.png'"></div>
+        <div class="item-poster"><img alt="" src="${poster}" onerror="this.src='assets/default-avatar.png'"></div>
         <div class="item-info">
             <div class="item-title">${escHtml(title)} <span style="color:var(--text-dim);font-weight:400;">${escHtml(year)}</span></div>
             <textarea class="item-note-input" rows="2" placeholder="Commentaire optionnel…"></textarea>

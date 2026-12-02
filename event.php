@@ -159,7 +159,7 @@ $pageTitle  = htmlspecialchars($ogTitle, ENT_QUOTES, 'UTF-8') . ' · ADN Movie';
                     <div class="event-hero">
                         <div class="event-hero-bg" style="background-image:url('<?= h($event['movie_poster'] ?? '') ?>');"></div>
                         <div class="event-hero-content">
-                            <img src="<?= h($event['movie_poster'] ?? '') ?>" class="event-hero-poster">
+                            <img alt="" src="<?= h($event['movie_poster'] ?? '') ?>" class="event-hero-poster">
                             <div class="event-hero-text">
                                 <span class="session-badge">Projection</span>
                                 <h1><?= h($event['movie_title'] ?? 'Séance') ?></h1>
@@ -200,7 +200,7 @@ $pageTitle  = htmlspecialchars($ogTitle, ENT_QUOTES, 'UTF-8') . ' · ADN Movie';
                         <h4>Participants (<?= count($attendees) ?>)</h4>
                         <div class="attendee-grid">
                             <?php foreach ($attendees as $att): ?>
-                                <img src="<?= h($att['avatar']) ?>" class="attendee-avatar" title="<?= h($att['username']) ?>" onerror="this.src='assets/default-avatar.png';">
+                                <img alt="<?= h($att['username']) ?>" src="<?= h($att['avatar']) ?>" class="attendee-avatar" title="<?= h($att['username']) ?>" onerror="this.src='assets/default-avatar.png';">
                             <?php endforeach; ?>
                         </div>
                     </div>

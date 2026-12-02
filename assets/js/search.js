@@ -122,7 +122,7 @@ document.addEventListener('DOMContentLoaded', () => {
 function createMovieRowSessionHTML(movie, roomId) {
     return `
     <div class="movie-row-item" onclick="proposeMovie('${movie.id}', '${roomId}')" style="cursor:pointer;">
-        <div class="row-poster"><img src="${movie.poster}"></div>
+        <div class="row-poster"><img alt="" src="${movie.poster}"></div>
         <div class="row-content">
             <div class="row-header">
                 <h4 class="row-title">${movie.title}</h4>

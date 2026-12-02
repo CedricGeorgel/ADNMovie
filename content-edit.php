@@ -132,7 +132,7 @@ $pageTitle = $editId ? 'Modifier' : 'Nouveau contenu';
                 <div class="item-row" data-movie-id="<?= (int)$item['movie_id'] ?>" data-pos="<?= $i ?>">
                     <span class="item-handle">⠿</span>
                     <span class="item-rank"><?= $i + 1 ?></span>
-                    <div class="item-poster"><img src="<?= h($item['poster']) ?>" onerror="this.src='assets/default-avatar.png'"></div>
+                    <div class="item-poster"><img alt="" src="<?= h($item['poster']) ?>" onerror="this.src='assets/default-avatar.png'"></div>
                     <div class="item-info">
                         <div class="item-title"><?= h($item['title']) ?> <span style="color:var(--text-dim);font-weight:400;"><?= h($item['year']) ?></span></div>
                         <textarea class="item-note-input" rows="2" placeholder="Commentaire optionnel…"><?= h($item['note'] ?? '') ?></textarea>

@@ -88,7 +88,7 @@ $profileStats = db_fetch_one(
             <section class="hero-split-container">
                 <div class="hero-left-pane">
                     <div class="user-avatar-large">
-                        <img src="<?= h($targetUser['avatar']) ?>" onerror="this.src='assets/default-avatar.png';">
+                        <img alt="<?= h($targetUser['username']) ?>" src="<?= h($targetUser['avatar']) ?>" onerror="this.src='assets/default-avatar.png';">
                     </div>
                     <div>
                         <h1 class="user-name" style="margin:0 0 5px 0; font-size:1.4rem;"><?= h($targetUser['username']) ?></h1>
@@ -249,7 +249,7 @@ $profileStats = db_fetch_one(
                                 <div class="badge-item">
                                     <div style="color:<?= $b['color'] ?>;">
                                         <?php if (isset($b['svg']) && file_exists($b['svg'])): ?>
-                                            <img src="<?= h($b['svg']) ?>" style="width:24px;">
+                                            <img alt="" src="<?= h($b['svg']) ?>" style="width:24px;">
                                         <?php else: ?>
                                             <i class="fa-solid <?= $b['icon'] ?? '' ?>"></i>
                                         <?php endif; ?>

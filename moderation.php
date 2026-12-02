@@ -164,7 +164,7 @@ db_execute(
                                 <td data-label="Utilisateur">
                                     <a href="user.php?id=<?= h($c['user_id']) ?>"
                                        style="display:flex;align-items:center;gap:8px;color:var(--pastel-blue);text-decoration:none;">
-                                        <img src="<?= h($c['avatar']) ?>" style="width:28px;height:28px;border-radius:50%;object-fit:cover;" onerror="this.src='assets/default-avatar.png'">
+                                        <img alt="" src="<?= h($c['avatar']) ?>" style="width:28px;height:28px;border-radius:50%;object-fit:cover;" onerror="this.src='assets/default-avatar.png'">
                                         <span style="font-weight:700;"><?= h($c['username']) ?></span>
                                     </a>
                                     <?php if ($c['is_flagged']): ?>
@@ -248,7 +248,7 @@ db_execute(
                                 <td data-label="Signalé par">
                                     <a href="adn.php?id=<?= h($sig['reporter_id'] ?? '') ?>"
                                        style="display:flex;align-items:center;gap:8px;color:var(--pastel-blue);text-decoration:none;">
-                                        <img src="<?= h($sig['reporter_avatar'] ?? 'assets/default-avatar.png') ?>"
+                                        <img alt="" src="<?= h($sig['reporter_avatar'] ?? 'assets/default-avatar.png') ?>"
                                              style="width:26px;height:26px;border-radius:50%;object-fit:cover;"
                                              onerror="this.src='assets/default-avatar.png'">
                                         <span style="font-weight:700;"><?= h($sig['reporter'] ?? '—') ?></span>
@@ -326,7 +326,7 @@ db_execute(
                                 <td data-label="Utilisateur">
                                     <a href="user.php?id=<?= h($fu['id']) ?>"
                                        style="display:flex;align-items:center;gap:10px;color:var(--pastel-blue);text-decoration:none;">
-                                        <img src="<?= h($fu['avatar']) ?>" style="width:32px;height:32px;border-radius:50%;object-fit:cover;" onerror="this.src='assets/default-avatar.png'">
+                                        <img alt="" src="<?= h($fu['avatar']) ?>" style="width:32px;height:32px;border-radius:50%;object-fit:cover;" onerror="this.src='assets/default-avatar.png'">
                                         <span style="font-weight:700;"><?= h($fu['username']) ?></span>
                                     </a>
                                 </td>

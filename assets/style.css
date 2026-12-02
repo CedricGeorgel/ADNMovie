@@ -2808,3 +2808,21 @@ main.main-untitled { padding-top: 32px; }
     .adn-toast { animation: none; }
     .adn-toast.is-leaving { transition: none; }
 }
+
+/* ── Accessibilité : contour visible pour la navigation au clavier ─────────────
+   :focus-visible ne s'affiche qu'au clavier (pas au clic souris ni au toucher).
+   !important : plusieurs règles du site retirent l'outline (outline:none) sur ces éléments.
+   Les champs de texte gardent leur style de focus d'origine (le curseur y est déjà visible). */
+a:focus-visible,
+button:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+[role="button"]:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible,
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible,
+input[type="range"]:focus-visible,
+input[type="file"]:focus-visible {
+    outline: 2px solid var(--color-amber) !important;
+    outline-offset: 2px !important;
+}

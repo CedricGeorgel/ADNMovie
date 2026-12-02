@@ -362,7 +362,7 @@ function _renderCommentNode(node, depth) {
         <div style="flex-shrink:0;">
             <a href="adn.php?id=${encodeURIComponent(node.user_id)}"
                style="display:block;width:32px;height:32px;border-radius:50%;overflow:hidden;">
-                <img src="${avatar}" onerror="this.src='assets/default-avatar.png'"
+                <img alt="" src="${avatar}" onerror="this.src='assets/default-avatar.png'"
                      style="width:100%;height:100%;object-fit:cover;">
             </a>
         </div>
@@ -685,7 +685,7 @@ function formatChatText(text) {
         const href   = `fiche.php?id=${numId}${isTv ? '&type=tv' : ''}`;
         const title  = decodeURIComponent(encTitle);
         const poster = decodeURIComponent(encPoster);
-        const img    = poster ? `<img src="${poster}" style="width:26px;height:38px;object-fit:cover;border-radius:4px;flex-shrink:0;">` : '';
+        const img    = poster ? `<img alt="" src="${poster}" style="width:26px;height:38px;object-fit:cover;border-radius:4px;flex-shrink:0;">` : '';
         const yr     = year ? ` <span style="color:var(--text-dim);font-weight:400;">(${year})</span>` : '';
         return `<a href="${href}" style="display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;padding:4px 10px 4px 4px;text-decoration:none;color:var(--text-main);font-weight:700;font-size:0.82rem;vertical-align:middle;">${img}<span>${title}${yr}</span></a>`;
     });
@@ -763,7 +763,7 @@ window.buildChatBubble = function(msg, isMe, opts) {
     const avatarLink = document.createElement('a');
     avatarLink.href = `${avatarPage}?id=${encodeURIComponent(msg.user_id || '')}`;
     avatarLink.style.cssText = 'flex-shrink:0;width:30px;height:30px;border-radius:50%;overflow:hidden;display:block;align-self:flex-end;';
-    avatarLink.innerHTML = `<img src="${safeAvatar}" onerror="this.src='assets/default-avatar.png'" style="width:100%;height:100%;object-fit:cover;">`;
+    avatarLink.innerHTML = `<img alt="" src="${safeAvatar}" onerror="this.src='assets/default-avatar.png'" style="width:100%;height:100%;object-fit:cover;">`;
 
     // Meta (pseudo + heure)
     const meta = document.createElement('span');

@@ -166,7 +166,7 @@ function dnaRevealMutualDOM(card, user) {
     card.querySelector('.dna-card-header').innerHTML = `
         <div class="dna-card-user">
             <a href="${profileUrl}">
-                <img src="${escHtml(avatarSrc)}" onerror="this.src='assets/default-avatar.png'" class="dna-card-avatar">
+                <img alt="" src="${escHtml(avatarSrc)}" onerror="this.src='assets/default-avatar.png'" class="dna-card-avatar">
             </a>
             <div class="dna-card-info">
                 <a href="${profileUrl}" class="dna-card-username">${escHtml(user.username)}</a>

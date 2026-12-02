@@ -163,7 +163,7 @@ function openManageMembersModal() {
             membersListHtml += `
                 <li style="display:flex; align-items:center; justify-content:space-between; margin-bottom:15px; padding-bottom:10px; border-bottom:1px solid var(--border);">
                     <div style="display:flex; align-items:center; gap:10px;">
-                        <img src="${avatar}" onerror="this.src='assets/default-avatar.png'" style="width:40px; height:40px; border-radius:50%; object-fit:cover;">
+                        <img alt="" src="${avatar}" onerror="this.src='assets/default-avatar.png'" style="width:40px; height:40px; border-radius:50%; object-fit:cover;">
                         <span style="font-weight:bold; color:var(--text);">${username}</span>
                     </div>
                     <div style="display:flex; gap:10px;">
@@ -312,7 +312,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         const director = m.director ? ` · ${m.director}` : '';
                         return `
                         <div class="search-result-item" data-id="${id}" style="display:flex; align-items:center; gap:12px; padding:10px; cursor:pointer; border-bottom:1px solid rgba(255,255,255,0.05);">
-                            <img src="${poster}" onerror="this.src='assets/no-poster.svg'" style="width:35px; height:50px; object-fit:cover; border-radius:4px;">
+                            <img alt="" src="${poster}" onerror="this.src='assets/no-poster.svg'" style="width:35px; height:50px; object-fit:cover; border-radius:4px;">
                             <div class="res-info">
                                 <div style="font-weight:800; font-size:0.8rem; color:white;">${title}</div>
                                 <div style="font-size:0.65rem; color:var(--text-dim);">${year}${director}</div>

@@ -114,7 +114,7 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
             <section class="hero-split-container">
                 <div class="hero-left-pane">
                     <div class="user-avatar-large">
-                        <img id="mainAvatar" src="<?= h($user['avatar']) ?>" onerror="this.src='assets/default-avatar.png';">
+                        <img alt="<?= h($user['username']) ?>" id="mainAvatar" src="<?= h($user['avatar']) ?>" onerror="this.src='assets/default-avatar.png';">
                     </div>
                     <div>
                         <h1 id="mainUsername" class="user-name" style="margin:0 0 5px 0; font-size:1.4rem;"><?= h($user['username']) ?></h1>
@@ -208,7 +208,7 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
                                 <div class="badge-item">
                                     <div style="color:<?= $b['color'] ?>;">
                                         <?php if (isset($b['svg']) && file_exists($b['svg'])): ?>
-                                            <img src="<?= h($b['svg']) ?>" style="width:24px;">
+                                            <img alt="" src="<?= h($b['svg']) ?>" style="width:24px;">
                                         <?php else: ?>
                                             <i class="fa-solid <?= $b['icon'] ?? '' ?>"></i>
                                         <?php endif; ?>
@@ -605,7 +605,7 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
 
                             <!-- Avatar -->
                             <input type="file" id="avatarInput" accept="image/png,image/jpeg,image/webp" style="display:none;">
-                            <img id="avatarPreview" src="<?= h($user['avatar']) ?>" class="edit-avatar-preview" onclick="document.getElementById('avatarInput').click()" style="cursor:pointer;">
+                            <img alt="Aperçu de votre avatar" id="avatarPreview" src="<?= h($user['avatar']) ?>" class="edit-avatar-preview" onclick="document.getElementById('avatarInput').click()" style="cursor:pointer;">
                             <p style="font-size:0.6rem;color:var(--text-dim);margin-top:-10px;margin-bottom:20px;text-align:center;">Cliquez pour téléverser</p>
 
                             <div class="form-group" style="text-align:left;margin-bottom:15px;">
@@ -797,7 +797,7 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
             <?php else: ?>
                 <?php foreach ($friendsList as $f): ?>
                 <div class="friend-row">
-                    <img src="<?= h($f['avatar'] ?: 'assets/default-avatar.png') ?>"
+                    <img alt="" src="<?= h($f['avatar'] ?: 'assets/default-avatar.png') ?>"
                          onerror="this.src='assets/default-avatar.png'"
                          class="friend-row-avatar">
                     <a href="adn.php?id=<?= urlencode($f['id']) ?>" class="friend-row-name"><?= h($f['username']) ?></a>

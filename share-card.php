@@ -291,7 +291,7 @@ function sc_bottom(string $pct, string $stability, string $trait, string $phrase
 
         <!-- Header -->
         <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
-            <img src="<?= $avatarUri ?: 'assets/default-avatar.png' ?>" loading="eager"
+            <img alt="" src="<?= $avatarUri ?: 'assets/default-avatar.png' ?>" loading="eager"
                  style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:1px solid #1e1e1e;flex-shrink:0;">
             <div style="flex:1;min-width:0;">
                 <p style="margin:0 0 2px;font-size:0.85rem;font-weight:bold;letter-spacing:1px;color:#e0e0e0;
@@ -337,7 +337,7 @@ function sc_bottom(string $pct, string $stability, string $trait, string $phrase
 
         <!-- Header -->
         <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
-            <img src="<?= $avatarUri ?: 'assets/default-avatar.png' ?>" loading="eager"
+            <img alt="" src="<?= $avatarUri ?: 'assets/default-avatar.png' ?>" loading="eager"
                  style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid #1e1e1e;flex-shrink:0;">
             <div style="flex:1;min-width:0;">
                 <p style="margin:0 0 2px;font-size:0.82rem;font-weight:bold;letter-spacing:1px;color:#e0e0e0;
@@ -380,7 +380,7 @@ function sc_bottom(string $pct, string $stability, string $trait, string $phrase
 
         <!-- Header -->
         <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
-            <img src="<?= $avatarUri ?: 'assets/default-avatar.png' ?>" loading="eager"
+            <img alt="" src="<?= $avatarUri ?: 'assets/default-avatar.png' ?>" loading="eager"
                  style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid #1e1e1e;flex-shrink:0;">
             <div style="flex:1;min-width:0;">
                 <p style="margin:0 0 2px;font-size:0.8rem;font-weight:bold;letter-spacing:1px;color:#e0e0e0;

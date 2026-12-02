@@ -160,7 +160,7 @@ $svgRaw = trim($svgRaw);
             <!-- Infos -->
             <div class="c-left">
                 <div class="c-user">
-                    <img class="c-avatar" src="<?= $avatar ?>" crossorigin="anonymous" onerror="this.src='assets/default-avatar.png'">
+                    <img alt="" class="c-avatar" src="<?= $avatar ?>" crossorigin="anonymous" onerror="this.src='assets/default-avatar.png'">
                     <div>
                         <div class="c-username"><?= $username ?></div>
                         <div class="c-seen"><?= $moviesCount ?> film<?= $moviesCount > 1 ? 's' : '' ?> ce mois</div>

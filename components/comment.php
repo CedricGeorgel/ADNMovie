@@ -72,7 +72,7 @@ function formatCommentContent(string $rawContent): string {
         $poster = $esc($row['poster'] ?? '');
         $title  = $esc($row['title']  ?? '');
         $year   = $esc($row['year']   ?? '');
-        $img    = $poster ? '<img src="'.$poster.'" style="width:26px;height:38px;object-fit:cover;border-radius:4px;flex-shrink:0;">' : '';
+        $img    = $poster ? '<img alt="" src="'.$poster.'" style="width:26px;height:38px;object-fit:cover;border-radius:4px;flex-shrink:0;">' : '';
         $yr     = $year ? ' <span style="color:var(--text-dim);font-weight:400;">('.$year.')</span>' : '';
         return $m[1] . $tok('<a href="fiche.php?id='.$id.'&type=tv" style="display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;padding:4px 10px 4px 4px;text-decoration:none;color:var(--text-main);font-weight:700;font-size:0.82rem;vertical-align:middle;">'.$img.'<span>'.$title.$yr.'</span></a>');
     }, $safe);
@@ -85,7 +85,7 @@ function formatCommentContent(string $rawContent): string {
         $poster = $esc($row['poster'] ?? '');
         $title  = $esc($row['title']  ?? '');
         $year   = $esc($row['year']   ?? '');
-        $img    = $poster ? '<img src="'.$poster.'" style="width:26px;height:38px;object-fit:cover;border-radius:4px;flex-shrink:0;">' : '';
+        $img    = $poster ? '<img alt="" src="'.$poster.'" style="width:26px;height:38px;object-fit:cover;border-radius:4px;flex-shrink:0;">' : '';
         $yr     = $year ? ' <span style="color:var(--text-dim);font-weight:400;">('.$year.')</span>' : '';
         return $m[1] . $tok('<a href="fiche.php?id='.$id.'" style="display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;padding:4px 10px 4px 4px;text-decoration:none;color:var(--text-main);font-weight:700;font-size:0.82rem;vertical-align:middle;">'.$img.'<span>'.$title.$yr.'</span></a>');
     }, $safe);

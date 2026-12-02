@@ -177,7 +177,7 @@ function renderPlatformGrid(filter = '') {
         const priceDisplay = priceVal ? priceVal.replace('.', ',') + '&nbsp;€/mois' : 'Prix inconnu';
 
         return `<div class="platform-card ${active ? 'active' : ''}" data-id="${p.provider_id}">
-            <img src="https://image.tmdb.org/t/p/original${p.logo_path}"
+            <img alt="" src="https://image.tmdb.org/t/p/original${p.logo_path}"
                  alt="${name}"
                  class="platform-card-logo"
                  onerror="this.closest('.platform-card').style.display='none'">
