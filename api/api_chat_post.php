@@ -15,21 +15,6 @@ if (!$userId || !$roomId || empty($text)) exit;
 
 $text = censor_content($text)['content'];
 
-// Auto-migration : ajoute reply_to_id si la colonne n'existe pas encore
-static $colChecked = false;
-if (!$colChecked) {
-    $colChecked = true;
-    try {
-        $exists = db_fetch_one(
-            "SELECT 1 FROM information_schema.COLUMNS
-             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'room_messages' AND COLUMN_NAME = 'reply_to_id'"
-        );
-        if (!$exists) {
-            getPDO()->exec("ALTER TABLE room_messages ADD COLUMN reply_to_id INT NULL DEFAULT NULL");
-        }
-    } catch (\Throwable $e) {}
-}
-
 // Valide que le message cité appartient à la même room
 if ($replyToId) {
     $ref = db_fetch_one('SELECT id FROM room_messages WHERE id = ? AND room_id = ?', [$replyToId, $roomId]);

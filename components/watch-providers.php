@@ -33,18 +33,7 @@ function _filter_providers(array $providers): array {
 
 // ── Colonne BDD youtube_id ────────────────────────────────────────────────────
 function _ensure_provider_columns(string $table = 'movies'): void {
-    static $checked = [];
-    if (isset($checked[$table])) return;
-    $checked[$table] = true;
-
-    $exists = db_fetch_one(
-        "SELECT 1 FROM information_schema.COLUMNS
-         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = 'youtube_id'",
-        [$table]
-    );
-    if (!$exists) {
-        getPDO()->exec("ALTER TABLE `{$table}` ADD COLUMN youtube_id VARCHAR(20) NULL DEFAULT NULL");
-    }
+    // Colonne youtube_id gérée par functions/schema_bootstrap.php (une seule fois par version).
 }
 
 // ── YouTube Data API v3 ───────────────────────────────────────────────────────

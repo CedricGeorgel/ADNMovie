@@ -454,15 +454,7 @@ flush();
 try {
     if (!defined('TMDB_API_KEY') || empty(TMDB_API_KEY)) throw new Exception("Clé TMDB_API_KEY manquante.");
 
-    // Créer les colonnes si elles n'existent pas encore
     $pdo = getPDO();
-    $cols = $pdo->query("SHOW COLUMNS FROM series LIKE 'providers_data'")->fetchAll();
-    if (empty($cols)) {
-        $pdo->exec("ALTER TABLE series
-            ADD COLUMN providers_data TEXT NULL DEFAULT NULL,
-            ADD COLUMN providers_updated_at DATETIME NULL DEFAULT NULL");
-        echo "  [MIGRATION] Colonnes providers_data / providers_updated_at ajoutées à series.\n";
-    }
 
     $staleSeries = db_fetch_all(
         "SELECT tmdb_id FROM series
