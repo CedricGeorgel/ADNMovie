@@ -3,6 +3,21 @@
  * Plage : -10 à +10, neutre à 0
  */
 
+// ── Noms des critères : une seule définition (functions/criteria.php → window.ADN_CRITERIA) ──
+window.adnCriterionName = function (key) {
+    var c = window.ADN_CRITERIA && window.ADN_CRITERIA[key];
+    return (c && c.name) || key;
+};
+// Les noms longs (« Ancrage dans le réel ») passent sur deux lignes dans les étiquettes du radar
+window.adnWrapLabel = function (label) {
+    if (typeof label !== 'string' || label.length <= 13 || label.indexOf(' ') === -1) return label;
+    var mid = label.length / 2, best = -1, bestDist = 1e9;
+    for (var i = 0; i < label.length; i++) {
+        if (label[i] === ' ' && Math.abs(i - mid) < bestDist) { best = i; bestDist = Math.abs(i - mid); }
+    }
+    return best === -1 ? label : [label.slice(0, best), label.slice(best + 1)];
+};
+
 // ── Palette ───────────────────────────────────────────────────────────────────
 const RADAR_COLORS = {
     commu:     '#A7C7E7',
@@ -30,7 +45,7 @@ function initRadars() {
         if (existing) existing.destroy();
 
         const ctx       = canvas.getContext('2d');
-        const labels    = JSON.parse(canvas.dataset.labels || '[]');
+        const labels    = JSON.parse(canvas.dataset.labels || '[]').map(window.adnWrapLabel);
         const dataCommu = JSON.parse(canvas.dataset.commu  || '[]');
         const dataUser  = canvas.dataset.user && canvas.dataset.user !== 'null'
                           ? JSON.parse(canvas.dataset.user) : null;
@@ -248,7 +263,7 @@ window.buildMutationRadar = function(canvasId, labels, data, borderColor, bgColo
     __mutationChart = new Chart(ctx, {
         type: 'radar',
         data: {
-            labels,
+            labels: labels.map(window.adnWrapLabel),
             datasets: [{
                 data, borderColor, backgroundColor: bgColor,
                 borderWidth: 2, pointRadius: 3, 
@@ -282,16 +297,8 @@ window.showDeltas = function(keys, dnaBefore, dnaAfter) {
     container.innerHTML = '';
     
     // V2 : Dictionnaire de correspondance
-    const labelsMap = {
-        'complexite': 'Complexité', 
-        'previsibilite': 'Prévisibilité',
-        'intensite': 'Intensité', 
-        'malaise': 'Malaise', 
-        'stylisation': 'Stylisation', 
-        'dynamique': 'Dynamique', 
-        'depaysement': 'Dépaysement', 
-        'coherence': 'Cohérence'
-    };
+    const labelsMap = {};
+    keys.forEach(k => { labelsMap[k] = window.adnCriterionName(k); });
 
     let hasMutation = false;
 

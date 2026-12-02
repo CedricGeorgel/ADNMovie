@@ -116,7 +116,7 @@ function get_badge_library() {
         // ── ADN : TRAITS DE CARACTÈRE ─────────────────────────────────────────────────
         'DNA_COMPLEX_HIGH' => [
             'label' => 'Chercheur de Sens', 'color' => '#ff00ff', 'icon' => 'fa-brain',
-            'description' => "Obsession pour les structures alambiquées. Le sujet ne s'épanouit que lorsque son cerveau frôle la surchauffe.\nScore Complexité ≥ 9 (après 5 analyses)."
+            'description' => "Obsession pour les structures complexes. Le sujet ne s'épanouit que lorsque son cerveau frôle la surchauffe.\nScore Complexité ≥ 9 (après 5 analyses)."
         ],
         'DNA_COMPLEX_LOW' => [
             'label' => 'Esprit Linéaire', 'color' => '#a7c7e7', 'icon' => 'fa-arrow-right-long',

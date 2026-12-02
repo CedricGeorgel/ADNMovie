@@ -6,10 +6,11 @@ document.addEventListener('DOMContentLoaded', () => {
         new Chart(ctx, {
             type: 'radar',
             data: {
-                labels: ['Complexité', 'Vraisemblance', 'Effroi', 'Aventure', 'Rythme', 'Suspense', 'Vibe', 'Esthétique', 'Sentiment'],
+                labels: ['complexite','previsibilite','intensite','malaise','stylisation','dynamique','depaysement','coherence']
+                    .map(function (k) { return window.adnWrapLabel ? window.adnWrapLabel(window.adnCriterionName(k)) : k; }),
                 datasets: [{
                     label: 'SÉQUENCE TYPE',
-                    data: [8, 6, 4, 7, 8, 9, 8, 9, 7],
+                    data: [8, 3, 7, 4, 8, 6, 7, 5],
                     fill: true,
                     backgroundColor: 'rgba(167, 199, 231, 0.2)',
                     borderColor: '#a7c7e7',

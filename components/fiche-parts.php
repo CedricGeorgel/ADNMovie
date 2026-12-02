@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/criteria.php';
 /**
  * COMPONENTS/FICHE-PARTS.PHP
  * Briques partagées de la fiche : film, série, saison, épisode.
@@ -15,18 +16,14 @@ function fiche_nouns(string $kind): array {
     }
 }
 
-/** Les 8 critères : libellé, extrêmes du curseur et description (repris de l'ancienne modale). */
+/** Les 8 critères du panneau de notation, depuis la définition unique (functions/criteria.php). */
 function rate_panel_criteria(): array {
-    return [
-        'complexite'    => ['label' => 'Complexité',    'left' => 'Récit évident',      'right' => 'Récit alambiqué',           'desc' => 'Évalue l\'effort de compréhension. Narration limpide ou puzzle mental exigeant ?'],
-        'previsibilite' => ['label' => 'Prévisibilité', 'left' => 'Imprévisible',       'right' => 'Prévisible',                'desc' => 'Mesure de l\'anticipation. Surprise totale ou récit cousu de fil blanc ?'],
-        'intensite'     => ['label' => 'Intensité',     'left' => 'Détaché',            'right' => 'Très chargé',               'desc' => 'Connexion émotionnelle. Mécanique des faits ou empathie profonde ?'],
-        'malaise'       => ['label' => 'Malaise',       'left' => 'Réconfortant',       'right' => 'Profondément dérangeant',   'desc' => 'Tension et inconfort viscéral. Cocon rassurant ou expérience abrasive ?'],
-        'stylisation'   => ['label' => 'Stylisation',   'left' => 'Brut / naturaliste', 'right' => 'Très stylisé',              'desc' => 'Degré de recherche visuelle. Capture brute du réel ou composition plastique ?'],
-        'dynamique'     => ['label' => 'Dynamique',     'left' => 'Lent & dispersé',    'right' => 'Intense & prenant',         'desc' => 'Pulsation de l\'œuvre. Contemplation lente ou cadence effrénée ?'],
-        'depaysement'   => ['label' => 'Dépaysement',   'left' => 'Aucun ailleurs',     'right' => 'Envie de partir',           'desc' => 'Capacité à stimuler votre soif d\'évasion. Confinement ou invitation au voyage ?'],
-        'coherence'     => ['label' => 'Cohérence',     'left' => 'Totalement irréel',  'right' => 'Totalement crédible',       'desc' => 'Mesure votre sentiment d\'immersion. Le récit s\'appuie-t-il sur la logique du monde réel ?'],
-    ];
+    $out = [];
+    foreach (criteria_defs() as $key => $d) {
+        $out[$key] = ['label' => $d['name'], 'left' => $d['neg'], 'right' => $d['pos'], 'desc' => $d['desc'],
+                      'question' => $d['question'], 'likeq' => $d['likeq']];
+    }
+    return $out;
 }
 
 /** Section « Distribution » : une ligne défilante, comme les carrousels de l'accueil. */

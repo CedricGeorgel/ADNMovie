@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/criteria.php';
 /**
  * ADN-CHART.PHP — V6
  *
@@ -40,16 +41,7 @@ function renderAdnChart(
     $KEYS = ['complexite', 'previsibilite', 'intensite', 'malaise',
              'stylisation', 'dynamique', 'depaysement', 'coherence'];
 
-    $LABELS = [
-        'complexite'    => 'Complexité',
-        'previsibilite' => 'Prévisibilité',
-        'intensite'     => 'Intensité',
-        'malaise'       => 'Malaise',
-        'stylisation'   => 'Stylisation',
-        'dynamique'     => 'Dynamique',
-        'depaysement'   => 'Dépaysement',
-        'coherence'     => 'Cohérence',
-    ];
+    $LABELS = criteria_field('short');
 
     // ── Normalisation ─────────────────────────────────────────────────────────
     $normalize = function (array $raw) use ($KEYS): array {

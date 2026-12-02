@@ -16,7 +16,7 @@
     if (!cfg || !panel || !fiche) return;
 
     var KEYS   = ['complexite', 'previsibilite', 'intensite', 'malaise', 'stylisation', 'dynamique', 'depaysement', 'coherence'];
-    var LABELS = ['Complexité', 'Prévisibilité', 'Intensité', 'Malaise', 'Stylisation', 'Dynamique', 'Dépaysement', 'Cohérence'];
+    var LABELS = KEYS.map(function (k) { return (window.ADN_CRITERIA && window.ADN_CRITERIA[k]) ? window.ADN_CRITERIA[k].name : k; });
     var MAX_CRITERIA = 3;
 
     var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);

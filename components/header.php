@@ -3,6 +3,7 @@
  * HEADER.PHP - Logo, Profil et Gestion des Scripts
  */
 require_once __DIR__ . '/../functions/push_logic.php';
+require_once __DIR__ . '/../functions/criteria.php';
 require_once __DIR__ . '/nav.php';
 
 function get_site_banner_config(): array {
@@ -52,6 +53,7 @@ function renderHeader($user = null) {
         $v  = file_exists(__DIR__ . '/../assets/js/ui.js')  ? filemtime(__DIR__ . '/../assets/js/ui.js')  : 1;
         $vs = file_exists(__DIR__ . '/../assets/script.js') ? filemtime(__DIR__ . '/../assets/script.js') : 1;
         $vt = file_exists(__DIR__ . '/../assets/js/toast.js') ? filemtime(__DIR__ . '/../assets/js/toast.js') : 1;
+        echo criteria_js_script(); // window.ADN_CRITERIA : noms et pôles des critères pour le JS
         echo '<script src="assets/js/toast.js?v=' . $vt . '" defer></script>';
         echo '<script src="assets/js/ui.js?v='  . $v  . '" defer></script>';
         echo '<script src="assets/script.js?v=' . $vs . '" defer></script>';

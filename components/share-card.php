@@ -34,16 +34,15 @@ $count    = (int)($adnData['count'] ?? 0);
 $cardData = get_period_card_data($targetId, $period);
 
 // Mapping critères : key, label, pôle négatif, pôle positif, % Y dans SVG, côté
-$criteriaMap = [
-    ['key'=>'complexite',    'label'=>'Complexité',    'neg'=>'Récit évident',      'pos'=>'Récit alambiqué',    'pct_y'=>15.3, 'side'=>'left'],
-    ['key'=>'previsibilite', 'label'=>'Prévisibilité', 'neg'=>'Imprévisible',        'pos'=>'Récit prévisible',   'pct_y'=>26.0, 'side'=>'right'],
-    ['key'=>'intensite',     'label'=>'Intensité',     'neg'=>'Détaché d\'émotions', 'pos'=>'Très chargé',        'pct_y'=>30.7, 'side'=>'left'],
-    ['key'=>'malaise',       'label'=>'Malaise',       'neg'=>'Réconfortant',        'pos'=>'Dérangeant',         'pct_y'=>35.4, 'side'=>'right'],
-    ['key'=>'stylisation',   'label'=>'Stylisation',   'neg'=>'Brut / naturaliste',  'pos'=>'Très stylisé',       'pct_y'=>60.4, 'side'=>'right'],
-    ['key'=>'dynamique',     'label'=>'Dynamique',     'neg'=>'Récit lent',          'pos'=>'Intense & prenant',  'pct_y'=>65.2, 'side'=>'left'],
-    ['key'=>'depaysement',   'label'=>'Dépaysement',   'neg'=>'Aucun ailleurs',      'pos'=>'Dépaysant',          'pct_y'=>74.7, 'side'=>'left'],
-    ['key'=>'coherence',     'label'=>'Cohérence',     'neg'=>'Incohérent',          'pos'=>'Très cohérent',      'pct_y'=>90.1, 'side'=>'right'],
-];
+$criteriaDefs = criteria_defs();
+$criteriaMap = [];
+foreach ([
+    ['complexite', 15.3, 'left'],  ['previsibilite', 26.0, 'right'], ['intensite', 30.7, 'left'],  ['malaise', 35.4, 'right'],
+    ['stylisation', 60.4, 'right'], ['dynamique', 65.2, 'left'],     ['depaysement', 74.7, 'left'], ['coherence', 90.1, 'right'],
+] as [$ck, $cy, $cs]) {
+    $criteriaMap[] = ['key' => $ck, 'label' => $criteriaDefs[$ck]['short'], 'neg' => $criteriaDefs[$ck]['neg'],
+                      'pos' => $criteriaDefs[$ck]['pos'], 'pct_y' => $cy, 'side' => $cs];
+}
 
 $keys = array_column($criteriaMap, 'key');
 
