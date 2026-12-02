@@ -105,10 +105,6 @@ function renderFooter() {
 
         window.addEventListener('message', function (event) {
             if (!event.data) return;
-            // Debug : log tous les messages du player (à retirer une fois confirmé)
-            if (event.data.type === 'PLAYER_EVENT' || event.data.player_status || event.data.event) {
-                console.log('[vidsrc]', JSON.stringify(event.data));
-            }
             if (event.data.type !== 'PLAYER_EVENT') return;
             if (!ctx) return;
             var d = event.data.data;

@@ -145,7 +145,7 @@ function savePrivacy() {
 async function loadPlatforms() {
     if (_allProviders !== null) { renderPlatformGrid(); return; }
     const grid = document.getElementById('platformsGrid');
-    if (grid) grid.innerHTML = '<p class="platforms-loading">Chargement...</p>';
+    if (grid) grid.innerHTML = '<p class="platforms-loading">Chargement…</p>';
     try {
         const res  = await fetch('api/api_get_providers.php');
         const data = await res.json();

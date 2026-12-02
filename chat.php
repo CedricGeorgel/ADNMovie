@@ -33,7 +33,7 @@ $conversations = get_dm_conversations($currentUserId);
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Messages — ADN Movie</title>
+    <title>Messages · ADN Movie</title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">

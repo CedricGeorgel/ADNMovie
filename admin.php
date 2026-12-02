@@ -77,7 +77,7 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Command Center </title>
+    <title>Centre de commande · ADN Movie</title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">
     <meta property="og:site_name" content="ADN Movie">
@@ -175,7 +175,7 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
                                 <input type="checkbox" name="is_active" id="bannerActive" value="1" <?= $bannerConfig['is_active'] ? 'checked' : '' ?>>
                                 <label for="bannerActive" style="font-size:0.75rem;cursor:pointer;">Activer le bandeau</label>
                             </div>
-                            <button type="submit" class="btn-base active" style="width:100%;margin-top:auto;">Sauvegarder</button>
+                            <button type="submit" class="btn-base active" style="width:100%;margin-top:auto;">Enregistrer</button>
                         </form>
                     </div>
 

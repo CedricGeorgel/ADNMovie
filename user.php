@@ -84,7 +84,7 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title><?= h($user['username']) ?> - Profil Opérateur</title>
+    <title><?= h($user['username']) ?> · Profil Opérateur · ADN Movie</title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">
     <meta property="og:site_name" content="ADN Movie">
@@ -633,7 +633,7 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
                                    oninput="filterPlatforms(this.value)"
                                    style="width:100%;box-sizing:border-box;padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,0.05);color:var(--text-main);font-size:0.75rem;margin-bottom:10px;">
                             <div id="platformsGrid" class="platforms-grid">
-                                <p class="platforms-loading">Chargement...</p>
+                                <p class="platforms-loading">Chargement…</p>
                             </div>
                             <div style="display:flex;gap:10px;margin-top:20px;">
                                 <button onclick="savePlatforms()" class="btn-base active" style="flex:1;">Enregistrer</button>

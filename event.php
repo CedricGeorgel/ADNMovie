@@ -34,7 +34,7 @@ if ($isCrawler) {
             header('Content-Type: text/html; charset=UTF-8');
             echo '<!DOCTYPE html><html lang="fr"><head>';
             echo '<meta charset="UTF-8">';
-            echo '<title>' . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . ' | ADN Movie</title>';
+            echo '<title>' . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . ' · ADN Movie</title>';
             echo '<meta property="og:site_name" content="ADN Movie">';
             echo '<meta property="og:type"        content="website">';
             echo '<meta property="og:url"         content="' . htmlspecialchars($pageUrl, ENT_QUOTES, 'UTF-8') . '">';
@@ -115,7 +115,7 @@ if (!empty($event['location'])) {
 }
 $ogImageUrl = $baseUrl . '/api/og_image_generator.php?id=' . urlencode($eventId);
 $ogPageUrl  = $baseUrl . '/event.php?id=' . urlencode($eventId);
-$pageTitle  = htmlspecialchars($ogTitle, ENT_QUOTES, 'UTF-8') . ' | ADN Movie';
+$pageTitle  = htmlspecialchars($ogTitle, ENT_QUOTES, 'UTF-8') . ' · ADN Movie';
 ?>
 <!DOCTYPE html>
 <html lang="fr">

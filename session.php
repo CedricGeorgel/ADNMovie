@@ -57,7 +57,7 @@ $memberCount = count($room['members']);
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title><?= h($room['name']) ?></title>
+    <title><?= h($room['name']) ?> · ADN Movie</title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">
     <meta property="og:site_name" content="ADN Movie">
@@ -95,7 +95,7 @@ $memberCount = count($room['members']);
                         <div id="session-desc-edit" style="display:none;flex-direction:column;gap:8px;width:100%;">
                             <textarea id="session-desc-input" rows="3" style="width:100%;min-height:70px;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:8px;color:#fff;padding:10px;font-size:0.8rem;resize:vertical;outline:none;font-family:inherit;box-sizing:border-box;"><?= h($room['description'] ?? '') ?></textarea>
                             <div style="display:flex;gap:6px;">
-                                <button class="btn-base active" style="font-size:0.7rem;padding:6px 14px;" onclick="sessionDescSave()">Sauvegarder</button>
+                                <button class="btn-base active" style="font-size:0.7rem;padding:6px 14px;" onclick="sessionDescSave()">Enregistrer</button>
                                 <button class="btn-base" style="font-size:0.7rem;padding:6px 14px;" onclick="sessionDescCancel()">Annuler</button>
                             </div>
                         </div>
@@ -197,7 +197,7 @@ $memberCount = count($room['members']);
                                            data-ac-context="session"
                                            data-ac-room="<?= h($roomId) ?>"
                                            style="flex:1;">
-                                    <button type="submit" class="btn-base active">OK</button>
+                                    <button type="submit" class="btn-base active">Envoyer</button>
                                 </div>
                             </form>
                         </section>

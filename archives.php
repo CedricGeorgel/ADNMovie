@@ -36,7 +36,7 @@ $contents = db_fetch_all(
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Listes &amp; Critiques Cinéma — Archives · ADN Movie</title>
+    <title>Archives · ADN Movie</title>
     <link rel="canonical" href="https://adnmovie.fr/archives.php">
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">

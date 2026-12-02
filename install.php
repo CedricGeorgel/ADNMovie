@@ -22,7 +22,7 @@ $tab = in_array($_GET['tab'] ?? '', ['ios', 'android', 'desktop'])
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Installation - ADN Movie</title>
+    <title>Installation · ADN Movie</title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">
     <meta property="og:site_name" content="ADN Movie">

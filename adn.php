@@ -58,7 +58,7 @@ $profileStats = db_fetch_one(
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title><?= h($targetUser['username']) ?> — Séquence ADN</title>
+    <title><?= h($targetUser['username']) ?> · Séquence ADN · ADN Movie</title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">
     <meta property="og:site_name" content="ADN Movie">
