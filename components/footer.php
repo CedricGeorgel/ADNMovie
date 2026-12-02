@@ -32,12 +32,21 @@ function renderFooter() {
             ctx = context;
             lastSave = 0;
             nextBannerShown = false;
+            window.__nextEpisode = null;
             var banner = document.getElementById('vidsrc-next-banner');
             if (banner) banner.style.display = 'none';
             document.getElementById('vidsrc-frame').src = url;
             var m = document.getElementById('vidsrc-modal');
             m.style.display = 'flex';
             document.body.style.overflow = 'hidden';
+
+            // Récupère l'épisode suivant dès l'ouverture, quelle que soit la page
+            if (ctx.type === 'tv' && ctx.season && ctx.episode) {
+                fetch('/api/api_next_episode.php?tmdb_id=' + ctx.tmdb_id + '&season=' + ctx.season + '&episode=' + ctx.episode)
+                    .then(function (r) { return r.json(); })
+                    .then(function (ne) { window.__nextEpisode = ne; })
+                    .catch(function () {});
+            }
         };
 
         // Refermer le focus si une pub ouvre un onglet depuis le player
@@ -94,7 +103,12 @@ function renderFooter() {
         }
 
         window.addEventListener('message', function (event) {
-            if (!event.data || event.data.type !== 'PLAYER_EVENT') return;
+            if (!event.data) return;
+            // Debug : log tous les messages du player (à retirer une fois confirmé)
+            if (event.data.type === 'PLAYER_EVENT' || event.data.player_status || event.data.event) {
+                console.log('[vidsrc]', JSON.stringify(event.data));
+            }
+            if (event.data.type !== 'PLAYER_EVENT') return;
             if (!ctx) return;
             var d = event.data.data;
             var status   = d.player_status   || '';
