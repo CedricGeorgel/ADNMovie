@@ -69,6 +69,7 @@ $memberCount = count($room['members']);
     <meta name="twitter:image" content="https://adnmovie.fr/assets/Icons/Named_logo1.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="assets/style.css?v=<?= filemtime('assets/style.css') ?>">
+    <script src="assets/js/toast.js" defer></script>
     <script src="assets/js/ui.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="assets/js/radars.js" defer></script>

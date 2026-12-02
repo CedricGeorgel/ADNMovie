@@ -850,7 +850,7 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
 
     function startCsvImport(file) {
         if (!file || !file.name.endsWith('.csv')) {
-            alert('Merci de fournir un fichier .csv');
+            adnToast('Merci de fournir un fichier .csv.');
             return;
         }
         document.getElementById('import-progress').style.display = 'block';

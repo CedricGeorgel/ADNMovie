@@ -87,7 +87,7 @@ document.addEventListener('DOMContentLoaded', function() {
 function saveProfile() {
     const newUsername    = document.getElementById('editUsernameInput').value.trim();
     const newDescription = document.getElementById('editDescriptionInput').value.trim();
-    if (!newUsername) { alert("Pseudo requis."); return; }
+    if (!newUsername) { adnToast("Pseudo requis."); return; }
 
     const formData = new URLSearchParams();
     formData.append('username', newUsername);
@@ -110,7 +110,7 @@ function saveProfile() {
             document.getElementById('mainDescription').innerHTML = formattedDesc;
             closeModal('editProfileModal');
         } else {
-            alert("Erreur : " + res.message);
+            adnToast(res.message || 'Une erreur est survenue. Veuillez réessayer.');
         }
     })
     .catch(err => console.error("Erreur requête :", err));
@@ -136,7 +136,7 @@ function savePrivacy() {
         if (res.success) {
             closeModal('editProfileModal');
         } else {
-            alert("Erreur : " + (res.message || "Impossible de sauvegarder."));
+            adnToast(res.message || "Impossible de sauvegarder.");
         }
     })
     .catch(err => console.error("Erreur confidentialité :", err));
@@ -252,6 +252,6 @@ async function savePlatforms() {
         });
         const data = await res.json();
         if (data.success) closeModal('editProfileModal');
-        else alert('Erreur : ' + (data.message || 'Impossible de sauvegarder.'));
+        else adnToast(data.message || 'Impossible de sauvegarder.');
     } catch(e) { console.error('savePlatforms:', e); }
 }

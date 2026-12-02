@@ -457,6 +457,7 @@ db_execute(
 const _staffCurrentUserId = '<?= h($_SESSION['user_id']) ?>';
 </script>
 <script src="/assets/js/moderation.js?v=1" defer></script>
+<script src="assets/js/toast.js" defer></script>
 <script src="assets/js/ui.js" defer></script>
 </body>
 </html>

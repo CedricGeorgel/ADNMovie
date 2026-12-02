@@ -171,7 +171,7 @@ $classics = db_fetch_all(
     } else {
         echo '<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
               <script src="assets/js/radars.js" defer></script>
-              <script src="assets/js/ui.js" defer></script>';
+              <script src="assets/js/toast.js" defer></script><script src="assets/js/ui.js" defer></script>';
     } 
     ?>
     <meta name="theme-color" content="#050505">

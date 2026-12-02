@@ -68,7 +68,7 @@ async function pushToggle() {
 
     // VAPID non configuré sur ce serveur
     if (!window.VAPID_PUBLIC_KEY) {
-        alert('Les notifications push ne sont pas configurées sur ce serveur.');
+        adnToast('Les notifications push ne sont pas configurées sur ce serveur.', 'info');
         return;
     }
 

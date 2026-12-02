@@ -123,7 +123,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if(!badgeInput) return;
 
         const badgeKey = badgeInput.value;
-        if (!userId) return alert("Veuillez d'abord chercher un sujet.");
+        if (!userId) return adnToast("Veuillez d'abord chercher un sujet.");
 
         fetch('api/api_admin.php', {
             method: 'POST',
@@ -133,11 +133,11 @@ document.addEventListener('DOMContentLoaded', () => {
         .then(res => res.json())
         .then(res => {
             if (res.success) {
-                alert(res.message);
+                adnToast(res.message || 'Une erreur est survenue. Veuillez réessayer.');
                 const avatarSrc = document.getElementById('panelAvatar') ? document.getElementById('panelAvatar').src : '';
                 loadUserProfile(userId, searchInput.value, avatarSrc);
             } else {
-                alert("Erreur : " + res.message);
+                adnToast(res.message || 'Une erreur est survenue. Veuillez réessayer.');
             }
         })
         .catch(err => console.error('Erreur API Admin:', err));
@@ -155,7 +155,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btnSetRole.onclick = () => {
             const userId = hiddenInput ? hiddenInput.value : '';
             const roleSelect = document.getElementById('targetRole');
-            if (!userId) return alert('Veuillez d\'abord sélectionner un utilisateur.');
+            if (!userId) return adnToast('Veuillez d\'abord sélectionner un utilisateur.');
             const role = roleSelect ? roleSelect.value : 'user';
             if (!confirm(`Attribuer le rôle "${window.MOOVIE_ROLE_LABELS[role] || role}" ?`)) return;
 
@@ -167,11 +167,11 @@ document.addEventListener('DOMContentLoaded', () => {
             .then(r => r.json())
             .then(res => {
                 if (res.success) {
-                    alert('Rôle mis à jour.');
+                    adnToast('Rôle mis à jour.', 'success');
                     const avatarSrc = document.getElementById('panelAvatar') ? document.getElementById('panelAvatar').src : '';
                     loadUserProfile(userId, searchInput ? searchInput.value : '', avatarSrc);
                 } else {
-                    alert('Erreur : ' + res.message);
+                    adnToast(res.message || 'Une erreur est survenue. Veuillez réessayer.');
                 }
             })
             .catch(err => console.error('Erreur setRole:', err));
@@ -183,7 +183,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnFlagUser) {
         btnFlagUser.onclick = () => {
             const userId = hiddenInput ? hiddenInput.value : '';
-            if (!userId) return alert('Veuillez d\'abord sélectionner un utilisateur.');
+            if (!userId) return adnToast('Veuillez d\'abord sélectionner un utilisateur.');
             const currentlyFlagged = btnFlagUser.dataset.flagged === '1';
             const newFlagged = currentlyFlagged ? 0 : 1;
             const label = newFlagged ? 'Signaler cet utilisateur ?' : 'Retirer le signalement ?';
@@ -201,7 +201,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     btnFlagUser.textContent = res.flagged ? '✅ Désignaler' : '🚩 Signaler';
                     btnFlagUser.style.background = res.flagged ? 'rgba(110,231,183,0.1)' : '';
                 } else {
-                    alert('Erreur : ' + res.message);
+                    adnToast(res.message || 'Une erreur est survenue. Veuillez réessayer.');
                 }
             })
             .catch(err => console.error('Erreur flagUser:', err));
@@ -219,7 +219,7 @@ document.addEventListener('DOMContentLoaded', () => {
 window.deleteMovie = () => {
     const movieId = document.getElementById('deleteMovieId').value.trim();
 
-    if (!movieId) return alert("Veuillez saisir un ID de film valide.");
+    if (!movieId) return adnToast("Veuillez saisir un ID de film valide.");
 
     if (!confirm(`Êtes-vous sûr de vouloir purger le film ID: ${movieId} ?`)) return;
     if (!confirm(`CONFIRMATION FINALE :\nCela va supprimer les données du film ET les notes dans les dossiers de TOUS les utilisateurs.\nContinuer ?`)) return;
@@ -232,15 +232,15 @@ window.deleteMovie = () => {
     .then(res => res.json())
     .then(res => {
         if (res.success) {
-            alert("Cible neutralisée : " + res.message);
+            adnToast('Cible neutralisée : ' + (res.message || ''), 'success');
             document.getElementById('deleteMovieId').value = '';
         } else {
-            alert("Échec de la purge : " + res.message);
+            adnToast(res.message || 'Échec de la purge.');
         }
     })
     .catch(err => {
         console.error("Erreur critique de purge :", err);
-        alert("Erreur de liaison avec le serveur.");
+        adnToast("Connexion impossible. Vérifiez votre réseau et réessayez.");
     });
 };
 
@@ -265,12 +265,12 @@ function updateSystemItem(id, field, value) {
             if (d.success) {
                 location.reload();
             } else {
-                alert('Erreur : ' + (d.message || 'Mise à jour échouée'));
+                adnToast(d.message || 'Mise à jour échouée.');
             }
         })
         .catch(err => {
             console.error('Erreur updateSystemItem:', err);
-            alert('Erreur réseau.');
+            adnToast("Connexion impossible. Vérifiez votre réseau et réessayez.");
         });
 }
 
@@ -324,7 +324,7 @@ function confirmEditText(confirmBtn, id) {
     const desc  = card.querySelector('.card-edit-desc').value.trim();
 
     if (!title) {
-        alert('Le titre ne peut pas être vide.');
+        adnToast('Le titre ne peut pas être vide.');
         return;
     }
 
@@ -351,14 +351,14 @@ function confirmEditText(confirmBtn, id) {
                 card.style.borderColor = 'var(--success, #6ee7b7)';
                 setTimeout(() => card.style.borderColor = '', 1500);
             } else {
-                alert('Erreur sauvegarde : ' + (d.message || ''));
+                adnToast(d.message || 'Échec de la sauvegarde.');
                 confirmBtn.textContent = '✓ CONFIRMER';
                 confirmBtn.disabled = false;
             }
         })
         .catch(err => {
             console.error('Erreur confirmEditText:', err);
-            alert('Erreur réseau.');
+            adnToast("Connexion impossible. Vérifiez votre réseau et réessayez.");
             confirmBtn.textContent = '✓ CONFIRMER';
             confirmBtn.disabled = false;
         });
@@ -378,11 +378,11 @@ function deleteSystemItem(id) {
             if (d.success) {
                 location.reload();
             } else {
-                alert('Erreur : ' + (d.message || 'Suppression échouée'));
+                adnToast(d.message || 'Suppression échouée.');
             }
         })
         .catch(err => {
             console.error('Erreur deleteSystemItem:', err);
-            alert('Erreur réseau.');
+            adnToast("Connexion impossible. Vérifiez votre réseau et réessayez.");
         });
 }

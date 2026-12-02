@@ -142,6 +142,7 @@ $conversations = get_dm_conversations($currentUserId);
         const CHAT_WITH  = <?= json_encode($activeWith) ?>;
         const CHAT_MY_ID = <?= json_encode($currentUserId) ?>;
     </script>
+    <script src="assets/js/toast.js" defer></script>
     <script src="assets/js/ui.js?v=<?= filemtime('assets/js/ui.js') ?>" defer></script>
     <script src="assets/js/chat_dm.js?v=<?= filemtime('assets/js/chat_dm.js') ?>" defer></script>
     <?php endif; ?>

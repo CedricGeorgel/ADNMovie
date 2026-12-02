@@ -54,7 +54,7 @@ function addWord() {
             renderWords(res.words);
             if (input) input.value = '';
         } else {
-            alert(res.message || 'Erreur.');
+            adnToast(res.message || 'Une erreur est survenue. Veuillez réessayer.');
         }
     })
     .catch(err => console.error('addWord:', err));
@@ -69,7 +69,7 @@ function removeWord(word, btn) {
     .then(r => r.json())
     .then(res => {
         if (res.success) renderWords(res.words);
-        else alert(res.message || 'Erreur.');
+        else adnToast(res.message || 'Une erreur est survenue. Veuillez réessayer.');
     })
     .catch(err => console.error('removeWord:', err));
 }
@@ -89,7 +89,7 @@ function deleteComment(id, btn) {
             btn.textContent = '✓ Purgé';
             btn.disabled = true;
         } else {
-            alert('Erreur : ' + (res.message || 'Impossible de supprimer.'));
+            adnToast(res.message || 'Impossible de supprimer.');
         }
     })
     .catch(err => console.error(err));
@@ -110,7 +110,7 @@ function dismissSignal(id, btn) {
             const row = btn.closest('tr');
             if (row) row.style.opacity = '0.4';
         } else {
-            alert(res.message || 'Erreur.');
+            adnToast(res.message || 'Une erreur est survenue. Veuillez réessayer.');
         }
     })
     .catch(err => console.error('dismissSignal:', err));
@@ -129,7 +129,7 @@ function deleteSignal(id, btn) {
             const row = btn.closest('tr');
             if (row) row.remove();
         } else {
-            alert(res.message || 'Erreur.');
+            adnToast(res.message || 'Une erreur est survenue. Veuillez réessayer.');
         }
     })
     .catch(err => console.error('deleteSignal:', err));
@@ -154,7 +154,7 @@ function flagUser(userId, flagValue, btn) {
                 if (row) row.style.opacity = '0.4';
             }
         } else {
-            alert('Erreur : ' + (res.message || 'Opération échouée.'));
+            adnToast(res.message || 'Opération échouée.');
         }
     })
     .catch(err => console.error(err));

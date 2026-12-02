@@ -235,6 +235,7 @@ $pageTitle  = htmlspecialchars($ogTitle, ENT_QUOTES, 'UTF-8') . ' · ADN Movie';
     </div>
 
     <?php renderFooter(); ?>
+    <script src="assets/js/toast.js"></script>
     <script src="assets/js/ui.js"></script>
     <script src="assets/js/sessions.js"></script>
     <?php if ($locType === 'address'): ?>

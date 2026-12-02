@@ -626,6 +626,7 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
     };
     window.MOOVIE_ROLE_LABELS = { user: 'Spécimen', vip: 'VIP', moderator: 'Modérateur', admin: 'Administrateur', superadmin: 'Administrateur' };
     </script>
+    <script src="assets/js/toast.js" defer></script>
     <script src="assets/js/ui.js" defer></script>
     <script src="assets/js/admin.js?v=<?= filemtime('assets/js/admin.js') ?>"></script>
     <script>
@@ -910,7 +911,7 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
     async function runDeleteContent() {
         const tmdbId = parseInt(document.getElementById('deleteContentId').value);
         const logEl  = document.getElementById('deleteContentLog');
-        if (!tmdbId || tmdbId <= 0) { alert('Sélectionne d\'abord un contenu'); return; }
+        if (!tmdbId || tmdbId <= 0) { adnToast('Sélectionnez d\'abord un contenu.'); return; }
 
         const title = document.getElementById('deleteSelected').textContent.replace('Sélectionné : ', '');
         const label = _deleteType === 'movie' ? 'ce film' : 'cette série';

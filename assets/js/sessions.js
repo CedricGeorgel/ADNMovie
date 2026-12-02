@@ -12,7 +12,7 @@ function removeProposal(movieId, roomId) {
     .then(res => res.json())
     .then(data => {
         if (data.success) location.reload();
-        else alert(data.message || "Erreur.");
+        else adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.');
     });
 }
 
@@ -24,7 +24,7 @@ function joinRoomByCode() {
     const code = codeInput.value.trim().toUpperCase(); 
 
     if (!code) {
-        return alert("Veuillez saisir un code de séance valide.");
+        return adnToast("Veuillez saisir un code de séance valide.");
     }
 
     fetch('api/api_room_manage.php', {
@@ -37,7 +37,7 @@ function joinRoomByCode() {
         if (data.success) {
             window.location.href = 'session.php?id=' + code;
         } else {
-            alert("Échec : " + (data.message || "Code invalide ou accès refusé."));
+            adnToast(data.message || "Code invalide ou accès refusé.");
         }
     })
     .catch(err => console.error("Erreur réseau critique:", err));
@@ -53,7 +53,7 @@ function proposeMovie(movieId, roomId) {
     .then(res => res.json())
     .then(data => {
         if(data.success) location.reload();
-        else alert(data.message);
+        else adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.');
     });
 }
 
@@ -140,7 +140,7 @@ function submitEvent() {
     .then(res => res.json())
     .then(data => {
         if(data.success) location.reload();
-        else alert(data.message);
+        else adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.');
     });
 }
 
@@ -217,7 +217,7 @@ function executeRoomAction(action, targetId = '') {
                 location.reload(); // Rechargement brutal mais efficace
             }
         } else {
-            alert("Échec de l'opération : " + (data.message || "Raison inconnue."));
+            adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.');
         }
     })
     .catch(err => console.error("Erreur réseau critique:", err));
@@ -235,7 +235,7 @@ function toggleEventAttendance(eventId) {
     .then(res => res.json())
     .then(data => {
         if (data.success) location.reload();
-        else alert(data.message || "Erreur.");
+        else adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.');
     })
     .catch(err => console.error("Erreur toggleEventAttendance:", err));
 }
@@ -253,7 +253,7 @@ function deleteEvent(eventId, roomId) {
     .then(res => res.json())
     .then(data => {
         if (data.success) window.location.href = 'session.php?id=' + roomId;
-        else alert(data.message || "Erreur.");
+        else adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.');
     })
     .catch(err => console.error("Erreur deleteEvent:", err));
 }

@@ -74,7 +74,7 @@ window.toggleCriteriaChip = function(key) {
     } else {
         const activeCount = document.querySelectorAll('.criteria-chip--active').length;
         if (activeCount >= 3) {
-            alert("Vous ne pouvez sélectionner que 3 axes d'analyse.");
+            adnToast("Vous ne pouvez sélectionner que 3 axes d'analyse.");
             return;
         }
         chip.classList.add('criteria-chip--active');
@@ -107,7 +107,7 @@ function submitRateForm() {
     const payload = new URLSearchParams();
     const movieIdInput = document.querySelector('input[name="movie_id"]');
     if (!movieIdInput || !movieIdInput.value) {
-        alert("Erreur locale : Impossible de lire l'ID du film.");
+        adnToast("Impossible de lire l'ID du film.");
         return;
     }
 
@@ -131,7 +131,7 @@ function submitRateForm() {
     if (contentKind === 'tv_full') {
         const seriesId = window.__seriesLocalId || 0;
         if (!seriesId) {
-            alert('Erreur : ID série introuvable.');
+            adnToast("ID série introuvable.");
             return;
         }
         payload.append('series_id', seriesId);
@@ -144,7 +144,7 @@ function submitRateForm() {
         const episodeNumber = window.__episodeNumber        || 0;
         const totalEpisodes = window.__episodeTotalEpisodes || 0;
         if (!seriesId || !seasonNumber || !episodeNumber) {
-            alert('Erreur : identifiants épisode introuvables.');
+            adnToast("Identifiants de l'épisode introuvables.");
             return;
         }
         payload.append('series_id',      seriesId);
@@ -186,7 +186,7 @@ function submitRateForm() {
     .then(r => r.json())
     .then(data => {
         if (!data.success) {
-            alert("Refus du serveur : " + (data.message || "Cause inconnue"));
+            adnToast(data.message || 'Action refusée.');
             return;
         }
         if (typeof showMutationView === 'function') {
@@ -213,7 +213,7 @@ function toggleStatus(type, movieId) {
     .then(res => res.json())
     .then(data => {
         if (data.success) location.reload();
-        else alert(data.message);
+        else adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.');
     });
 }
 
@@ -252,7 +252,7 @@ function openCreateRoomModal() {
 function submitCreateRoom() {
     const nameInput = document.querySelector('input[name="room_name"]');
     const name = nameInput ? nameInput.value.trim() : "";
-    if (!name) return alert("Donnez un nom à votre séance.");
+    if (!name) return adnToast("Donnez un nom à votre séance.");
 
     const visibilityEl = document.querySelector('input[name="room_visibility"]:checked');
     const isPublic = visibilityEl ? visibilityEl.value : '0';
@@ -267,7 +267,7 @@ function submitCreateRoom() {
         if (data.success) {
             window.location.href = 'session.php?id=' + data.room_id;
         } else {
-            alert(data.message || "Erreur lors de la création.");
+            adnToast(data.message || "Impossible de créer la séance.");
         }
     });
 }
@@ -281,7 +281,7 @@ function confirmAnonymization() {
         .then(res => res.json())
         .then(data => {
             if (data.success) window.location.href = 'index.php';
-            else alert("Erreur : " + data.message);
+            else adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.');
         })
         .catch(err => console.error("Erreur API:", err));
     }
@@ -299,9 +299,9 @@ function copyAdnLink(userId) {
             btn.classList.add(isGlitched ? 'copied-glitch' : 'copied');
             setTimeout(() => btn.classList.remove('copied', 'copied-glitch'), 2200);
         } else if (isGlitched) {
-            alert("ALERTE : Séquence instable copiée. L'archive semble corrompue...");
+            adnToast("ALERTE : Séquence instable copiée. L'archive semble corrompue...", 'info');
         } else {
-            alert("Lien ADN copié !");
+            adnToast("Lien ADN copié !", 'success');
         }
     }).catch(() => {
         prompt("Copiez ce lien manuellement :", url);
@@ -444,7 +444,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (parentEl) parentEl.value = '';
                         cancelReply();
                         loadComments();
-                    } else { alert(data.message); }
+                    } else { adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.'); }
                 } catch(err) { console.error('Erreur post commentaire :', err); }
             });
         }
@@ -524,7 +524,7 @@ window.purgeFilm = function(id) {
         .then(r => r.json())
         .then(d => {
             if (d.success) window.location.href = 'home.php';
-            else alert(d.message);
+            else adnToast(d.message || 'Une erreur est survenue. Veuillez réessayer.');
         });
     }
 };
@@ -545,7 +545,7 @@ window.deleteComment = function(commentId) {
         if (data.success) {
             location.reload();
         } else {
-            alert(data.message || "Erreur lors de la suppression.");
+            adnToast(data.message || "Impossible de supprimer.");
         }
     })
     .catch(err => console.error("Échec de la purge :", err));
