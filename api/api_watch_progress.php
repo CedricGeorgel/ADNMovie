@@ -7,11 +7,17 @@ require_once 'auth_helpers.php';
 start_persistent_session();
 require_once __DIR__ . '/../config/settings.php';
 require_once __DIR__ . '/../functions/continue_watching.php';
+require_once __DIR__ . '/../functions/auth_role_helper.php';
 
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
     exit(json_encode(['success' => false, 'message' => 'Non connecté']));
+}
+
+if (!has_vip_access()) {
+    http_response_code(403);
+    exit(json_encode(['success' => false, 'message' => 'Réservé aux VIP']));
 }
 
 $userId = $_SESSION['user_id'];

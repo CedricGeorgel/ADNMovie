@@ -4,8 +4,9 @@
  * Les scripts sont chargés via renderScripts() dans header.php — pas ici.
  */
 function renderFooter() {
+    if (function_exists('has_vip_access') && has_vip_access()):
     ?>
-    <!-- ── Vidsrc player modal ───────────────────────────────────────────── -->
+    <!-- ── Vidsrc player modal (VIP et plus) ─────────────────────────────── -->
     <div id="vidsrc-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:#000;flex-direction:column;">
         <div style="display:flex;justify-content:flex-end;padding:6px 10px;background:rgba(0,0,0,0.6);flex-shrink:0;">
             <button id="vidsrc-close"
@@ -133,6 +134,7 @@ function renderFooter() {
         });
     })();
     </script>
+    <?php endif; // lecteur VIP ?>
 
     <footer class="main-footer">
         <div class="container">

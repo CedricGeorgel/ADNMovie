@@ -161,9 +161,9 @@ function renderWatchProviders(int $tmdbId, string $title = '', array $userPlatfo
     $providers = _filter_providers($providers ?? []);
 
     $hasProviders = !empty($providers['flatrate']) || !empty($providers['buy']);
-    $isAdmin      = function_exists('has_role') && has_role('moderator');
+    $hasVip       = function_exists('has_vip_access') && has_vip_access();
 
-    if (!$hasProviders && !$isAdmin) {
+    if (!$hasProviders && !$hasVip) {
         echo '<p class="no-providers">Non disponible en streaming actuellement.</p>';
         return;
     }
@@ -219,7 +219,7 @@ function renderWatchProviders(int $tmdbId, string $title = '', array $userPlatfo
             </div>
         <?php endif; ?>
 
-        <?php if ($isAdmin): ?>
+        <?php if ($hasVip): ?>
             <div class="provider-section" style="margin-top:10px;">
                 <span class="provider-type" style="opacity:0.4;">VIP</span>
                 <div class="provider-logos">
