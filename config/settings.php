@@ -4,20 +4,27 @@
  * Les secrets (clés API, mots de passe) sont dans config/secrets.php.
  */
 
-ini_set('display_errors', '1');
+// Jamais d'erreurs affichées au visiteur (chemins, requêtes) — elles vont dans le log PHP.
+ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 error_reporting(E_ALL);
 
 define('SITE_NAME',            'ADNMovie');
 define('SITE_URL',             'https://adnmovie.fr');
 define('LEGAL_CONTACT_EMAIL',  'contact@adnmoviel.fr');
-define('TMDB_API_KEY',         'fbf87fd27d52806d13a3839b801a4e7f');
 
 $secretsFile = __DIR__ . '/secrets.php';
 if (!file_exists($secretsFile)) {
     die('Fichier secrets.php manquant. Copier secrets.example.php et remplir les valeurs.');
 }
 require_once $secretsFile;
+
+// TMDB_API_KEY doit être définie dans config/secrets.php.
+// Garde-fou : évite un fatal "constante indéfinie" si elle y manque encore.
+if (!defined('TMDB_API_KEY')) {
+    error_log('TMDB_API_KEY manquante dans config/secrets.php');
+    define('TMDB_API_KEY', '');
+}
 
 /**
  * Retourne une connexion PDO singleton.
