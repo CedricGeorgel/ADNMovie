@@ -119,7 +119,7 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
                     </div>
                     <div id="userDetailsPanel" class="user-details-panel" style="display:none;">
                         <div class="panel-header" style="display:flex;align-items:center;gap:15px;margin-bottom:15px;">
-                            <img alt="" id="panelAvatar" src="" class="panel-avatar" style="width:60px;height:60px;border-radius:50%;object-fit:cover;">
+                            <a id="panelAvatarLink" href="#" target="_blank" rel="noopener" title="Voir le profil public" aria-label="Voir le profil public" style="display:block;flex-shrink:0;line-height:0;"><img alt="" id="panelAvatar" src="" class="panel-avatar" style="width:60px;height:60px;border-radius:50%;object-fit:cover;"></a>
                             <div class="panel-info"><h2 id="panelUsername" style="margin:0;font-size:1.2rem;">---</h2><p id="panelId" class="panel-id-tag" style="margin:0;font-size:0.8rem;color:var(--text-dim);">ID: ---</p></div>
                         </div>
                         <div class="panel-stats-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;">
@@ -455,7 +455,7 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
         const f = filter.toLowerCase();
         list.innerHTML = users.filter(u => u.username.toLowerCase().includes(f)).map(u => `
             <li style="display:flex; align-items:center; gap:12px; padding:10px; background:var(--card-bg); border-radius:8px; border:1px solid var(--border);">
-                <img alt="" src="${u.avatar || 'assets/default-avatar.png'}" style="width:35px;height:35px;border-radius:50%;object-fit:cover;">
+                <a href="adn.php?id=${encodeURIComponent(u.id)}" target="_blank" rel="noopener" title="Voir le profil public" aria-label="Voir le profil public de ${u.username}" style="line-height:0;"><img alt="" src="${u.avatar || 'assets/default-avatar.png'}" style="width:35px;height:35px;border-radius:50%;object-fit:cover;"></a>
                 <div style="flex:1;"><strong>${u.username}</strong><br><small style="font-family:monospace;opacity:0.5;">${u.id}</small></div>
                 <div style="text-align:right;"><span style="color:var(--pastel-blue);font-weight:900;">${activity[u.id] || 0}</span><br><small>votes</small></div>
             </li>`).join('');

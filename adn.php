@@ -43,7 +43,7 @@ $collectionPublic = $privacySettings['collection_public'] ?? true;
 $wishlistPublic   = $privacySettings['wishlist_public']   ?? true;
 $contentPublic    = $privacySettings['content_public']    ?? true;
 
-$backdropImage = $targetUser['backdrop_poster'] ?? null;
+$backdropImage = $targetUser['avatar'] ?? null;   // même fond flouté que la page user (couleur de l'avatar)
 
 $profileStats = db_fetch_one(
     "SELECT

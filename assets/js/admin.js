@@ -49,6 +49,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const avatarEl = document.getElementById('panelAvatar');
         if(avatarEl) avatarEl.src = avatar || 'assets/default-avatar.png';
+        const avatarLink = document.getElementById('panelAvatarLink');
+        if(avatarLink) avatarLink.href = 'adn.php?id=' + encodeURIComponent(id);
 
         const userEl = document.getElementById('panelUsername');
         if(userEl) userEl.innerText = username;
