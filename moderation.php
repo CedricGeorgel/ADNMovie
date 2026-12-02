@@ -235,7 +235,7 @@ db_execute(
                             $entityType = $mType[1] ?? '';
                             $entityId   = (int)($mId[1] ?? 0);
                             $entityLinks = [
-                                'movie'   => $entityId ? "fiche.php?id={$entityId}" : null,
+                                'movie'   => $entityId ? content_url('movie', (int)$entityId) : null,
                                 'comment' => $entityId ? "fiche.php" : null,
                                 'content' => null, // slug needed, pas dispo ici
                             ];

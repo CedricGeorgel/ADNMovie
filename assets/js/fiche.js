@@ -9,7 +9,7 @@ function toggleWishlist(movieId) {
     .then(data => {
         if (!data.success) return;
         if (data.wishlisted) {
-            btn.textContent = '🔖 Dans ma wishlist';
+            btn.textContent = '🔖 Dans ma watchlist';
             btn.classList.add('btn-wishlisted');
         } else {
             btn.textContent = '+ Ajouter à ma watchlist';
@@ -30,7 +30,7 @@ function toggleSeriesWishlist(seriesLocalId) {
     .then(data => {
         if (!data.success) return;
         if (data.wishlisted) {
-            btn.textContent = '🔖 Dans ma wishlist';
+            btn.textContent = '🔖 Dans ma watchlist';
             btn.classList.add('btn-wishlisted');
         } else {
             btn.textContent = '+ Ajouter à ma watchlist';

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/formatting.php'; // content_url()
 /**
  * functions/series_logic.php
  * Logique métier pour les séries : détection nouveaux épisodes + notifications.
@@ -161,7 +162,7 @@ function check_new_episodes_and_notify(): void
                       . 'E' . str_pad($ep['episode'], 2, '0', STR_PAD_LEFT);
             $epTitle  = $ep['name'] ? " — {$ep['name']}" : '';
             $notifTitle = "{$title} · {$epLabel}{$epTitle}";
-            $notifLink  = "/fiche.php?id={$tmdbId}&type=tv&season={$ep['season']}&episode={$ep['episode']}";
+            $notifLink  = '/' . content_url('tv', (int)$tmdbId, (int)$ep['season'], (int)$ep['episode']);
             // source_id unique par épisode pour éviter les doublons
             $sourceId = "ep_{$seriesId}_{$ep['season']}_{$ep['episode']}";
 
@@ -311,7 +312,7 @@ function check_watchlist_provider_and_notify(): void
 
             $providerName = $p['provider_name'] ?? "votre plateforme";
             $notifTitle   = "« {$title} » est disponible sur {$providerName}";
-            $notifLink    = "/fiche.php?id={$movieId}";
+            $notifLink    = '/' . content_url('movie', (int)$movieId);
 
             db_execute(
                 'INSERT INTO notifications (user_id, type, source_id, title, link, is_read, created_at)

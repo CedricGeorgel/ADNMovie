@@ -71,7 +71,7 @@ function renderFooter() {
                 var ne = window.__nextEpisode;
                 if (!ne || !ctx) return;
                 closeModal();
-                window.location.href = 'fiche.php?id=' + ctx.tmdb_id + '&type=tv&season=' + ne[0] + '&episode=' + ne[1] + '&autoplay=1';
+                window.location.href = 'serie/' + ctx.tmdb_id + '/saison/' + ne[0] + '/episode/' + ne[1] + '?autoplay=1';
             });
             document.getElementById('vidsrc-next-dismiss').addEventListener('click', function () {
                 document.getElementById('vidsrc-next-banner').style.display = 'none';

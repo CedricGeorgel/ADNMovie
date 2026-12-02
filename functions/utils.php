@@ -436,14 +436,14 @@ function inline_md(string $text): string {
     $text = preg_replace_callback('/([ \t])\/\/tv-(\d+)/', function ($m) use ($tok, $esc) {
         $id  = (int)$m[2];
         $row = db_fetch_one('SELECT title, poster, year FROM series WHERE tmdb_id = ?', [$id]);
-        if (!$row) return $m[1] . $tok('<a href="fiche.php?id='.$id.'&type=tv" style="color:var(--color-amber);font-weight:bold;">/Série #'.$id.'</a>');
+        if (!$row) return $m[1] . $tok('<a href="' . content_url('tv', (int)$id) . '" style="color:var(--color-amber);font-weight:bold;">/Série #'.$id.'</a>');
         $poster = $esc($row['poster'] ?? '');
         $title  = $esc($row['title']  ?? '');
         $year   = $esc($row['year']   ?? '');
         $img    = $poster ? '<img alt="" src="'.$poster.'" style="width:26px;height:38px;object-fit:cover;border-radius:4px;flex-shrink:0;">' : '';
         $yr     = $year ? ' <span style="color:var(--text-dim);font-weight:400;">('.$year.')</span>' : '';
         return $m[1] . $tok(
-            '<a href="fiche.php?id='.$id.'&type=tv" style="display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;padding:4px 10px 4px 4px;text-decoration:none;color:var(--text-main);font-weight:700;font-size:0.82rem;vertical-align:middle;transition:background 0.15s;" onmouseover="this.style.background=\'rgba(255,255,255,0.08)\'" onmouseout="this.style.background=\'rgba(255,255,255,0.04)\'">'
+            '<a href="' . content_url('tv', (int)$id) . '" style="display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;padding:4px 10px 4px 4px;text-decoration:none;color:var(--text-main);font-weight:700;font-size:0.82rem;vertical-align:middle;transition:background 0.15s;" onmouseover="this.style.background=\'rgba(255,255,255,0.08)\'" onmouseout="this.style.background=\'rgba(255,255,255,0.04)\'">'
             .$img.'<span>'.$title.$yr.'</span></a>'
         );
     }, $text);
@@ -452,14 +452,14 @@ function inline_md(string $text): string {
     $text = preg_replace_callback('/([ \t])\/\/(\d+)/', function ($m) use ($tok, $esc) {
         $id  = (int)$m[2];
         $row = db_fetch_one('SELECT title, poster, year FROM movies WHERE tmdb_id = ?', [$id]);
-        if (!$row) return $m[1] . $tok('<a href="fiche.php?id='.$id.'" style="color:var(--color-amber);font-weight:bold;">/Film #'.$id.'</a>');
+        if (!$row) return $m[1] . $tok('<a href="' . content_url('movie', (int)$id) . '" style="color:var(--color-amber);font-weight:bold;">/Film #'.$id.'</a>');
         $poster = $esc($row['poster'] ?? '');
         $title  = $esc($row['title']  ?? '');
         $year   = $esc($row['year']   ?? '');
         $img    = $poster ? '<img alt="" src="'.$poster.'" style="width:26px;height:38px;object-fit:cover;border-radius:4px;flex-shrink:0;">' : '';
         $yr     = $year ? ' <span style="color:var(--text-dim);font-weight:400;">('.$year.')</span>' : '';
         return $m[1] . $tok(
-            '<a href="fiche.php?id='.$id.'" style="display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;padding:4px 10px 4px 4px;text-decoration:none;color:var(--text-main);font-weight:700;font-size:0.82rem;vertical-align:middle;transition:background 0.15s;" onmouseover="this.style.background=\'rgba(255,255,255,0.08)\'" onmouseout="this.style.background=\'rgba(255,255,255,0.04)\'">'
+            '<a href="' . content_url('movie', (int)$id) . '" style="display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;padding:4px 10px 4px 4px;text-decoration:none;color:var(--text-main);font-weight:700;font-size:0.82rem;vertical-align:middle;transition:background 0.15s;" onmouseover="this.style.background=\'rgba(255,255,255,0.08)\'" onmouseout="this.style.background=\'rgba(255,255,255,0.04)\'">'
             .$img.'<span>'.$title.$yr.'</span></a>'
         );
     }, $text);
@@ -469,7 +469,7 @@ function inline_md(string $text): string {
         $id  = (int)$m[2];
         $row = db_fetch_one('SELECT title FROM series WHERE tmdb_id = ?', [$id]);
         $label = $row ? $esc($row['title']) : "Série #{$id}";
-        return $m[1] . $tok('<a href="fiche.php?id='.$id.'&type=tv" style="color:var(--color-amber);font-weight:bold;">/'.$label.'</a>');
+        return $m[1] . $tok('<a href="' . content_url('tv', (int)$id) . '" style="color:var(--color-amber);font-weight:bold;">/'.$label.'</a>');
     }, $text);
 
     // /digits → lien film amber
@@ -477,7 +477,7 @@ function inline_md(string $text): string {
         $id  = (int)$m[2];
         $row = db_fetch_one('SELECT title FROM movies WHERE tmdb_id = ?', [$id]);
         $label = $row ? $esc($row['title']) : "Film #{$id}";
-        return $m[1] . $tok('<a href="fiche.php?id='.$id.'" style="color:var(--color-amber);font-weight:bold;">/'.$label.'</a>');
+        return $m[1] . $tok('<a href="' . content_url('movie', (int)$id) . '" style="color:var(--color-amber);font-weight:bold;">/'.$label.'</a>');
     }, $text);
 
     // Échappe le texte restant (hors placeholders)

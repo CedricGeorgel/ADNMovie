@@ -20,189 +20,8 @@ function closeModal(id) {
     }
 }
 
-function openRateModal() {
-    const modal = document.getElementById('rateModal');
-    if (modal) {
-        modal.classList.add('active');
-        document.body.style.overflow = 'hidden';
-        history.pushState({ modalOpen: true }, "");
-    }
-}
 
-function closeRateModal() {
-    closeModal('rateModal');
-    if (history.state && history.state.modalOpen) {
-        history.back();
-    }
-}
-
-window.onpopstate = function(event) {
-    const modal = document.getElementById('rateModal');
-    if (modal && modal.classList.contains('active')) {
-        modal.classList.remove('active');
-        document.body.style.overflow = 'auto';
-    }
-};
-
-/* ── NAVIGATION MODALE ANALYSE ─────────────────────────────────────────── */
-
-window.goToStep1 = function() {
-    const step1 = document.getElementById('rateStep-1');
-    const step2 = document.getElementById('rateStep-2');
-    if (step1) step1.style.display = 'block';
-    if (step2) step2.style.display = 'none';
-};
-
-window.goToStep2 = function() {
-    const step1 = document.getElementById('rateStep-1');
-    const step2 = document.getElementById('rateStep-2');
-    if (step1) step1.style.display = 'none';
-    if (step2) step2.style.display = 'block';
-};
-
-window.toggleCriteriaChip = function(key) {
-    const chip = document.getElementById('chip-' + key);
-    const group = document.getElementById('group-' + key);
-    const checkbox = document.getElementById('check-' + key);
-
-    if (!chip) return;
-
-    if (chip.classList.contains('criteria-chip--active')) {
-        chip.classList.remove('criteria-chip--active');
-        if (group) group.style.display = 'none';
-        if (checkbox) checkbox.checked = false;
-    } else {
-        const activeCount = document.querySelectorAll('.criteria-chip--active').length;
-        if (activeCount >= 3) {
-            adnToast("Vous ne pouvez sélectionner que 3 axes d'analyse.");
-            return;
-        }
-        chip.classList.add('criteria-chip--active');
-        if (group) group.style.display = 'block';
-        if (checkbox) checkbox.checked = true;
-    }
-    
-    const counter = document.getElementById('criteriaCount');
-    if (counter) {
-        counter.textContent = document.querySelectorAll('.criteria-chip--active').length;
-    }
-};
-
-window.onLikeSliderInput = function(slider) {
-    const display = document.getElementById('likeValueDisplay');
-    if (display) {
-        const val = parseInt(slider.value, 10);
-        display.textContent = val > 0 ? '+' + val : val;
-    }
-};
-
-window.closeMutationViewAndReload = function() {
-    closeRateModal();
-    location.reload();
-};
-
-/* ── API : NOTATION & ACTIONS RAPIDES ──────────────────────────────────── */
-
-function submitRateForm() {
-    const payload = new URLSearchParams();
-    const movieIdInput = document.querySelector('input[name="movie_id"]');
-    if (!movieIdInput || !movieIdInput.value) {
-        adnToast("Impossible de lire l'ID du film.");
-        return;
-    }
-
-    payload.append('movie_id', movieIdInput.value);
-    payload.append('action', 'rate');
-
-    // Lire content_kind depuis le formulaire (movie | tv)
-    const contentKindInput = document.querySelector('input[name="content_kind"]');
-    const contentKind = contentKindInput ? contentKindInput.value : 'movie';
-    payload.append('content_kind', contentKind);
-
-    // Si c'est une série (saison individuelle), transmettre series_id et season_number
-    if (contentKind === 'tv') {
-        const seriesIdInput  = document.querySelector('input[name="series_id"]');
-        const seasonInput    = document.querySelector('input[name="season_number"]');
-        if (seriesIdInput) payload.append('series_id',     seriesIdInput.value);
-        if (seasonInput)   payload.append('season_number', seasonInput.value);
-    }
-
-    // Si c'est une notation série complète, series_id est injecté par fiche.php
-    if (contentKind === 'tv_full') {
-        const seriesId = window.__seriesLocalId || 0;
-        if (!seriesId) {
-            adnToast("ID série introuvable.");
-            return;
-        }
-        payload.append('series_id', seriesId);
-    }
-
-    // Si c'est une notation d'épisode, transmettre les identifiants injectés par fiche.php
-    if (contentKind === 'episode') {
-        const seriesId      = window.__episodeSeriesLocalId || 0;
-        const seasonNumber  = window.__episodeSeasonNumber  || 0;
-        const episodeNumber = window.__episodeNumber        || 0;
-        const totalEpisodes = window.__episodeTotalEpisodes || 0;
-        if (!seriesId || !seasonNumber || !episodeNumber) {
-            adnToast("Identifiants de l'épisode introuvables.");
-            return;
-        }
-        payload.append('series_id',      seriesId);
-        payload.append('season_number',  seasonNumber);
-        payload.append('episode_number', episodeNumber);
-        payload.append('total_episodes', totalEpisodes);
-    }
-
-    const likeActive = document.querySelector('input[name="like_active"]');
-    if (likeActive) payload.append('like_active', likeActive.value);
-
-    const likeSlider = document.getElementById('likeSlider');
-    if (likeSlider && !likeSlider.disabled) {
-        payload.append('like_score', likeSlider.value);
-    }
-
-    const criteria = ['complexite', 'previsibilite', 'intensite', 'malaise', 'stylisation', 'dynamique', 'depaysement', 'coherence'];
-    criteria.forEach(c => {
-        const check = document.getElementById('check-' + c);
-        const slider = document.getElementById('slider-' + c);
-        if (check && check.checked && slider) {
-            payload.append('active_scores[' + c + ']', '1');
-            payload.append('scores[' + c + ']', slider.value);
-        }
-    });
-
-    // Routing selon content_kind
-    const endpointMap = {
-        'tv_full': 'api/api_rate_series_full.php',
-        'episode': 'api/api_rate_episode.php',
-    };
-    const endpoint = endpointMap[contentKind] || 'api/api_rate.php';
-
-    fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: payload
-    })
-    .then(r => r.json())
-    .then(data => {
-        if (!data.success) {
-            adnToast(data.message || 'Action refusée.');
-            return;
-        }
-        if (typeof showMutationView === 'function') {
-            const dnaSnapshot = window.__currentUserDna || {};
-            const before = (Object.keys(dnaSnapshot).length > 0) ? dnaSnapshot : (data.dna_before || {});
-            showMutationView(before, data.dna || {});
-        } else {
-            location.reload();
-        }
-    })
-    .catch(err => console.error("Erreur de transport :", err));
-}
-
-function openSeriesFullRateModal() {
-    openRateModal();
-}
+/* ── API : ACTIONS RAPIDES ─────────────────────────────────────────────── */
 
 function toggleStatus(type, movieId) {
     fetch('api/api_rate.php', {
@@ -682,7 +501,7 @@ function formatChatText(text) {
     text = text.replace(/\/\/\[((?:tv-)?\d+)\|([^|]*)\|([^|]*)\|([^\]]*)\]/g, (_, id, encTitle, encPoster, year) => {
         const isTv   = id.startsWith('tv-');
         const numId  = isTv ? id.slice(3) : id;
-        const href   = `fiche.php?id=${numId}${isTv ? '&type=tv' : ''}`;
+        const href   = (isTv ? 'serie/' : 'film/') + numId;
         const title  = decodeURIComponent(encTitle);
         const poster = decodeURIComponent(encPoster);
         const img    = poster ? `<img alt="" src="${poster}" style="width:26px;height:38px;object-fit:cover;border-radius:4px;flex-shrink:0;">` : '';
@@ -692,19 +511,19 @@ function formatChatText(text) {
 
     // /[tv-id:titre] et /[id:titre] → lien amber résolu
     text = text.replace(/\/\[tv-(\d+):([^\]]+)\]/g, (_, id, title) =>
-        `<a href="fiche.php?id=${id}&type=tv" style="color:var(--color-amber);font-weight:bold;">/${title}</a>`);
+        `<a href="serie/${id}" style="color:var(--color-amber);font-weight:bold;">/${title}</a>`);
     text = text.replace(/\/\[(\d+):([^\]]+)\]/g, (_, id, title) =>
-        `<a href="fiche.php?id=${id}" style="color:var(--color-amber);font-weight:bold;">/${title}</a>`);
+        `<a href="film/${id}" style="color:var(--color-amber);font-weight:bold;">/${title}</a>`);
 
     // fallbacks non résolus
     text = text.replace(/(?<!\S)\/\/tv-(\d+)/g, (_, id) =>
-        `<a href="fiche.php?id=${id}&type=tv" style="color:var(--color-amber);font-weight:bold;">/Série #${id}</a>`);
+        `<a href="serie/${id}" style="color:var(--color-amber);font-weight:bold;">/Série #${id}</a>`);
     text = text.replace(/(?<!\S)\/\/(\d+)/g, (_, id) =>
-        `<a href="fiche.php?id=${id}" style="color:var(--color-amber);font-weight:bold;">/Film #${id}</a>`);
+        `<a href="film/${id}" style="color:var(--color-amber);font-weight:bold;">/Film #${id}</a>`);
     text = text.replace(/(?<!\S)\/tv-(\d+)/g, (_, id) =>
-        `<a href="fiche.php?id=${id}&type=tv" style="color:var(--color-amber);font-weight:bold;">/Série #${id}</a>`);
+        `<a href="serie/${id}" style="color:var(--color-amber);font-weight:bold;">/Série #${id}</a>`);
     text = text.replace(/(?<!\S)\/(\d+)/g, (_, id) =>
-        `<a href="fiche.php?id=${id}" style="color:var(--color-amber);font-weight:bold;">/${id}</a>`);
+        `<a href="film/${id}" style="color:var(--color-amber);font-weight:bold;">/${id}</a>`);
 
     // Restaure les échappements backslash
     Object.entries(escTokens).forEach(([k, v]) => { text = text.split(k).join(v); });
