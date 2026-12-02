@@ -499,7 +499,7 @@ window.cancelReply = function () {
 window.playImdb = function(tmdbId) {
     if (typeof openVidsrcModal === 'function') {
         openVidsrcModal(
-            'https://vidsrc.sh/embed/movie/' + tmdbId + '?ds_lang=fr,en',
+            'https://player.adnmovie.fr/embed/movie/' + tmdbId + '?ds_lang=fr,en',
             { type: 'movie', tmdb_id: tmdbId }
         );
     }
@@ -508,7 +508,7 @@ window.playImdb = function(tmdbId) {
 window.playImdbEpisode = function(tmdbId, season, episode) {
     if (typeof openVidsrcModal === 'function') {
         openVidsrcModal(
-            'https://vidsrc.sh/embed/tv/' + tmdbId + '/' + season + '/' + episode + '?ds_lang=fr,en&autonext=1',
+            'https://player.adnmovie.fr/embed/tv/' + tmdbId + '/' + season + '/' + episode + '?ds_lang=fr,en&autonext=1',
             { type: 'tv', tmdb_id: tmdbId, season: season, episode: episode }
         );
     }

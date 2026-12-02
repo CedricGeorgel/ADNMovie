@@ -284,11 +284,11 @@ $classics = db_fetch_all(
                             ? min(100, round($item['progress'] / $item['duration'] * 100)) : 0;
 
                         $vsUrl = $isEp
-                            ? 'https://vidsrc.sh/embed/tv/' . $item['tmdb_id']
+                            ? 'https://player.adnmovie.fr/embed/tv/' . $item['tmdb_id']
                               . '/' . $item['season_number'] . '/' . $item['episode_number']
                               . '?ds_lang=fr,en&autonext=1'
                               . ($item['progress'] > 60 ? '&startAt=' . (int)$item['progress'] : '')
-                            : 'https://vidsrc.sh/embed/movie/' . $item['tmdb_id']
+                            : 'https://player.adnmovie.fr/embed/movie/' . $item['tmdb_id']
                               . '?ds_lang=fr,en'
                               . ($item['progress'] > 60 ? '&startAt=' . (int)$item['progress'] : '');
                         $vsCtx = htmlspecialchars(json_encode([
