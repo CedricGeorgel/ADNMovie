@@ -1087,13 +1087,12 @@ hr.section-divider { border: none; border-top: 1px dashed var(--border); margin:
 /* ==========================================================================
    11. PAGE: ADMIN DASHBOARD
    ========================================================================== */
-.dash-container { display: grid; grid-template-columns: 1fr 240px; gap: 30px; max-width: 1400px; margin: 40px auto; padding: 0 20px; align-items: stretch; }
+.dash-container { display: grid; grid-template-columns: 1fr; gap: 30px; max-width: 1400px; margin: 40px auto; padding: 0 20px; align-items: stretch; }
 .main-column { display: flex; flex-direction: column; }
-.admin-bento { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; flex: 1; margin-top: 30px; align-items: stretch; }
+.admin-bento { display: grid; grid-template-columns: 1fr; gap: 16px; flex: 1; margin-top: 30px; align-items: stretch; }
 .admin-bento > .widget { display: flex; flex-direction: column; }
 .admin-bento form { flex: 1; display: flex; flex-direction: column; }
 .admin-bento-inputs { flex: 1; display: flex; flex-direction: column; gap: 10px; }
-@media (max-width: 640px) { .admin-bento { grid-template-columns: 1fr; } }
 .widget { background: rgba(15,15,15,0.6); border: 1px solid var(--border); border-radius: 24px; padding: 25px; backdrop-filter: blur(20px); }
 .widget-title { font-size: 0.7rem; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
 .widget-title::before { content: ''; width: 4px; height: 12px; background: var(--pastel-blue); border-radius: 2px; }
