@@ -47,7 +47,20 @@ ErrorDocument 404 /404.php
 RewriteEngine On
 
 # 5. Redirection pour enlever le .php visible (SAUF pour les requêtes POST / API)
+#    - /api/ est exclu : ce sont des appels fetch() du JS, un joli URL ne sert à rien et une
+#      redirection en http:// depuis une page https:// est bloquée (contenu mixte).
+#    - Le site est derrière Cloudflare qui termine le HTTPS : Apache voit du http et
+#      construirait une redirection en http://. Cloudflare envoie X-Forwarded-Proto, on
+#      conserve donc le schéma réel du visiteur. (THE_REQUEST doit rester la dernière
+#      condition de chaque bloc : %1 en dépend.)
 RewriteCond %{REQUEST_METHOD} !=POST
+RewriteCond %{REQUEST_URI} !^/api/
+RewriteCond %{HTTP:X-Forwarded-Proto} =https
+RewriteCond %{THE_REQUEST} /([^.]+)\.php [NC]
+RewriteRule ^ https://%{HTTP_HOST}/%1 [NC,L,R=301]
+
+RewriteCond %{REQUEST_METHOD} !=POST
+RewriteCond %{REQUEST_URI} !^/api/
 RewriteCond %{THE_REQUEST} /([^.]+)\.php [NC]
 RewriteRule ^ /%1 [NC,L,R=301]
 
