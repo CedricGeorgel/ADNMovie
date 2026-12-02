@@ -162,7 +162,7 @@ $typeColor = match($content['type']) { 'list' => 'var(--pastel-blue)', 'guide' =
                 <div class="content-item-rank"><?= $i + 1 ?></div>
                 <div class="content-item-poster">
                     <a href="fiche.php?id=<?= (int)$item['id'] ?>">
-                        <img alt="" src="<?= h($item['poster']) ?>"
+                        <img src="<?= h($item['poster']) ?>"
                              onerror="this.src='assets/default-avatar.png'"
                              alt="<?= h($item['title']) ?>">
                     </a>
