@@ -6,6 +6,49 @@
 
 require_once __DIR__ . '/../functions/core_db.php';
 
+/** Texte affiché quand une personne n'a pas écrit de description (voir user.php / adn.php). */
+const DEFAULT_PROFILE_DESCRIPTION = "Spécimen trouvé dans une salle sombre de cinéma, l'identification n'a pas encore été faite, mais le spécimen semble se plaire sur un canapé devant un bon film.";
+
+/**
+ * Prépare les indicateurs « avatar / description réellement modifiés » (une seule fois,
+ * témoin sessions_data/.identity_v1) :
+ *  - crée users.is_avatar_modified ;
+ *  - marque les avatars téléversés par la personne (le serveur y ajoute ?v=<timestamp> ;
+ *    l'avatar importé depuis Google/Discord n'en a pas) ;
+ *  - retire le drapeau « description modifiée » posé à tort (description vide ou identique au texte par défaut).
+ * Ne retire aucun badge déjà attribué.
+ */
+function ensure_identity_flags(): void {
+    static $done = false;
+    if ($done) return;
+    $done = true;
+
+    $dir    = __DIR__ . '/../sessions_data';
+    $marker = $dir . '/.identity_v1';
+    if (is_file($marker)) return;
+
+    try {
+        $has = db_fetch_one(
+            "SELECT 1 FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'is_avatar_modified'"
+        );
+        if (!$has) db_execute('ALTER TABLE users ADD COLUMN is_avatar_modified TINYINT(1) NOT NULL DEFAULT 0');
+
+        db_execute("UPDATE users SET is_avatar_modified = 1 WHERE is_avatar_modified = 0 AND avatar LIKE '%?v=%'");
+        db_execute(
+            "UPDATE users SET is_description_modified = 0
+             WHERE is_description_modified = 1
+               AND (description IS NULL OR TRIM(description) = '' OR description = ?)",
+            [DEFAULT_PROFILE_DESCRIPTION]
+        );
+
+        if (!is_dir($dir)) @mkdir($dir, 0700, true);
+        @file_put_contents($marker, date('c') . "\n");
+    } catch (Throwable $e) {
+        error_log('ensure_identity_flags : ' . $e->getMessage());
+    }
+}
+
 /**
  * Vérifie et attribue les badges mérités à un utilisateur.
  *
@@ -13,6 +56,7 @@ require_once __DIR__ . '/../functions/core_db.php';
  * @return array  Liste des nouveaux badges attribués
  */
 function check_and_award_achievements(string $userId): array {
+    ensure_identity_flags();
 
     $existing = db_fetch_all(
         'SELECT badge_id FROM user_badges WHERE user_id = ?',
@@ -21,7 +65,7 @@ function check_and_award_achievements(string $userId): array {
     $ownedBadges = array_column($existing, 'badge_id');
 
     $user = db_fetch_one(
-        'SELECT avatar, username, created_at, is_description_modified FROM users WHERE id = ?',
+        'SELECT avatar, username, created_at, is_description_modified, is_avatar_modified FROM users WHERE id = ?',
         [$userId]
     );
 
@@ -52,8 +96,8 @@ function check_and_award_achievements(string $userId): array {
         if ($rank <= 50) $award('EARLY_ADOPTER');
     }
 
-    $hasCustomAvatar = !empty($user['avatar']) && strpos($user['avatar'], 'assets/avatars/') !== false;
-    if ($hasCustomAvatar && !empty($user['username']) && !empty($user['is_description_modified'])) {
+    // Avatar téléversé ET description réellement écrite (l'avatar importé de Google/Discord ne compte pas)
+    if (!empty($user['is_avatar_modified']) && !empty($user['is_description_modified']) && !empty($user['username'])) {
         $award('IDENTIFIED');
     }
 

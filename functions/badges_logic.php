@@ -18,7 +18,7 @@ function get_badge_library() {
         ],
         'IDENTIFIED' => [
             'label' => 'Identité Complète', 'color' => '#40e0d0', 'icon' => 'fa-user-check',
-            'description' => "Avatar et identifiant paramétrés. Vous n'êtes plus une simple adresse IP anonyme.\nAvatar personnalisé + pseudo + description définis."
+            'description' => "Avatar et description paramétrés. Vous n'êtes plus une simple adresse IP anonyme.\nAvoir téléversé votre propre avatar et rédigé votre description."
         ],
 
         // ── SESSIONS & MULTIJOUEUR ────────────────────────────────────────────────────

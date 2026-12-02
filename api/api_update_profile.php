@@ -27,7 +27,8 @@ if (empty($newUsername)) {
 }
 
 // Vérifie que le user existe
-$user = db_fetch_one('SELECT id, avatar FROM users WHERE id = ?', [$userId]);
+ensure_identity_flags();
+$user = db_fetch_one('SELECT id, avatar, description FROM users WHERE id = ?', [$userId]);
 if (!$user) {
     echo json_encode(['success' => false, 'message' => 'Profil introuvable.']);
     exit;
@@ -71,8 +72,9 @@ function decode_base64_image(string $b64): ?string {
 }
 
 // ── 1. Traitement de l'avatar ─────────────────────────────────
-$avatarUrl = $user['avatar'];
-$avatarB64 = $_POST['avatar_base64'] ?? '';
+$avatarUrl    = $user['avatar'];
+$avatarB64    = $_POST['avatar_base64'] ?? '';
+$avatarEdited = false;
 
 if (!empty($avatarB64)) {
     $raw = decode_base64_image($avatarB64);
@@ -90,6 +92,7 @@ if (!empty($avatarB64)) {
     $filename  = $userId . '.jpg';
     file_put_contents($avatarDir . $filename, $jpeg);
     $avatarUrl = 'assets/avatars/' . $filename . '?v=' . time();
+    $avatarEdited = true;
 }
 
 // ── 1b. Couleurs de fond (gradient) ──────────────────────────
@@ -103,8 +106,16 @@ if ($bannerColor1 !== null && !is_valid_hex($bannerColor1)) $bannerColor1 = null
 if ($bannerColor2 !== null && !is_valid_hex($bannerColor2)) $bannerColor2 = null;
 
 // ── 2. Mise à jour en BDD ─────────────────────────────────────
-$setCols  = 'username = ?, avatar = ?, description = ?, is_description_modified = 1';
-$params   = [$newUsername, $avatarUrl, $newDescription];
+// Indicateurs « réellement modifié » (jamais remis à 0) : une description vide, inchangée ou
+// identique au texte par défaut ne compte pas ; un avatar compte uniquement s'il est téléversé.
+$descEdited = $newDescription !== ''
+    && $newDescription !== trim((string)($user['description'] ?? ''))
+    && $newDescription !== DEFAULT_PROFILE_DESCRIPTION;
+
+$setCols  = 'username = ?, avatar = ?, description = ?,'
+          . ' is_description_modified = GREATEST(is_description_modified, ?),'
+          . ' is_avatar_modified = GREATEST(is_avatar_modified, ?)';
+$params   = [$newUsername, $avatarUrl, $newDescription, (int)$descEdited, (int)$avatarEdited];
 if ($bannerColor1 !== null) { $setCols .= ', banner_color1 = ?'; $params[] = $bannerColor1; }
 if ($bannerColor2 !== null) { $setCols .= ', banner_color2 = ?'; $params[] = $bannerColor2; }
 $params[] = $userId;
