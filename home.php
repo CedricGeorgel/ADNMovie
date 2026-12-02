@@ -65,25 +65,13 @@ if ($userId && has_vip_access()) {
         $seriesId = $ep['tmdb_id'];
         if (in_array($seriesId, $inProgressSeriesIds)) continue;
 
-        // Épisode suivant non encore regardé (series_id est l'id local, pas le tmdb_id)
-        $next = db_fetch_one("
-            SELECT se.season_number, se.episode_number, se.air_date
-            FROM series_episodes se
-            JOIN series s ON s.id = se.series_id
-            WHERE s.tmdb_id = ?
-              AND (se.season_number > ? OR (se.season_number = ? AND se.episode_number > ?))
-              AND NOT EXISTS (
-                  SELECT 1 FROM watch_progress wp
-                  WHERE wp.user_id = ? AND wp.content_type = 'tv' AND wp.tmdb_id = ?
-                    AND wp.season_number = se.season_number AND wp.episode_number = se.episode_number
-                    AND (wp.completed = 1 OR wp.progress > 60)
-              )
-            ORDER BY se.season_number ASC, se.episode_number ASC LIMIT 1
-        ", [$seriesId, $ep['season_number'], $ep['season_number'], $ep['episode_number'], $userId, $seriesId]);
+        // Épisode suivant déjà diffusé, d'après TMDB (cache 24h)
+        $_n   = find_next_episode((int)$seriesId, (int)$ep['season_number'], (int)$ep['episode_number']);
+        $next = $_n ? ['season_number' => $_n['season'], 'episode_number' => $_n['episode'], 'air_date' => $_n['air_date']] : null;
 
         if (!$next) {
-            // Dernier épisode connu visionné — décider selon le statut de la série
-            $seriesStatus = $ep['series_status'] ?? '';
+            // Dernier épisode diffusé visionné — décider selon le statut de la série
+            $seriesStatus = $ep['series_status'] ?: (fetch_tmdb_series((int)$seriesId)['status'] ?? '');
             $isEnded = in_array($seriesStatus, ['Ended', 'Canceled', 'Cancelled'], true);
             if ($isEnded) continue; // Série terminée/annulée → retirer du continuer à regarder
 
@@ -134,10 +122,10 @@ if ($userId && has_vip_access()) {
 
 // ── EN CE MOMENT AU CINÉMA (Via table locale alimentée par le CRON) ───────────
 $nowPlayingRows = db_fetch_all(
-    "SELECT tmdb_id AS id, title, poster_path, release_date 
-     FROM movies_now_playing 
-     ORDER BY release_date DESC 
-     LIMIT 200"
+    "SELECT tmdb_id AS id, title, poster_path, release_date
+     FROM movies_now_playing
+     ORDER BY release_date DESC
+     LIMIT 30"
 );
 
 $nowPlaying = [];
@@ -150,30 +138,71 @@ foreach ($nowPlayingRows as $m) {
     ];
 }
 
-// ── POLARISATION ──────────────────────────────────────────────────────────────
-$agitating = db_fetch_all(
-    "SELECT DISTINCT m.tmdb_id AS id, m.title, m.poster, m.year, m.polarization_index
-     FROM movies m
-     INNER JOIN ratings r ON r.movie_id = m.tmdb_id
-     WHERE m.polarization_index > 2
-       AND m.total_votes >= 3
-       AND r.rated_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
-     ORDER BY m.polarization_index DESC
-     LIMIT 12"
-);
+// ── CACHE HELPER ──────────────────────────────────────────────────────────────
+function homeCache(string $key, callable $fn, int $ttl = 3600): array {
+    $file = sys_get_temp_dir() . '/adnmovie_home_' . $key . '.json';
+    if (file_exists($file) && time() - filemtime($file) < $ttl) {
+        $data = json_decode(file_get_contents($file), true);
+        if (is_array($data)) return $data;
+    }
+    $data = $fn();
+    @file_put_contents($file, json_encode($data));
+    return $data;
+}
 
-// ── ANGLES MORTS ──────────────────────────────────────────────────────────────
-$blindSpots = db_fetch_all(
-    "SELECT m.tmdb_id AS id, m.title, m.poster, m.year, m.total_votes,
-            AVG(ABS(md.avg_score)) AS adn_strength
-     FROM movies m
-     JOIN movie_dna md ON md.movie_id = m.tmdb_id
-     WHERE m.total_votes < 5 AND m.total_votes > 0
-     GROUP BY m.tmdb_id
-     HAVING adn_strength > 4
-     ORDER BY adn_strength DESC
-     LIMIT 12"
-);
+// ── POLARISATION (films + séries) ─────────────────────────────────────────────
+$agitating = homeCache('agitating', fn() => db_fetch_all(
+    "(SELECT DISTINCT m.tmdb_id AS id, m.title, m.poster, m.year, m.polarization_index, 'movie' AS content_type
+      FROM movies m
+      INNER JOIN ratings r ON r.movie_id = m.tmdb_id
+      WHERE m.polarization_index > 2 AND m.total_votes >= 3
+        AND r.rated_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+      ORDER BY m.polarization_index DESC LIMIT 12)
+     UNION ALL
+     (SELECT DISTINCT s.tmdb_id AS id, s.title, s.poster, s.year, s.polarization_index, 'tv' AS content_type
+      FROM series s
+      INNER JOIN series_ratings sr ON sr.series_id = s.id
+      WHERE s.polarization_index > 2 AND s.total_votes >= 3
+        AND sr.rated_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+      ORDER BY s.polarization_index DESC LIMIT 12)
+     ORDER BY polarization_index DESC LIMIT 12"
+), 1800);
+
+// ── ANGLES MORTS (films + séries) ─────────────────────────────────────────────
+$blindSpots = homeCache('blind_spots', fn() => db_fetch_all(
+    "(SELECT m.tmdb_id AS id, m.title, m.poster, m.year, m.total_votes,
+             AVG(ABS(md.avg_score)) AS adn_strength, 'movie' AS content_type
+      FROM movies m
+      JOIN movie_dna md ON md.movie_id = m.tmdb_id
+      WHERE m.total_votes < 5 AND m.total_votes > 0
+      GROUP BY m.tmdb_id HAVING adn_strength > 4)
+     UNION ALL
+     (SELECT s.tmdb_id AS id, s.title, s.poster, s.year, s.total_votes,
+             AVG(ABS(sd.avg_score)) AS adn_strength, 'tv' AS content_type
+      FROM series s
+      JOIN series_dna sd ON sd.series_id = s.id
+      WHERE s.total_votes < 5 AND s.total_votes > 0
+      GROUP BY s.tmdb_id HAVING adn_strength > 4)
+     ORDER BY adn_strength DESC LIMIT 12"
+));
+
+// ── ACTU SÉRIES (via table series_now_airing alimentée par le CRON) ──────────
+$nowAiringRows = db_fetch_all(
+    "SELECT tmdb_id AS id, title, poster_path, first_air_date
+     FROM series_now_airing
+     ORDER BY first_air_date DESC
+     LIMIT 20"
+) ?: [];
+
+$nowAiringSeries = [];
+foreach ($nowAiringRows as $s) {
+    $nowAiringSeries[] = [
+        'id'     => $s['id'],
+        'title'  => $s['title'],
+        'poster' => $s['poster_path'] ? 'https://image.tmdb.org/t/p/w300' . $s['poster_path'] : null,
+        'year'   => $s['first_air_date'] ? substr($s['first_air_date'], 0, 4) : '',
+    ];
+}
 
 // ── NOUVEAUX ÉPISODES (séries suivies par l'utilisateur) ─────────────────────
 $recentSeriesEpisodes = [];
@@ -193,16 +222,24 @@ if ($userId) {
     );
 }
 
-// ── CLASSIQUES ────────────────────────────────────────────────────────────────
+// ── CLASSIQUES (films + séries) ───────────────────────────────────────────────
 $classics = db_fetch_all(
-    "SELECT m.tmdb_id AS id, m.title, m.poster, m.year, m.total_votes,
-            AVG(ABS(md.avg_score)) AS adn_strength
-     FROM movies m
-     JOIN movie_dna md ON md.movie_id = m.tmdb_id
-     WHERE m.total_votes >= 5
-     GROUP BY m.tmdb_id
-     HAVING adn_strength > 5
-     ORDER BY m.total_votes DESC, adn_strength DESC
+    "(SELECT m.tmdb_id AS id, m.title, m.poster, m.year, m.total_votes,
+             AVG(ABS(md.avg_score)) AS adn_strength, 'movie' AS content_type
+      FROM movies m
+      JOIN movie_dna md ON md.movie_id = m.tmdb_id
+      WHERE m.total_votes >= 5
+      GROUP BY m.tmdb_id
+      HAVING adn_strength > 5)
+     UNION ALL
+     (SELECT s.tmdb_id AS id, s.title, s.poster, s.year, s.total_votes,
+             AVG(ABS(sd.avg_score)) AS adn_strength, 'tv' AS content_type
+      FROM series s
+      JOIN series_dna sd ON sd.series_id = s.id
+      WHERE s.total_votes >= 5
+      GROUP BY s.tmdb_id
+      HAVING adn_strength > 5)
+     ORDER BY total_votes DESC, adn_strength DESC
      LIMIT 12"
 );
 ?>
@@ -365,11 +402,31 @@ $classics = db_fetch_all(
                     <span class="h-section__count"><?= count($nowPlaying) ?> films</span>
                 </div>
                 <div class="h-scroll">
-                    <?php 
+                    <?php
                     foreach ($nowPlaying as $m) {
                         renderMovieCard($m, ['show_meta' => true, 'show_badges' => false]);
-                    } 
+                    }
                     ?>
+                </div>
+            </div>
+            <hr class="section-divider">
+            <?php endif; ?>
+
+            <?php if (!empty($nowAiringSeries)): ?>
+            <div class="h-section">
+                <div class="h-section__header">
+                    <span class="h-section__label">Actu séries</span>
+                    <span class="h-section__count">Nouveaux épisodes des 14 derniers jours</span>
+                </div>
+                <div class="h-scroll">
+                    <?php foreach ($nowAiringSeries as $s):
+                        renderMovieCard($s, [
+                            'show_meta'    => true,
+                            'show_badges'  => false,
+                            'content_type' => 'tv',
+                            'extra_label'  => '📺 ' . ($s['year'] ?: ''),
+                        ]);
+                    endforeach; ?>
                 </div>
             </div>
             <hr class="section-divider">
@@ -385,9 +442,10 @@ $classics = db_fetch_all(
                             <div class="h-scroll">
                                 <?php foreach ($agitating as $m): ?>
                                     <?php renderMovieCard($m, [
-                                        'show_meta'   => true,
-                                        'show_badges' => false,
-                                        'extra_label' => '⚡ ' . round($m['polarization_index'], 1)
+                                        'show_meta'    => true,
+                                        'show_badges'  => false,
+                                        'content_type' => $m['content_type'] ?? 'movie',
+                                        'extra_label'  => '⚡ ' . round($m['polarization_index'], 1)
                                     ]); ?>
                                 <?php endforeach; ?>
                             </div>
@@ -405,11 +463,12 @@ $classics = db_fetch_all(
                     <?php 
                     foreach ($blindSpots as $m) {
                         renderMovieCard($m, [
-                            'show_meta' => true, 
-                            'show_badges' => false, 
-                            'extra_label' => '🔭 ' . $m['total_votes'] . ' vote' . ($m['total_votes'] > 1 ? 's' : '')
+                            'show_meta'    => true,
+                            'show_badges'  => false,
+                            'content_type' => $m['content_type'] ?? 'movie',
+                            'extra_label'  => '🔭 ' . $m['total_votes'] . ' vote' . ($m['total_votes'] > 1 ? 's' : ''),
                         ]);
-                    } 
+                    }
                     ?>
                 </div>
             </div>
@@ -425,8 +484,12 @@ $classics = db_fetch_all(
                 <div class="h-scroll">
                     <?php 
                     foreach ($classics as $m) {
-                        renderMovieCard($m, ['show_meta' => true, 'show_badges' => false]);
-                    } 
+                        renderMovieCard($m, [
+                            'show_meta'    => true,
+                            'show_badges'  => false,
+                            'content_type' => $m['content_type'] ?? 'movie',
+                        ]);
+                    }
                     ?>
                 </div>
             </div>
@@ -461,6 +524,38 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    document.querySelectorAll('.h-scroll').forEach(scroll => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'h-scroll-wrapper';
+        scroll.parentNode.insertBefore(wrapper, scroll);
+        wrapper.appendChild(scroll);
+
+        const prev = document.createElement('button');
+        prev.className = 'h-scroll-arrow prev is-hidden';
+        prev.innerHTML = '&#8249;';
+        prev.setAttribute('aria-label', 'Précédent');
+
+        const next = document.createElement('button');
+        next.className = 'h-scroll-arrow next';
+        next.innerHTML = '&#8250;';
+        next.setAttribute('aria-label', 'Suivant');
+
+        wrapper.appendChild(prev);
+        wrapper.appendChild(next);
+
+        const amt = 420;
+
+        function sync() {
+            prev.classList.toggle('is-hidden', scroll.scrollLeft <= 4);
+            next.classList.toggle('is-hidden', scroll.scrollLeft >= scroll.scrollWidth - scroll.clientWidth - 4);
+        }
+
+        prev.addEventListener('click', () => scroll.scrollBy({ left: -amt, behavior: 'smooth' }));
+        next.addEventListener('click', () => scroll.scrollBy({ left:  amt, behavior: 'smooth' }));
+        scroll.addEventListener('scroll', sync, { passive: true });
+        sync();
+    });
 });
 </script>
 </body>

@@ -448,6 +448,156 @@ try {
     echo "[ERREUR] Tâche 7 : " . $e->getMessage() . "\n\n";
 }
 
+// ── TÂCHE 7b : Refresh watch providers SÉRIES (TTL 3 jours, batch 30) ────────
+echo "-> Lancement Tâche 7b : Refresh watch providers séries...\n";
+flush();
+try {
+    if (!defined('TMDB_API_KEY') || empty(TMDB_API_KEY)) throw new Exception("Clé TMDB_API_KEY manquante.");
+
+    // Créer les colonnes si elles n'existent pas encore
+    $pdo = getPDO();
+    $cols = $pdo->query("SHOW COLUMNS FROM series LIKE 'providers_data'")->fetchAll();
+    if (empty($cols)) {
+        $pdo->exec("ALTER TABLE series
+            ADD COLUMN providers_data TEXT NULL DEFAULT NULL,
+            ADD COLUMN providers_updated_at DATETIME NULL DEFAULT NULL");
+        echo "  [MIGRATION] Colonnes providers_data / providers_updated_at ajoutées à series.\n";
+    }
+
+    $staleSeries = db_fetch_all(
+        "SELECT tmdb_id FROM series
+         WHERE providers_updated_at IS NULL
+            OR providers_updated_at < DATE_SUB(NOW(), INTERVAL 3 DAY)
+         ORDER BY providers_updated_at IS NOT NULL ASC, providers_updated_at ASC
+         LIMIT 30",
+        []
+    );
+
+    $refreshed = 0;
+    $errors    = 0;
+
+    foreach ($staleSeries as $serie) {
+        $sid = (int) $serie['tmdb_id'];
+        $url = "https://api.themoviedb.org/3/tv/{$sid}/watch/providers?api_key=" . TMDB_API_KEY;
+
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => 8,
+            CURLOPT_USERAGENT      => 'AdnMovie-App/2.0',
+        ]);
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($httpCode === 200 && $response) {
+            $data      = json_decode($response, true);
+            $providers = $data['results']['FR'] ?? [];
+            db_execute(
+                'UPDATE series SET providers_data = ?, providers_updated_at = NOW() WHERE tmdb_id = ?',
+                [json_encode($providers, JSON_UNESCAPED_UNICODE), $sid]
+            );
+            $refreshed++;
+        } else {
+            db_execute(
+                'UPDATE series SET providers_updated_at = NOW() WHERE tmdb_id = ? AND providers_updated_at IS NULL',
+                [$sid]
+            );
+            $errors++;
+        }
+
+        usleep(250_000);
+    }
+
+    $report['tasks']['series_providers_refreshed'] = $refreshed;
+    echo "[OK] Watch providers séries : $refreshed mis à jour, $errors erreurs API (sur " . count($staleSeries) . " traitées).\n\n";
+
+} catch (Exception $e) {
+    $report['errors'][] = "Tâche 7b : " . $e->getMessage();
+    $report['tasks']['series_providers_refreshed'] = 0;
+    echo "[ERREUR] Tâche 7b : " . $e->getMessage() . "\n\n";
+}
+
+// ── TÂCHE 7c : Scan nouvelles séries par provider (Discover) ─────────────────
+echo "-> Lancement Tâche 7c : Scan nouvelles séries provider...\n";
+flush();
+try {
+    if (!defined('TMDB_API_KEY') || empty(TMDB_API_KEY)) throw new Exception("Clé TMDB_API_KEY manquante.");
+
+    require_once __DIR__ . '/../functions/api_tmdb.php';
+
+    // Providers à scanner (FR) — page 1 de chacun (séries les plus populaires en premier)
+    $providers = [
+        350 => 'Apple TV+',
+        8   => 'Netflix',
+        119 => 'Prime Video',
+        337 => 'Disney+',
+        190 => 'Canal+',
+    ];
+
+    $newSeries = 0;
+
+    foreach ($providers as $pid => $pname) {
+        $url = "https://api.themoviedb.org/3/discover/tv"
+             . "?api_key=" . TMDB_API_KEY
+             . "&with_watch_providers={$pid}"
+             . "&watch_region=FR"
+             . "&sort_by=popularity.desc"
+             . "&page=1";
+
+        $raw = @file_get_contents($url);
+        if (!$raw) { usleep(500_000); continue; }
+
+        $data    = json_decode($raw, true);
+        $results = $data['results'] ?? [];
+
+        foreach ($results as $item) {
+            $tmdbId = (int)($item['id'] ?? 0);
+            if (!$tmdbId) continue;
+
+            // Déjà en BDD avec Oracle ? → skip
+            $existing = db_fetch_one(
+                "SELECT s.id FROM series s
+                 JOIN series_ratings sr ON sr.series_id = s.id AND sr.user_id = 'IA-ORACLE-001'
+                 WHERE s.tmdb_id = ?",
+                [$tmdbId]
+            );
+            if ($existing) continue;
+
+            $seriesData = fetch_tmdb_series($tmdbId);
+            if (!$seriesData) { usleep(300_000); continue; }
+
+            upsert_series_metadata($tmdbId, $seriesData);
+
+            // providers_data
+            $provUrl = "https://api.themoviedb.org/3/tv/{$tmdbId}/watch/providers?api_key=" . TMDB_API_KEY;
+            $provRaw = @file_get_contents($provUrl);
+            if ($provRaw) {
+                $provData  = json_decode($provRaw, true);
+                $providers_fr = $provData['results']['FR'] ?? [];
+                db_execute(
+                    'UPDATE series SET providers_data = ?, providers_updated_at = NOW() WHERE tmdb_id = ?',
+                    [json_encode($providers_fr, JSON_UNESCAPED_UNICODE), $tmdbId]
+                );
+            }
+
+            $newSeries++;
+            echo "  [NEW] {$pname} — {$seriesData['title']}\n";
+            usleep(300_000);
+        }
+
+        usleep(500_000); // pause entre providers
+    }
+
+    $report['tasks']['provider_series_scan'] = $newSeries;
+    echo "[OK] Scan provider séries : $newSeries nouvelles séries importées.\n\n";
+
+} catch (Exception $e) {
+    $report['errors'][] = "Tâche 7c : " . $e->getMessage();
+    $report['tasks']['provider_series_scan'] = 0;
+    echo "[ERREUR] Tâche 7c : " . $e->getMessage() . "\n\n";
+}
+
 // ── TÂCHE 8 : Purge notifications lues (> 30 jours) ─────────────────────────
 echo "-> Lancement Tâche 8 : Purge notifications lues...\n";
 flush();
@@ -531,6 +681,69 @@ try {
     $report['errors'][] = "Tâche 11 : " . $e->getMessage();
     $report['tasks']['watchlist_notified'] = 0;
     echo "[ERREUR] Tâche 11 : " . $e->getMessage() . "\n\n";
+}
+
+
+// ── TÂCHE 12 : Séries en cours de diffusion (TMDB on_the_air) ───────────────
+echo "-> Lancement Tâche 12 : Actu séries TMDB...\n";
+flush();
+try {
+    if (!defined('TMDB_API_KEY') || empty(TMDB_API_KEY)) {
+        throw new Exception("Clé TMDB_API_KEY manquante.");
+    }
+
+    $uniqueSeries = [];
+    for ($page = 1; $page <= 3; $page++) {
+        $apiUrl = "https://api.themoviedb.org/3/tv/on_the_air?api_key=" . TMDB_API_KEY . "&language=fr-FR&page=" . $page;
+        $ch = curl_init();
+        curl_setopt_array($ch, [
+            CURLOPT_URL            => $apiUrl,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => 10,
+            CURLOPT_USERAGENT      => 'ADNmovie-App/1.0'
+        ]);
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($httpCode !== 200 || !$response) {
+            echo "[Avertissement] TMDB on_the_air : échec page $page (HTTP $httpCode).\n";
+            break;
+        }
+        $data = json_decode($response, true);
+        if (empty($data['results'])) break;
+        foreach ($data['results'] as $s) {
+            $uniqueSeries[$s['id']] = $s;
+        }
+        usleep(250000);
+    }
+
+    if (!empty($uniqueSeries)) {
+        db_begin();
+        db_execute("DELETE FROM series_now_airing");
+        $sql = "INSERT IGNORE INTO series_now_airing (tmdb_id, title, poster_path, first_air_date, overview) VALUES (?, ?, ?, ?, ?)";
+        $insertedCount = 0;
+        foreach ($uniqueSeries as $s) {
+            db_execute($sql, [
+                $s['id'],
+                $s['name'] ?? $s['original_name'] ?? '',
+                $s['poster_path'] ?? null,
+                empty($s['first_air_date']) ? null : $s['first_air_date'],
+                $s['overview'] ?? null,
+            ]);
+            $insertedCount++;
+        }
+        db_commit();
+        $report['tasks']['series_now_airing_inserted'] = $insertedCount;
+        echo "[OK] Actu séries terminée ($insertedCount séries insérées).\n\n";
+    } else {
+        $report['tasks']['series_now_airing_inserted'] = 0;
+        echo "[ERREUR] TMDB on_the_air : aucun résultat.\n\n";
+    }
+} catch (Exception $e) {
+    if (function_exists('db_is_in_transaction') && db_is_in_transaction()) db_rollback();
+    $report['errors'][] = "Tâche 12 : " . $e->getMessage();
+    echo "[ERREUR] Tâche 12 : " . $e->getMessage() . "\n\n";
 }
 
 

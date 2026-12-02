@@ -63,6 +63,7 @@ $topUsers = db_fetch_all('SELECT u.id, u.username, u.avatar, COUNT(r.movie_id) A
 $topMovies = db_fetch_all('SELECT m.tmdb_id, m.title, m.poster, m.year, m.total_votes FROM movies m ORDER BY m.total_votes DESC LIMIT 3');
 
 $badgeLibrary = get_badge_library();
+uasort($badgeLibrary, fn($a, $b) => strcmp($a['label'], $b['label']));
 $allUsers = db_fetch_all('SELECT id, username, avatar, role, is_flagged FROM users WHERE is_anonymized = 0');
 $activityRows = db_fetch_all('SELECT user_id, COUNT(*) AS cnt FROM ratings WHERE scores IS NOT NULL GROUP BY user_id');
 $accessAttempts = db_fetch_all(
@@ -137,9 +138,10 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
                             <p style="font-size:0.65rem;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);margin-bottom:10px;font-weight:800;">Accréditation</p>
                             <div class="admin-btns-row" style="display:flex;gap:10px;align-items:center;">
                                 <select id="targetRole" class="admin-select" style="flex:1;margin:0;">
-                                    <option value="user">Spécimen (user)</option>
-                                    <option value="moderator">Modérateur</option>
                                     <option value="admin">Administrateur</option>
+                                    <option value="moderator">Modérateur</option>
+                                    <option value="user">Spécimen (user)</option>
+                                    <option value="vip">VIP</option>
                                 </select>
                                 <button id="btnSetRole" class="btn-base" style="flex:1;">Définir</button>
                             </div>
@@ -254,12 +256,88 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
                     <div class="widget">
                         <div class="widget-title">Oracle — Sync appréciations TMDB</div>
                         <p style="font-size:0.75rem;color:var(--text-dim);margin-bottom:14px;">
-                            Recalcule le <code style="font-size:0.7rem;">like_score</code> Oracle sur tous les films depuis les votes TMDB (50&nbsp;%&nbsp;=&nbsp;0 chez nous).<br>
+                            Recalcule le <code style="font-size:0.7rem;">like_score</code> Oracle sur tous les films et séries depuis les votes TMDB (50&nbsp;%&nbsp;=&nbsp;0 chez nous).<br>
                             Ne touche <strong>pas</strong> aux scores ADN existants.
                         </p>
                         <div id="oracleSyncLog" style="display:none;font-size:0.72rem;font-family:monospace;padding:8px 10px;background:var(--card-bg);border:1px solid var(--border);border-radius:6px;margin-bottom:12px;"></div>
-                        <button id="btnOracleSync" class="btn-base active" style="width:100%;" onclick="runOracleSync(this)">
-                            ⚡ Lancer Oracle (toute la base)
+                        <div style="display:flex;gap:8px;">
+                            <button id="btnOracleSyncMovies" class="btn-base active" style="flex:1;" onclick="runOracleSync(this,'movie')">
+                                🎬 Films
+                            </button>
+                            <button id="btnOracleSyncSeries" class="btn-base active" style="flex:1;" onclick="runOracleSync(this,'series')">
+                                📺 Séries
+                            </button>
+                        </div>
+                        <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+                            <p style="font-size:0.72rem;color:var(--text-dim);margin-bottom:10px;">
+                                Supprime les séries sans note Oracle pour qu'elles soient re-traitées à la prochaine visite de leur fiche.
+                            </p>
+                            <div id="purgeSyncLog" style="display:none;font-size:0.72rem;font-family:monospace;padding:8px 10px;background:var(--card-bg);border:1px solid var(--border);border-radius:6px;margin-bottom:10px;"></div>
+                            <button class="btn-base" style="width:100%;" onclick="runPurgeSeriesNoOracle()">
+                                🧹 Purger séries sans Oracle
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="widget">
+                        <div class="widget-title">Import Provider — Séries</div>
+                        <p style="font-size:0.75rem;color:var(--text-dim);margin-bottom:14px;">
+                            Importe toutes les séries d'un provider (région FR) depuis TMDB Discover.<br>
+                            Chaque série est upsertée + notée par Oracle + providers_data stocké.
+                        </p>
+                        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+                            <label style="font-size:0.72rem;color:var(--text-dim);align-self:center;">Provider :</label>
+                            <select id="importProviderSelect" style="flex:1;min-width:140px;background:var(--card-bg);border:1px solid var(--border);border-radius:6px;padding:6px 8px;color:var(--text);font-size:0.8rem;">
+                                <option value="350">Apple TV+</option>
+                                <option value="8">Netflix</option>
+                                <option value="119">Prime Video</option>
+                                <option value="337">Disney+</option>
+                                <option value="190">Canal+</option>
+                            </select>
+                        </div>
+                        <div id="importProviderProgress" style="display:none;margin-bottom:10px;">
+                            <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:var(--text-dim);margin-bottom:4px;">
+                                <span id="importProviderStatus">—</span>
+                                <span id="importProviderCount">0 importées</span>
+                            </div>
+                            <div style="height:4px;background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden;">
+                                <div id="importProviderBar" style="height:100%;width:0%;background:#9dffb0;transition:width 0.4s;border-radius:2px;"></div>
+                            </div>
+                        </div>
+                        <div id="importProviderLog" style="display:none;font-size:0.7rem;font-family:monospace;padding:8px 10px;background:var(--card-bg);border:1px solid var(--border);border-radius:6px;margin-bottom:12px;max-height:80px;overflow-y:auto;"></div>
+                        <button id="btnImportProvider" class="btn-base active" style="width:100%;" onclick="runImportProviderSeries(this)">
+                            📡 Importer séries du provider
+                        </button>
+                    </div>
+
+                    <div class="widget">
+                        <div class="widget-title">Import Provider — Films</div>
+                        <p style="font-size:0.75rem;color:var(--text-dim);margin-bottom:14px;">
+                            Importe tous les films d'un provider (région FR) depuis TMDB Discover.<br>
+                            Chaque film est upsert + noté par Oracle + providers_data stocké.
+                        </p>
+                        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+                            <label style="font-size:0.72rem;color:var(--text-dim);align-self:center;">Provider :</label>
+                            <select id="importMovieProviderSelect" style="flex:1;min-width:140px;background:var(--card-bg);border:1px solid var(--border);border-radius:6px;padding:6px 8px;color:var(--text);font-size:0.8rem;">
+                                <option value="350">Apple TV+</option>
+                                <option value="8">Netflix</option>
+                                <option value="119">Prime Video</option>
+                                <option value="337">Disney+</option>
+                                <option value="190">Canal+</option>
+                            </select>
+                        </div>
+                        <div id="importMovieProviderProgress" style="display:none;margin-bottom:10px;">
+                            <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:var(--text-dim);margin-bottom:4px;">
+                                <span id="importMovieProviderStatus">—</span>
+                                <span id="importMovieProviderCount">0 importés</span>
+                            </div>
+                            <div style="height:4px;background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden;">
+                                <div id="importMovieProviderBar" style="height:100%;width:0%;background:#9dffb0;transition:width 0.4s;border-radius:2px;"></div>
+                            </div>
+                        </div>
+                        <div id="importMovieProviderLog" style="display:none;font-size:0.7rem;font-family:monospace;padding:8px 10px;background:var(--card-bg);border:1px solid var(--border);border-radius:6px;margin-bottom:12px;max-height:80px;overflow-y:auto;"></div>
+                        <button id="btnImportMovieProvider" class="btn-base active" style="width:100%;" onclick="runImportProviderMovies(this)">
+                            🎬 Importer films du provider
                         </button>
                     </div>
 
@@ -534,51 +612,53 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
         activity: <?= json_encode($userActivity) ?>,
         badgeLib: <?= json_encode($badgeLibrary) ?>,
     };
-    window.MOOVIE_ROLE_LABELS = { user: 'Spécimen', moderator: 'Modérateur', admin: 'Administrateur', superadmin: 'Administrateur' };
+    window.MOOVIE_ROLE_LABELS = { user: 'Spécimen', vip: 'VIP', moderator: 'Modérateur', admin: 'Administrateur', superadmin: 'Administrateur' };
     </script>
     <script src="assets/js/ui.js" defer></script>
     <script src="assets/js/admin.js?v=<?= filemtime('assets/js/admin.js') ?>"></script>
     <script>
-    async function runOracleSync(btn) {
+    async function runOracleSync(btn, type) {
+        const otherBtn = document.getElementById(type === 'movie' ? 'btnOracleSyncSeries' : 'btnOracleSyncMovies');
         btn.disabled = true;
+        if (otherBtn) otherBtn.disabled = true;
         const log = document.getElementById('oracleSyncLog');
         log.style.display = 'block';
         log.style.color = 'var(--text-dim)';
 
-        let offset = 0, totalUpdated = 0, totalSkipped = 0, totalErrors = 0, grandTotal = 0;
+        const label = type === 'movie' ? 'Films' : 'Séries';
+        let offset = 0, totalUpdated = 0, totalSkipped = 0, grandTotal = 0;
         let secs = 0;
         const timer = setInterval(() => { secs++; }, 1000);
 
         try {
             let done = false;
             while (!done) {
-                btn.textContent = `Oracle en cours… ${offset}/${grandTotal || '?'} (${secs}s)`;
-                log.textContent = `Batch en cours : films ${offset + 1}–${offset + 50}… (${secs}s)`;
+                btn.textContent = `${label}… ${offset}/${grandTotal || '?'} (${secs}s)`;
+                log.textContent = `${label} — batch ${offset + 1}–${offset + 50}…`;
 
-                const body = new URLSearchParams({ offset, limit: 50 });
+                const body = new URLSearchParams({ type, offset, limit: 50 });
                 const res  = await fetch('api/api_admin_oracle_likes.php', { method: 'POST', body });
-
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
                 if (!data.success) throw new Error(data.error || 'Erreur serveur');
 
                 totalUpdated += data.updated;
                 totalSkipped += data.skipped;
-                totalErrors  += data.errors;
                 grandTotal    = data.total;
                 offset        = data.offset;
                 done          = data.done;
             }
             clearInterval(timer);
             log.style.color = '#9dffb0';
-            log.innerHTML = `✓ ${totalUpdated} mis à jour &middot; ${totalSkipped} ignorés (&lt; 5 votes) &middot; ${totalErrors} erreurs &middot; ${grandTotal} films &middot; ${secs}s`;
+            log.innerHTML = `✓ ${label} : ${totalUpdated} màj · ${totalSkipped} ignorés · ${grandTotal} total · ${secs}s`;
         } catch (e) {
             clearInterval(timer);
             log.style.color = '#f87171';
-            log.textContent = `✗ ${e.message} (après ${offset} films traités)`;
+            log.textContent = `✗ ${e.message}`;
         }
         btn.disabled = false;
-        btn.textContent = '⚡ Relancer Oracle';
+        btn.textContent = type === 'movie' ? '🎬 Films' : '📺 Séries';
+        if (otherBtn) otherBtn.disabled = false;
     }
 
     async function runTmdbImport(type, btn) {
@@ -779,6 +859,139 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
             document.getElementById('deleteContentId').value      = '';
             document.getElementById('deleteSearchInput').value    = '';
             document.getElementById('deleteSelected').style.display = 'none';
+        }
+    }
+
+    async function runImportProviderSeries(btn) {
+        const providerId = document.getElementById('importProviderSelect').value;
+        const providerName = document.getElementById('importProviderSelect').selectedOptions[0].text;
+        const progress = document.getElementById('importProviderProgress');
+        const bar      = document.getElementById('importProviderBar');
+        const status   = document.getElementById('importProviderStatus');
+        const count    = document.getElementById('importProviderCount');
+        const log      = document.getElementById('importProviderLog');
+
+        btn.disabled   = true;
+        btn.textContent = '⏳ Import en cours…';
+        progress.style.display = 'block';
+        log.style.display = 'block';
+        log.textContent  = '';
+
+        let page = 1, totalPages = 1, totalImported = 0;
+
+        while (page <= totalPages) {
+            status.textContent = `${providerName} — page ${page} / ${totalPages}`;
+            bar.style.width    = Math.round((page / totalPages) * 100) + '%';
+
+            try {
+                const res  = await fetch('api/api_admin_import_provider_series.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ provider_id: parseInt(providerId), page }),
+                });
+                const json = await res.json();
+
+                if (!json.ok) {
+                    log.textContent += `\n[ERR p${page}] ${json.error || 'erreur inconnue'}`;
+                    break;
+                }
+
+                totalPages     = json.total_pages;
+                totalImported += json.imported;
+                count.textContent = `${totalImported} importées`;
+
+                if (json.series && json.series.length) {
+                    log.textContent += json.series.join(', ') + '\n';
+                    log.scrollTop = log.scrollHeight;
+                }
+            } catch (e) {
+                log.textContent += `\n[ERR p${page}] ${e.message}`;
+                break;
+            }
+
+            page++;
+            // Petite pause côté client (le serveur fait déjà 250ms/série)
+            await new Promise(r => setTimeout(r, 300));
+        }
+
+        bar.style.width = '100%';
+        status.textContent = `✓ Import terminé — ${totalImported} séries`;
+        btn.disabled   = false;
+        btn.textContent = '📡 Importer séries du provider';
+    }
+
+    async function runImportProviderMovies(btn) {
+        const providerId   = document.getElementById('importMovieProviderSelect').value;
+        const providerName = document.getElementById('importMovieProviderSelect').selectedOptions[0].text;
+        const progress = document.getElementById('importMovieProviderProgress');
+        const bar      = document.getElementById('importMovieProviderBar');
+        const status   = document.getElementById('importMovieProviderStatus');
+        const count    = document.getElementById('importMovieProviderCount');
+        const log      = document.getElementById('importMovieProviderLog');
+
+        btn.disabled    = true;
+        btn.textContent = '⏳ Import en cours…';
+        progress.style.display = 'block';
+        log.style.display = 'block';
+        log.textContent  = '';
+
+        let page = 1, totalPages = 1, totalImported = 0;
+
+        while (page <= totalPages) {
+            status.textContent = `${providerName} — page ${page} / ${totalPages}`;
+            bar.style.width    = Math.round((page / totalPages) * 100) + '%';
+
+            try {
+                const res  = await fetch('api/api_admin_import_provider_movies.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ provider_id: parseInt(providerId), page }),
+                });
+                const json = await res.json();
+
+                if (!json.ok) {
+                    log.textContent += `\n[ERR p${page}] ${json.error || 'erreur inconnue'}`;
+                    break;
+                }
+
+                totalPages     = json.total_pages;
+                totalImported += json.imported;
+                count.textContent = `${totalImported} importés`;
+
+                if (json.movies && json.movies.length) {
+                    log.textContent += json.movies.join(', ') + '\n';
+                    log.scrollTop = log.scrollHeight;
+                }
+            } catch (e) {
+                log.textContent += `\n[ERR p${page}] ${e.message}`;
+                break;
+            }
+
+            page++;
+            await new Promise(r => setTimeout(r, 300));
+        }
+
+        bar.style.width = '100%';
+        status.textContent = `✓ Import terminé — ${totalImported} films`;
+        btn.disabled    = false;
+        btn.textContent = '🎬 Importer films du provider';
+    }
+
+    async function runPurgeSeriesNoOracle() {
+        const log = document.getElementById('purgeSyncLog');
+        if (!confirm('Supprimer toutes les séries sans note Oracle ? Elles seront re-traitées à la prochaine visite de leur fiche.')) return;
+        log.style.display = 'block';
+        log.style.color   = 'var(--text-dim)';
+        log.textContent   = 'Purge en cours…';
+        const res  = await fetch('api/api_admin_purge_series_no_oracle.php', { method: 'POST' });
+        const json = await res.json();
+        log.style.color = json.ok ? '#9dffb0' : '#f87171';
+        if (json.ok && json.deleted === 0) {
+            log.textContent = '✓ ' + json.message;
+        } else if (json.ok) {
+            log.textContent = `✓ ${json.deleted} série(s) supprimée(s) :\n` + json.titles.join(', ');
+        } else {
+            log.textContent = json.error || 'Erreur';
         }
     }
     </script>

@@ -496,6 +496,24 @@ window.cancelReply = function () {
     if (indicator) indicator.style.display = 'none';
 };
 
+window.playImdb = function(tmdbId) {
+    if (typeof openVidsrcModal === 'function') {
+        openVidsrcModal(
+            'https://player.adnmovie.fr/embed/movie/' + tmdbId + '?ds_lang=fr,en',
+            { type: 'movie', tmdb_id: tmdbId }
+        );
+    }
+};
+
+window.playImdbEpisode = function(tmdbId, season, episode) {
+    if (typeof openVidsrcModal === 'function') {
+        openVidsrcModal(
+            'https://player.adnmovie.fr/embed/tv/' + tmdbId + '/' + season + '/' + episode + '?ds_lang=fr,en&autonext=1',
+            { type: 'tv', tmdb_id: tmdbId, season: season, episode: episode }
+        );
+    }
+};
+
 window.purgeFilm = function(id) {
     if (confirm('Purger l\'archive et toutes ses notes ?') && confirm('Action irréversible. Confirmer ?')) {
         fetch('api/api_delete_movie.php', {

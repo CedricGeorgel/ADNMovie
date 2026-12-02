@@ -18,80 +18,42 @@ require_once 'components/avatar.php';
 require_once 'components/comment.php';
 require_once 'components/signal-btn.php';
 require_once 'functions/api_tmdb.php';
+require_once 'components/movie-card.php';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function renderDnaMatchBlock(array $m): void {
-    // Global = moyenne des scores de proximité (cohérent avec les barres)
     $scores = array_column($m['genes'], 'score');
     $g      = (int)round(array_sum($scores) / max(1, count($scores)));
     $gColor = $g >= 70 ? '#9dffb0' : ($g >= 40 ? '#fcd34d' : '#f87171');
 
-    // Trier pour le résumé
-    $sorted = $m['genes'];
+    $sorted    = $m['genes'];
     usort($sorted, fn($a, $b) => $b['score'] <=> $a['score']);
-    $forts    = array_slice($sorted, 0, 3);
-    $frictions = array_filter($sorted, fn($g) => $g['score'] < 55);
-    $frictions = array_slice(array_values($frictions), -2); // les 2 pires
+    $forts     = array_slice($sorted, 0, 3);
+    $frictions = array_slice(array_values(array_filter($sorted, fn($x) => $x['score'] < 55)), -2);
 
-    $COLOR_USER    = '#7dd3fc'; // bleu
-    $COLOR_CONTENT = '#fcd34d'; // jaune
+    echo '<div style="margin-top:10px;padding:10px 12px;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:10px;">';
 
-    echo '<div style="margin-top:14px;padding:12px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:10px;">';
-
-    // ── En-tête ──
-    echo '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">';
-    echo '<div style="font-size:0.6rem;font-weight:800;letter-spacing:1.5px;color:var(--text-dim);text-transform:uppercase;">Match ADN</div>';
-    echo '<div style="font-size:1.3rem;font-weight:900;color:' . $gColor . ';">' . $g . '%</div>';
+    echo '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">';
+    echo '<div style="font-size:0.58rem;font-weight:800;letter-spacing:1.5px;color:var(--text-dim);text-transform:uppercase;">Match ADN</div>';
+    echo '<div style="font-size:1.2rem;font-weight:900;color:' . $gColor . ';">' . $g . '%</div>';
     echo '</div>';
 
-    // ── Légende ──
-    echo '<div style="display:flex;gap:10px;margin-bottom:10px;font-size:0.58rem;color:var(--text-dim);">';
-    echo '<span style="display:flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:50%;background:' . $COLOR_USER . ';display:inline-block;"></span>Toi</span>';
-    echo '<span style="display:flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:50%;background:' . $COLOR_CONTENT . ';display:inline-block;"></span>Ce contenu</span>';
-    echo '</div>';
-
-    // ── Axe par gène ──
-    foreach ($m['genes'] as $gene) {
-        $uPct = round(($gene['user']    + 10) / 20 * 100);
-        $cPct = round(($gene['content'] + 10) / 20 * 100);
-        $aligned = ($gene['user'] >= 0) === ($gene['content'] >= 0) || abs($gene['user']) < 0.5 || abs($gene['content']) < 0.5;
-        $trackColor = $aligned ? 'rgba(125,211,252,0.15)' : 'rgba(248,113,113,0.12)';
-
-        echo '<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">';
-        echo '<div style="width:70px;font-size:0.59rem;color:var(--text-dim);flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="' . htmlspecialchars($gene['label']) . '">' . htmlspecialchars($gene['label']) . '</div>';
-        echo '<div style="flex:1;position:relative;height:14px;">';
-        // piste
-        echo '<div style="position:absolute;top:50%;left:0;right:0;height:2px;background:' . $trackColor . ';transform:translateY(-50%);border-radius:1px;"></div>';
-        // centre (zéro)
-        echo '<div style="position:absolute;top:50%;left:50%;width:1px;height:6px;background:rgba(255,255,255,0.15);transform:translate(-50%,-50%);"></div>';
-        // point contenu
-        echo '<div style="position:absolute;top:50%;left:' . $cPct . '%;width:8px;height:8px;border-radius:50%;background:' . $COLOR_CONTENT . ';transform:translate(-50%,-50%);opacity:0.9;" title="Contenu: ' . $gene['content'] . '"></div>';
-        // point utilisateur (au-dessus)
-        echo '<div style="position:absolute;top:50%;left:' . $uPct . '%;width:8px;height:8px;border-radius:50%;background:' . $COLOR_USER . ';transform:translate(-50%,-50%);border:1px solid rgba(0,0,0,0.3);" title="Toi: ' . $gene['user'] . '"></div>';
-        echo '</div>';
-        echo '</div>';
-    }
-
-    // ── Résumé ──
-    echo '<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">';
     if ($forts) {
-        echo '<div style="font-size:0.58rem;color:var(--text-dim);margin-bottom:4px;">Points forts</div>';
-        echo '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;">';
+        echo '<div style="font-size:0.56rem;color:var(--text-dim);margin-bottom:3px;">Points forts</div>';
+        echo '<div style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:7px;">';
         foreach ($forts as $f) {
-            echo '<span style="font-size:0.58rem;padding:2px 6px;border-radius:4px;background:rgba(157,255,176,0.12);color:#9dffb0;border:1px solid rgba(157,255,176,0.25);">' . htmlspecialchars($f['label']) . '</span>';
+            echo '<span style="font-size:0.56rem;padding:2px 5px;border-radius:4px;background:rgba(157,255,176,0.1);color:#9dffb0;border:1px solid rgba(157,255,176,0.2);">' . htmlspecialchars($f['label']) . '</span>';
         }
         echo '</div>';
     }
     if ($frictions) {
-        echo '<div style="font-size:0.58rem;color:var(--text-dim);margin-bottom:4px;">Points de friction</div>';
-        echo '<div style="display:flex;flex-wrap:wrap;gap:4px;">';
+        echo '<div style="font-size:0.56rem;color:var(--text-dim);margin-bottom:3px;">Points de friction</div>';
+        echo '<div style="display:flex;flex-wrap:wrap;gap:3px;">';
         foreach ($frictions as $f) {
-            echo '<span style="font-size:0.58rem;padding:2px 6px;border-radius:4px;background:rgba(248,113,113,0.1);color:#f87171;border:1px solid rgba(248,113,113,0.25);">' . htmlspecialchars($f['label']) . '</span>';
+            echo '<span style="font-size:0.56rem;padding:2px 5px;border-radius:4px;background:rgba(248,113,113,0.1);color:#f87171;border:1px solid rgba(248,113,113,0.2);">' . htmlspecialchars($f['label']) . '</span>';
         }
         echo '</div>';
     }
-    echo '</div>';
-
     echo '</div>';
 }
 
@@ -150,10 +112,15 @@ if ($contentType === 'movie') {
     $avgLikeCount = (int)($avgLikeRow['human_cnt'] ?? 0);
 
     // Match ADN utilisateur ↔ film
-    $dnaMatch = null;
+    $dnaMatch       = null;
+    $userDnaProfile = null; // profil indexé pour le radar
     if ($userId) {
         $userDnaRows    = db_fetch_all('SELECT criterio, avg_score FROM user_dna WHERE user_id = ?', [$userId]);
         $contentDnaRows = db_fetch_all('SELECT criterio, avg_score FROM movie_dna WHERE movie_id = ?', [$movieId]);
+        if ($userDnaRows) {
+            $userDnaMap = array_column($userDnaRows, 'avg_score', 'criterio');
+            $userDnaProfile = array_map(fn($c) => (float)($userDnaMap[$c] ?? 0), CRITERIA);
+        }
         if ($userDnaRows && $contentDnaRows) {
             $dnaMatch = compute_dna_match(
                 array_column($userDnaRows,    'avg_score', 'criterio'),
@@ -209,15 +176,22 @@ if ($contentType === 'movie') {
     }
 
     // Match ADN utilisateur ↔ série
-    $seriesDnaMatch = null;
-    if ($userId && $seriesLocalRow) {
-        $userDnaRows    = db_fetch_all('SELECT criterio, avg_score FROM user_series_dna WHERE user_id = ?', [$userId]);
-        $contentDnaRows = db_fetch_all('SELECT criterio, avg_score FROM series_dna WHERE series_id = ?', [(int)$seriesLocalRow['id']]);
-        if ($userDnaRows && $contentDnaRows) {
-            $seriesDnaMatch = compute_dna_match(
-                array_column($userDnaRows,    'avg_score', 'criterio'),
-                array_column($contentDnaRows, 'avg_score', 'criterio')
-            );
+    $seriesDnaMatch       = null;
+    $seriesUserDnaProfile = null; // profil indexé pour le radar
+    if ($userId) {
+        $userSeriesDnaRows = db_fetch_all('SELECT criterio, avg_score FROM user_series_dna WHERE user_id = ?', [$userId]);
+        if ($userSeriesDnaRows) {
+            $userSeriesDnaMap     = array_column($userSeriesDnaRows, 'avg_score', 'criterio');
+            $seriesUserDnaProfile = array_map(fn($c) => (float)($userSeriesDnaMap[$c] ?? 0), CRITERIA);
+        }
+        if ($seriesLocalRow && $userSeriesDnaRows) {
+            $contentDnaRows = db_fetch_all('SELECT criterio, avg_score FROM series_dna WHERE series_id = ?', [(int)$seriesLocalRow['id']]);
+            if ($contentDnaRows) {
+                $seriesDnaMatch = compute_dna_match(
+                    array_column($userSeriesDnaRows, 'avg_score', 'criterio'),
+                    array_column($contentDnaRows,    'avg_score', 'criterio')
+                );
+            }
         }
     }
 
@@ -231,12 +205,13 @@ if ($contentType === 'movie') {
         if ($seriesRow) {
             $seriesLocalId = (int)$seriesRow['id'];
             $seriesRating  = db_fetch_one(
-                'SELECT scores, is_liked FROM series_ratings WHERE user_id = ? AND series_id = ?',
+                'SELECT scores, is_liked, like_score FROM series_ratings WHERE user_id = ? AND series_id = ?',
                 [$userId, $seriesLocalId]
             );
             if ($seriesRating) {
-                $seriesIsLiked        = (bool)$seriesRating['is_liked'];
-                $seriesExistingScores = json_decode($seriesRating['scores'], true);
+                $seriesIsLiked            = (bool)$seriesRating['is_liked'];
+                $seriesExistingScores     = json_decode($seriesRating['scores'], true);
+                $seriesExistingLikeScore  = $seriesRating['like_score'];
             }
         }
     }
@@ -278,21 +253,23 @@ if ($userId && isset($seriesLocalId)) {
     if ($seriesData) upsert_series_metadata($tmdbId, $seriesData);
 
     // Note de saison de l'utilisateur connecté
-    $seasonIsLiked         = false;
-    $seasonExistingScores  = null;
-    $seasonSeriesLocalId   = null;
+    $seasonIsLiked             = false;
+    $seasonExistingScores      = null;
+    $seasonSeriesLocalId       = null;
+    $seasonExistingLikeScore   = null;
     if ($userId) {
         $seriesRow = db_fetch_one('SELECT id FROM series WHERE tmdb_id = ?', [$tmdbId]);
         if ($seriesRow) {
             $seasonSeriesLocalId = (int)$seriesRow['id'];
             $snRating = db_fetch_one(
-                'SELECT scores, is_liked FROM season_ratings
+                'SELECT scores, is_liked, like_score FROM season_ratings
                  WHERE user_id = ? AND series_id = ? AND season_number = ?',
                 [$userId, $seasonSeriesLocalId, $season]
             );
             if ($snRating) {
-                $seasonIsLiked        = (bool)$snRating['is_liked'];
-                $seasonExistingScores = json_decode($snRating['scores'], true);
+                $seasonIsLiked            = (bool)$snRating['is_liked'];
+                $seasonExistingScores     = json_decode($snRating['scores'], true);
+                $seasonExistingLikeScore  = $snRating['like_score'];
             }
         }
     }
@@ -309,32 +286,8 @@ if ($userId && isset($seriesLocalId)) {
     $seriesTitle = $seriesData ? $seriesData['title'] : '';
     if ($seriesData) upsert_series_metadata($tmdbId, $seriesData);
 
-    // Épisode suivant via données TMDB
-    $nextEpisode = null;
-    $seasonData  = fetch_tmdb_season($tmdbId, (int)$season);
-    if ($seasonData) {
-        // Cast en int + exclure épisode 0 (spéciaux TMDB)
-        $epNums = array_values(array_filter(
-            array_map('intval', array_column($seasonData['episodes'] ?? [], 'episode_number')),
-            fn($n) => $n > 0
-        ));
-        sort($epNums);
-        $curIdx = array_search((int)$episode, $epNums, true); // strict
-        if ($curIdx !== false && isset($epNums[$curIdx + 1])) {
-            $nextEpisode = [(int)$season, $epNums[$curIdx + 1]];
-        } elseif ($seriesData && (int)$season < (int)($seriesData['total_seasons'] ?? 0)) {
-            // Dernier épisode de la saison → premier de la saison suivante
-            $nextSeason = fetch_tmdb_season($tmdbId, (int)$season + 1);
-            if ($nextSeason) {
-                $nextEps = array_values(array_filter(
-                    array_map('intval', array_column($nextSeason['episodes'] ?? [], 'episode_number')),
-                    fn($n) => $n > 0
-                ));
-                sort($nextEps);
-                if (!empty($nextEps)) $nextEpisode = [(int)$season + 1, $nextEps[0]];
-            }
-        }
-    }
+    $_next       = find_next_episode($tmdbId, (int)$season, (int)$episode);
+    $nextEpisode = $_next ? [$_next['season'], $_next['episode']] : null;
 
     // Note d'épisode de l'utilisateur connecté
     $episodeIsLiked        = false;
@@ -454,7 +407,8 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                         $stats['polarization'] ?? 0,
                         'movieChart',
                         true,
-                        $voteCount
+                        $voteCount,
+                        $userDnaProfile
                     ); ?>
                     <?php if ($avgLikeScore !== null): ?>
                         <div style="margin-top:14px;text-align:center;padding:10px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:10px;">
@@ -532,6 +486,28 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
 
                 <?php renderCommentSection('M-' . $movieId, $currentUser, $userId); ?>
 
+                <?php
+                $refMovieDna = array_column(
+                    db_fetch_all('SELECT criterio, avg_score FROM movie_dna WHERE movie_id = ?', [$movieId]),
+                    'avg_score', 'criterio'
+                );
+                $similarContent = get_similar_content_by_dna($refMovieDna, $movieId, 0, 12);
+                if (!empty($similarContent)):
+                ?>
+                <div style="margin-top:50px;">
+                    <h3 style="font-size:0.8rem; letter-spacing:2px; color:var(--text-dim); margin-bottom:16px;">DANS LE MÊME GENRE</h3>
+                    <div class="h-scroll">
+                        <?php foreach ($similarContent as $item):
+                            renderMovieCard($item, [
+                                'show_meta'    => true,
+                                'show_badges'  => false,
+                                'content_type' => $item['content_type'],
+                            ]);
+                        endforeach; ?>
+                    </div>
+                </div>
+                <?php endif; ?>
+
                 <?php if (has_role('admin')): ?>
                 <div style="margin-top:40px; text-align:right;">
                     <button onclick="window.purgeFilm(<?= $movieId ?>)" style="background:none; border:none; color:rgba(255,77,77,0.4); font-size:0.6rem; cursor:pointer; text-transform:uppercase; letter-spacing:1px;">
@@ -572,7 +548,8 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                         $seriesStats['polarization'] ?? 0,
                         'seriesChart',
                         true,
-                        $seriesStats['count']
+                        $seriesStats['count'],
+                        $seriesUserDnaProfile
                     ); ?>
                     <?php if ($seriesAvgLikeScore !== null): ?>
                         <div style="margin-top:14px;text-align:center;padding:10px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:10px;">
@@ -788,6 +765,29 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
 
                 <?php renderCommentSection('TV-' . $tmdbId, $currentUser, $userId); ?>
 
+                <?php
+                $seriesLocalIdForDna = isset($seriesLocalRow['id']) ? (int)$seriesLocalRow['id'] : 0;
+                $refSeriesDna = $seriesLocalIdForDna ? array_column(
+                    db_fetch_all('SELECT criterio, avg_score FROM series_dna WHERE series_id = ?', [$seriesLocalIdForDna]),
+                    'avg_score', 'criterio'
+                ) : [];
+                $similarContent = get_similar_content_by_dna($refSeriesDna, 0, $seriesLocalIdForDna, 12);
+                if (!empty($similarContent)):
+                ?>
+                <div style="margin-top:50px;">
+                    <h3 style="font-size:0.8rem; letter-spacing:2px; color:var(--text-dim); margin-bottom:16px;">DANS LE MÊME GENRE</h3>
+                    <div class="h-scroll">
+                        <?php foreach ($similarContent as $item):
+                            renderMovieCard($item, [
+                                'show_meta'    => true,
+                                'show_badges'  => false,
+                                'content_type' => $item['content_type'],
+                            ]);
+                        endforeach; ?>
+                    </div>
+                </div>
+                <?php endif; ?>
+
                 <div style="margin-top:30px; opacity:0.3;">
                     <?php renderTMDBAttribution(); ?>
                 </div>
@@ -919,7 +919,9 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                 <h1><?= h($content['name']) ?></h1>
                 <?php if ($nextEpisode): ?>
                 <a href="fiche.php?id=<?= (int)$tmdbId ?>&type=tv&season=<?= $nextEpisode[0] ?>&episode=<?= $nextEpisode[1] ?>"
-                   class="btn-base active" style="display:inline-block; margin-top:10px; text-decoration:none; font-size:0.8rem; padding:6px 14px;">
+                   style="display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-size:0.7rem;color:var(--text-dim);text-decoration:none;border:1px solid var(--border);border-radius:6px;padding:3px 10px;transition:border-color .15s,color .15s;"
+                   onmouseover="this.style.color='var(--text-main)';this.style.borderColor='rgba(255,255,255,0.3)'"
+                   onmouseout="this.style.color='var(--text-dim)';this.style.borderColor='var(--border)'">
                     Épisode suivant →
                 </a>
                 <?php endif; ?>
@@ -981,18 +983,20 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                     </div>
                     <span class="director-tag"><?= $episodeLabel ?></span>
                     <h1><?= h($content['name']) ?></h1>
-                    <div class="meta-row" style="display:flex; gap:10px; margin-top:10px; flex-wrap:wrap; align-items:center;">
+                    <?php if ($nextEpisode): ?>
+                    <a href="fiche.php?id=<?= (int)$tmdbId ?>&type=tv&season=<?= $nextEpisode[0] ?>&episode=<?= $nextEpisode[1] ?>"
+                       style="display:inline-flex;align-items:center;gap:5px;margin-top:8px;font-size:0.72rem;color:var(--text-dim);text-decoration:none;border:1px solid var(--border);border-radius:6px;padding:4px 12px;transition:border-color .15s,color .15s;"
+                       onmouseover="this.style.color='var(--text-main)';this.style.borderColor='rgba(255,255,255,0.3)'"
+                       onmouseout="this.style.color='var(--text-dim)';this.style.borderColor='var(--border)'">
+                        Épisode suivant →
+                    </a>
+                    <?php endif; ?>
+                    <div class="meta-row" style="display:flex; gap:10px; margin-top:10px;">
                         <?php if ($content['air_date']): ?>
                             <span class="badge-meta">📅 <?= h($content['air_date']) ?></span>
                         <?php endif; ?>
                         <?php if ($content['runtime']): ?>
                             <span class="badge-meta">⏱️ <?= (int)$content['runtime'] ?> min</span>
-                        <?php endif; ?>
-                        <?php if ($nextEpisode): ?>
-                            <a href="fiche.php?id=<?= (int)$tmdbId ?>&type=tv&season=<?= $nextEpisode[0] ?>&episode=<?= $nextEpisode[1] ?>"
-                               class="btn-base active" style="text-decoration:none; font-size:0.78rem; padding:5px 12px;">
-                                Épisode suivant →
-                            </a>
                         <?php endif; ?>
                     </div>
                 </header>
@@ -1001,6 +1005,36 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                 <div class="movie-synopsis" style="margin-top:30px;">
                     <h3 style="font-size:0.8rem; letter-spacing:2px; color:var(--text-dim); margin-bottom:10px;">SYNOPSIS</h3>
                     <p style="line-height:1.6; color:var(--text-muted);"><?= h($content['synopsis']) ?></p>
+                </div>
+                <?php endif; ?>
+
+                <?php if (function_exists('has_role') && has_role('moderator') && (!empty($content['tmdb_id']) || !empty($content['imdb_id']))): ?>
+                <div class="movie-streaming" style="margin-top:20px;">
+                    <div class="watch-providers">
+                        <div class="provider-section">
+                            <span class="provider-type" style="opacity:0.4;">VIP</span>
+                            <div class="provider-logos">
+                                <?php
+                                    $vsEpUrl = 'https://player.adnmovie.fr/embed/tv/'
+                                        . (int)$content['series_id'] . '/'
+                                        . (int)$content['season_number'] . '/'
+                                        . (int)$content['episode_number']
+                                        . '?ds_lang=fr,en&autonext=1';
+                                    $vsEpCtx = htmlspecialchars(json_encode([
+                                        'type'    => 'tv',
+                                        'tmdb_id' => (int)$content['series_id'],
+                                        'season'  => (int)$content['season_number'],
+                                        'episode' => (int)$content['episode_number'],
+                                    ]), ENT_QUOTES);
+                                ?>
+                                <button data-url="<?= h($vsEpUrl) ?>" data-ctx="<?= $vsEpCtx ?>"
+                                        onclick="openVidsrcModal(this.dataset.url, JSON.parse(this.dataset.ctx))"
+                                        style="background:none; border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.45); font-size:0.6rem; cursor:pointer; text-transform:uppercase; letter-spacing:1px; padding:7px 12px; border-radius:8px; white-space:nowrap;">
+                                    ▶ Lire l'épisode
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <?php endif; ?>
 
@@ -1037,7 +1071,7 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
             $seriesLocalId,
             $seriesExistingScores,
             $seriesIsLiked ?? false,
-            null,
+            $seriesExistingLikeScore ?? null,
             'tv_full'
         ); ?>
         <?php renderSignalModal(); ?>
@@ -1050,7 +1084,7 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
             $seasonSeriesLocalId,
             $seasonExistingScores,
             $seasonIsLiked,
-            null,
+            $seasonExistingLikeScore ?? null,
             'tv',
             $season
         ); ?>
@@ -1069,7 +1103,16 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
             window.__episodeSeasonNumber  = <?= (int)$season ?>;
             window.__episodeNumber        = <?= (int)$episode ?>;
             window.__episodeTotalEpisodes = <?= (int)$episodeTotalEpisodes ?>;
-            window.__nextEpisode = <?= $nextEpisode ? json_encode(['season' => $nextEpisode[0], 'episode' => $nextEpisode[1]]) : 'null' ?>;
+            window.__nextEpisode = <?= $nextEpisode ? json_encode($nextEpisode) : 'null' ?>;
+            <?php if (function_exists('has_role') && has_role('moderator')): ?>
+            window.__vsEpUrl = <?= json_encode('https://player.adnmovie.fr/embed/tv/' . (int)$content['series_id'] . '/' . (int)$content['season_number'] . '/' . (int)$content['episode_number'] . '?ds_lang=fr,en&autonext=1') ?>;
+            window.__vsEpCtx = <?= json_encode(['type'=>'tv','tmdb_id'=>(int)$content['series_id'],'season'=>(int)$content['season_number'],'episode'=>(int)$content['episode_number']]) ?>;
+            if (new URLSearchParams(location.search).get('autoplay') === '1') {
+                document.addEventListener('DOMContentLoaded', function () {
+                    if (typeof openVidsrcModal === 'function') openVidsrcModal(window.__vsEpUrl, window.__vsEpCtx);
+                });
+            }
+            <?php endif; ?>
         </script>
         <script src="/assets/js/fiche.js?v=1" defer></script>
     <?php endif; ?>

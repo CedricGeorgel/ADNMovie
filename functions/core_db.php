@@ -165,9 +165,41 @@ try {
     error_log("Failed to create watch_progress table: " . $e->getMessage());
 }
 
-// Ajout colonne status sur series si absente (SHOW COLUMNS évite le try/catch silencieux)
-if (empty(getPDO()->query("SHOW COLUMNS FROM series LIKE 'status'")->fetchAll())) {
-    getPDO()->exec("ALTER TABLE series ADD COLUMN status VARCHAR(50) NULL");
+// Colonnes TMDB stockées sur series (ajoutées si absentes)
+try {
+    $seriesCols = array_column(getPDO()->query("SHOW COLUMNS FROM series")->fetchAll(), 'Field');
+    $wantedCols = [
+        'total_seasons' => 'SMALLINT UNSIGNED NULL',
+        'status'        => 'VARCHAR(50) NULL',
+        'synopsis'      => 'TEXT NULL',
+        'creator'       => 'VARCHAR(255) NULL',
+        'genres'        => 'TEXT NULL',
+        'cast_data'     => 'TEXT NULL',
+    ];
+    foreach ($wantedCols as $col => $def) {
+        if (!in_array($col, $seriesCols, true)) {
+            getPDO()->exec("ALTER TABLE series ADD COLUMN `$col` $def");
+        }
+    }
+} catch (Throwable $e) {
+    error_log("Failed to migrate series columns: " . $e->getMessage());
+}
+
+// Films : season/episode passent de NULL à 0 (MySQL autorise plusieurs NULL dans un UNIQUE KEY → doublons).
+// Nettoyage unique : on garde la ligne la plus récente par (user, film), puis NULL → 0.
+try {
+    if (db_fetch_one("SELECT 1 FROM watch_progress WHERE content_type = 'movie' AND season_number IS NULL LIMIT 1")) {
+        getPDO()->exec("
+            DELETE wp FROM watch_progress wp
+            JOIN watch_progress newer
+              ON newer.user_id = wp.user_id AND newer.content_type = 'movie' AND newer.tmdb_id = wp.tmdb_id
+             AND (newer.updated_at > wp.updated_at OR (newer.updated_at = wp.updated_at AND newer.id > wp.id))
+            WHERE wp.content_type = 'movie'
+        ");
+        getPDO()->exec("UPDATE watch_progress SET season_number = 0, episode_number = 0 WHERE content_type = 'movie' AND season_number IS NULL");
+    }
+} catch (Throwable $e) {
+    error_log("Failed to dedupe movie watch_progress: " . $e->getMessage());
 }
 // Création de la table series_episodes si elle n'existe pas
 try {

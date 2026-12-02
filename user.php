@@ -124,12 +124,14 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
                     <span style="color:var(--text-dim); font-size:0.7em;">Membre depuis le <?= $accountCreationDate ?></span>
 
                     <div class="user-stats-bar">
+                        <?php if (false): // SOCIAL — stat Liens ?>
                         <span class="user-stat-item<?= $isOwnProfile ? ' clickable' : '' ?>"
                               data-label="Liens"
                               <?= $isOwnProfile ? 'onclick="document.getElementById(\'friendsModal\').classList.remove(\'hidden\')"' : '' ?>>
                             <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 442.666 442.666" fill="var(--pastel-blue)"><path d="M230.729,340.323l-144.152.197c-17.95-2.755-28.38-18.263-27.346-36.097,2.218-38.222,37.067-63.929,72.938-69.017,13.023-1.847,25.897-1.753,39.237-.833,17.537,1.21,34.179,6.851,48.808,16.164,23.742,15.115,39.794,41.588,32.385,70.207-2.485,9.596-10.552,19.364-21.871,19.379Z"/><path d="M354.568,340.065l-98.807.414c18.12-16.761,23.5-41.348,14.311-63.848-5.57-13.641-16.308-23.722-29.598-30.832,14.227-9.213,29.571-11.529,45.726-11.845,24.431-.479,47.839,5.535,67.345,20.118,16.658,11.867,27.815,28.852,29.795,49.459,1.672,17.397-9.561,36.454-28.772,36.535Z"/><path d="M164.994,206.594c-16.752,2.38-31.876-2.644-43.452-13.322-11.083-10.223-17.061-25.615-16.286-41.597,1.511-31.175,29.16-53.339,60.275-48.983,19.691,2.756,36.954,16.293,42.974,35.659,9.593,30.864-11.087,63.636-43.511,68.243Z"/><path d="M293.792,206.539c-17.415,2.601-32.769-3.172-44.451-15.113-13.432-13.731-18.711-32.959-12.944-52.477,4.679-15.835,18.063-30.036,36.166-34.918,26.335-7.101,54.837,7.106,63.833,33.329,10.599,30.894-9.995,64.307-42.604,69.178Z"/></svg>
                             <span class="user-stat-value"><?= (int)$profileStats['friend_count'] ?></span>
                         </span>
+                        <?php endif; ?>
                         <span class="user-stat-item" data-label="Analyses">
                             <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 442.666 442.666" fill="var(--pastel-blue)"><path d="M317.824,349.076c-.036,8.913-10.045,13.285-17.107,12.355-7.826-1.031-13.332-7.491-13.436-15.933l-.156-12.755-131.125.031c-.041,5.983.038,10.66-.254,15.529-.515,8.601-8.337,13.621-16.075,13.243-7.807-.382-14.84-6.93-14.877-15.693l-.189-43.711c1.092-21.715,11.026-41.877,29.184-54.096l40.732-27.41c-15.605-10.057-30.84-19.049-44.867-30.271-15.651-12.52-24.392-30.487-24.895-50.22-.375-14.716-.327-28.8.039-43.444.218-8.703,7.066-15.11,15.003-15.573,8.201-.479,15.955,5.73,16.083,14.695l.241,16.938,131.017-.003.134-16.956c.067-8.522,7.55-14.545,15.356-14.665,7.703-.118,15.173,6.053,15.267,14.624.17,15.528.564,30.385-.133,46.031-.898,20.163-11.913,37.899-27.978,49.641-13.96,10.203-27.738,18.812-43.036,28.756l41.132,27.357c17.306,11.511,27.928,29.312,30.147,49.95l-.209,51.581ZM263.627,166.574c14.335-.051,24.014-12.728,23.764-25.83l-131.396-.052c-.99,15.051,10.299,26.225,25.15,26.173l82.482-.291ZM232.2,196.984l-23.629-.44,12.594,8.002,11.035-7.562ZM237.343,248.401l-17.489-10.856-16.037,10.769,33.526.087ZM287.611,302.942c.387-12.633-6.807-23.299-18.767-26.324l-91.676.224c-13.691.034-22.296,13.544-21.442,26.108l131.885-.008Z"/></svg>
                             <span class="user-stat-value"><?= (int)$profileStats['rating_count'] ?></span>
@@ -488,6 +490,7 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
                 </script>
             </section>
 
+            <?php if (false): // SOCIAL — agenda & sessions ?>
             <!-- ═══════════════ AGENDA & SESSIONS ═══════════════ -->
             <div class="user-dashboard-split">
                 <div class="dash-column dash-agenda">
@@ -521,6 +524,7 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
                     </div>
                 </div>
             </div>
+            <?php endif; ?>
 
             <!-- ═══════════════ ARCHIVES ═══════════════ -->
             <section class="user-collection-preview" style="margin-top:40px;">
@@ -532,6 +536,7 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
                 </div>
             </section>
 
+            <?php if (false): // SOCIAL — créations ?>
             <!-- ═══════════════ CRÉATIONS ═══════════════ -->
             <section style="margin-top:30px;">
                 <div class="dash-card-header" style="display:flex;justify-content:space-between;align-items:center;">
@@ -558,21 +563,28 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
                 </div>
                 <?php endif; ?>
             </section>
+            <?php endif; // end SOCIAL — créations ?>
 
             <?php if ($isOwnProfile): ?>
 
                 <!-- ═══════════════ DÉCONNEXION ═══════════════ -->
                 <div class="user-logout-section" style="margin-top:60px;text-align:center;display:flex;flex-direction:column;gap:15px;align-items:center;">
-                    <?php if (has_role('admin')): ?>
-                        <a href="admin.php" class="btn-base" style="background:var(--pastel-blue);color:#050505;border-color:var(--pastel-blue);width:100%;max-width:300px;font-weight:900;">🛡️ Command Center</a>
+                    <?php if (has_role('admin') || has_role('moderator')): ?>
+                    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;width:100%;max-width:500px;">
+                        <?php if (has_role('admin')): ?>
+                            <a href="admin.php" class="btn-base" style="background:var(--pastel-blue);color:#050505;border-color:var(--pastel-blue);flex:1;font-weight:900;">🛡️ Command Center</a>
+                        <?php endif; ?>
+                        <?php if (has_role('moderator')): ?>
+                            <a href="moderation.php" class="btn-base" style="background:rgba(110,231,183,0.15);color:#6ee7b7;border-color:rgba(110,231,183,0.4);flex:1;font-weight:900;">🛡 Modération</a>
+                        <?php endif; ?>
+                    </div>
                     <?php endif; ?>
-                    <?php if (has_role('moderator')): ?>
-                        <a href="moderation.php" class="btn-base" style="background:rgba(110,231,183,0.15);color:#6ee7b7;border-color:rgba(110,231,183,0.4);width:100%;max-width:300px;font-weight:900;">🛡 Poste de Modération</a>
-                    <?php endif; ?>
-                    <a href="api/api_logout.php" class="btn-base btn-logout-final" style="width:100%;max-width:300px;">Déconnexion</a>
-                    <button onclick="confirmAnonymization()" style="background:none;border:none;color:var(--text-dim);font-size:0.7rem;text-decoration:underline;cursor:pointer;opacity:0.6;transition:opacity 0.2s;margin-top:10px;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.6'">
-                        Supprimer mon compte
-                    </button>
+                    <div style="display:flex;gap:10px;justify-content:center;align-items:center;width:100%;max-width:500px;">
+                        <a href="api/api_logout.php" class="btn-base btn-logout-final" style="flex:1;">Déconnexion</a>
+                        <button onclick="confirmAnonymization()" style="flex:1;background:none;border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:var(--text-dim);font-size:0.7rem;cursor:pointer;opacity:0.6;transition:opacity 0.2s;padding:10px;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.6'">
+                            Supprimer mon compte
+                        </button>
+                    </div>
                 </div>
 
                 <!-- ═══════════════ MODALE ÉDITION PROFIL (onglets) ═══════════════ -->
@@ -586,6 +598,7 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
                             <button id="tab-btn-plateformes"     class="profile-tab"        onclick="switchProfileTab('plateformes')">PLATEFORMES</button>
                             <button id="tab-btn-confidentialite" class="profile-tab"        onclick="switchProfileTab('confidentialite')">CONFIDENTIALITÉ</button>
                             <button id="tab-btn-import"          class="profile-tab"        onclick="switchProfileTab('import')">IMPORT</button>
+                            <button id="tab-btn-donnees"          class="profile-tab"        onclick="switchProfileTab('donnees')">DONNÉES</button>
                         </div>
 
                         <!-- ── Onglet Profil ── -->
@@ -716,6 +729,49 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
                             </div>
                         </div>
 
+                        <!-- ── Onglet Données ── -->
+                        <div id="tab-donnees" style="display:none;">
+
+                            <!-- Shoot -->
+                            <div style="font-size:0.6rem;font-weight:800;letter-spacing:2px;color:var(--text-dim);margin-bottom:10px;">SHOOT</div>
+                            <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:28px;">
+                                <div style="border:1px solid var(--border);border-radius:12px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+                                    <div>
+                                        <div style="font-size:0.72rem;font-weight:700;color:var(--text-main);margin-bottom:3px;">Films passés ce soir</div>
+                                        <div style="font-size:0.62rem;color:var(--text-dim);line-height:1.5;">Remet en jeu les films écartés avec "Pas ce soir".</div>
+                                    </div>
+                                    <button onclick="resetSkipped('shoot_movies', this)" style="<?= $resetBtnStyle = 'flex-shrink:0;padding:8px 14px;border-radius:8px;border:1px solid rgba(255,180,0,0.3);background:rgba(255,180,0,0.07);color:#fbbf24;font-size:0.62rem;font-weight:700;letter-spacing:1px;cursor:pointer;white-space:nowrap;' ?>">RÉINITIALISER</button>
+                                </div>
+                                <div style="border:1px solid var(--border);border-radius:12px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+                                    <div>
+                                        <div style="font-size:0.72rem;font-weight:700;color:var(--text-main);margin-bottom:3px;">Séries passées ce soir</div>
+                                        <div style="font-size:0.62rem;color:var(--text-dim);line-height:1.5;">Remet en jeu les séries écartées avec "Pas ce soir".</div>
+                                    </div>
+                                    <button onclick="resetSkipped('shoot_series', this)" style="<?= $resetBtnStyle ?>">RÉINITIALISER</button>
+                                </div>
+                            </div>
+
+                            <!-- Séquençage ADN -->
+                            <div style="font-size:0.6rem;font-weight:800;letter-spacing:2px;color:var(--text-dim);margin-bottom:10px;">SÉQUENÇAGE ADN</div>
+                            <div style="display:flex;flex-direction:column;gap:10px;">
+                                <div style="border:1px solid var(--border);border-radius:12px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+                                    <div>
+                                        <div style="font-size:0.72rem;font-weight:700;color:var(--text-main);margin-bottom:3px;">Films exclus de l'algo</div>
+                                        <div style="font-size:0.62rem;color:var(--text-dim);line-height:1.5;">Remet en jeu les films que vous avez rejetés (✕) depuis vos recommandations.</div>
+                                    </div>
+                                    <button onclick="resetSkipped('algo_movies', this)" style="<?= $resetBtnStyle ?>">RÉINITIALISER</button>
+                                </div>
+                                <div style="border:1px solid var(--border);border-radius:12px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+                                    <div>
+                                        <div style="font-size:0.72rem;font-weight:700;color:var(--text-main);margin-bottom:3px;">Séries exclues de l'algo</div>
+                                        <div style="font-size:0.62rem;color:var(--text-dim);line-height:1.5;">Remet en jeu les séries que vous avez rejetées (✕) depuis vos recommandations.</div>
+                                    </div>
+                                    <button onclick="resetSkipped('algo_series', this)" style="<?= $resetBtnStyle ?>">RÉINITIALISER</button>
+                                </div>
+                            </div>
+
+                        </div>
+
                     </div>
                 </div>
 
@@ -727,6 +783,7 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
     <div class="flex-spacer"></div>
     <?php renderFooter(); ?>
 
+    <?php if (false): // SOCIAL — modal amis & chat ?>
     <!-- ═══════════════ MODAL AMIS ═══════════════ -->
     <?php if ($isOwnProfile): ?>
     <div id="friendsModal" class="friends-modal-overlay hidden" onclick="if(event.target===this)this.classList.add('hidden')">
@@ -770,6 +827,7 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
     }
     </script>
     <?php endif; ?>
+    <?php endif; // end SOCIAL — modal amis ?>
 
     <script>
     let _userPlatforms = <?= json_encode(
