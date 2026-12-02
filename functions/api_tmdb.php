@@ -61,7 +61,45 @@ function fetch_tmdb_movie(int $tmdbId): ?array {
         'cast'         => $cast,
         'vote_average' => isset($data['vote_average']) ? (float)$data['vote_average'] : null,
         'vote_count'   => isset($data['vote_count'])   ? (int)$data['vote_count']     : 0,
+        // Saga / franchise TMDB (null = film isolé)
+        'collection'   => !empty($data['belongs_to_collection']['id'])
+                            ? ['id' => (int)$data['belongs_to_collection']['id'],
+                               'name' => (string)($data['belongs_to_collection']['name'] ?? '')]
+                            : null,
     ];
+}
+
+/**
+ * Récupère une collection TMDB (saga) : nom + liste des films.
+ * Retourne ['id', 'name', 'parts' => [['id','title','poster','year','release_date'], ...]] ou null.
+ * Cache 7 jours (une saga change très rarement).
+ */
+function fetch_tmdb_collection(int $collectionId): ?array {
+    return _tmdb_cache('collection_' . $collectionId, function () use ($collectionId) {
+        $url = "https://api.themoviedb.org/3/collection/{$collectionId}"
+             . "?api_key=" . TMDB_API_KEY . "&language=fr-FR";
+        $response = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 8]]));
+        if (!$response) return null;
+
+        $data = json_decode($response, true);
+        if (empty($data['id'])) return null;
+
+        $parts = [];
+        foreach ($data['parts'] ?? [] as $p) {
+            if (empty($p['id'])) continue;
+            $date = (string)($p['release_date'] ?? '');
+            $parts[] = [
+                'id'           => (int)$p['id'],
+                'title'        => (string)($p['title'] ?? ''),
+                'poster'       => !empty($p['poster_path'])
+                                    ? 'https://image.tmdb.org/t/p/w500' . $p['poster_path']
+                                    : 'assets/no-poster.svg',
+                'year'         => $date !== '' ? (int)substr($date, 0, 4) : null,
+                'release_date' => $date,
+            ];
+        }
+        return ['id' => (int)$data['id'], 'name' => (string)($data['name'] ?? ''), 'parts' => $parts];
+    }, 7 * 86400);
 }
 
 /**

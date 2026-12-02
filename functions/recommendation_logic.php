@@ -2,6 +2,7 @@
 // functions/recommendation_logic.php
 
 require_once __DIR__ . '/../functions/core_db.php';
+require_once __DIR__ . '/similarity_logic.php';
 
 const RECO_LIMIT   = 6;
 
@@ -210,6 +211,35 @@ function _ensure_reco_schema(): void {
 }
 
 /**
+ * Profil d'affinités (genres / réalisateurs / sagas) d'un utilisateur, depuis ses notes.
+ * Tolérant : en cas d'échec SQL, renvoie un profil vide (le score ADN seul reste valable).
+ */
+function _reco_user_affinity(string $userId, bool $series = false): array {
+    try {
+        if ($series) {
+            $rows = db_fetch_all(
+                'SELECT sr.like_score AS `like`, s.genres, s.creator AS people
+                 FROM series_ratings sr JOIN series s ON s.id = sr.series_id
+                 WHERE sr.user_id = ? AND sr.like_score IS NOT NULL',
+                [$userId]
+            );
+        } else {
+            $col = sim_ensure_collection_schema() ? 'm.collection_id, m.collection_name' : 'NULL AS collection_id, NULL AS collection_name';
+            $rows = db_fetch_all(
+                "SELECT r.like_score AS `like`, m.genres, m.director AS people, {$col}
+                 FROM ratings r JOIN movies m ON m.tmdb_id = r.movie_id
+                 WHERE r.user_id = ? AND r.like_score IS NOT NULL",
+                [$userId]
+            );
+        }
+        return affinity_build($rows);
+    } catch (Throwable $e) {
+        error_log('_reco_user_affinity : ' . $e->getMessage());
+        return ['genres' => [], 'people' => [], 'collections' => [], 'names' => []];
+    }
+}
+
+/**
  * Construit le format userDna [criterio => [avg, var, min, max]]
  * depuis user_dna ou user_series_dna.
  */
@@ -358,12 +388,22 @@ function _computeAndPersistSeriesRecommendations(string $userId, int $limit, arr
     arsort($absUserDna);
     $strongestCriteria = array_slice(array_keys($absUserDna), 0, 2);
 
+    // Affinités (genres / créateur) — pas de saga côté séries
+    $affinity   = _reco_user_affinity($userId, true);
+    $metaBySid  = [];
+    foreach (db_fetch_all('SELECT tmdb_id, genres, creator FROM series') as $sr) {
+        $metaBySid[(int)$sr['tmdb_id']] = $sr;
+    }
+
     // Scoring
     $candidates = [];
     foreach ($seriesPool as $s) {
         $result       = calculateSimilarityWithReasons($userDna, $s['dna']);
         $polarNorm    = min(1.0, $s['polarization'] / 20.0);
         $finalScore   = $result['score'] * (1.0 - $polarNorm * (1.0 - $dynamicEpsilon));
+        $sm           = $metaBySid[(int)$s['id']] ?? [];
+        $ab           = affinity_boost(['genres' => $sm['genres'] ?? null, 'people' => $sm['creator'] ?? null], $affinity);
+        $finalScore   = max(0.0, min(1.0, $finalScore * (1.0 + $ab['boost'])));
         $candidates[] = [
             'id'                => $s['id'],    'title'          => $s['title'],
             'poster'            => $s['poster'], 'year'           => $s['year'],
@@ -559,6 +599,14 @@ function _computeAndPersistRecommendations(string $userId, int $limit, ?array $o
         $films[$id]['dna'][$row['criterio']] = ['avg' => (float)$row['avg_score'], 'sample_size' => (int)$row['sample_size']];
     }
 
+    // Métadonnées (genres / réalisateur / saga) + profil d'affinités de l'utilisateur
+    $affinity = _reco_user_affinity($userId);
+    $metaById = [];
+    $metaCol  = sim_ensure_collection_schema() ? ', collection_id' : ', NULL AS collection_id';
+    foreach (db_fetch_all("SELECT tmdb_id, genres, director {$metaCol} FROM movies WHERE total_votes > 0") as $mr) {
+        $metaById[(int)$mr['tmdb_id']] = $mr;
+    }
+
     $underrepresented = getUnderrepresentedCriteria($userDna);
 
     // Fallback : si tous les critères sont marqués (utilisateur très actif),
@@ -588,10 +636,22 @@ function _computeAndPersistRecommendations(string $userId, int $limit, ?array $o
         $finalScore   = $result['score'] * (1.0 - $polarPenalty);
         // ─────────────────────────────────────────────────────────────────────
 
+        // ── Affinités : genres aimés/fuis, réalisateur, suite d'une saga aimée ──
+        $mr = $metaById[(int)$film['id']] ?? [];
+        $ab = affinity_boost([
+            'genres'        => $mr['genres'] ?? null,
+            'people'        => $mr['director'] ?? null,
+            'collection_id' => $mr['collection_id'] ?? 0,
+        ], $affinity);
+        $finalScore = max(0.0, min(1.0, $finalScore * (1.0 + $ab['boost'])));
+        // ─────────────────────────────────────────────────────────────────────
+
         $candidates[] = [
             'id'               => $film['id'],
             'title'            => $film['title'],
             'poster'           => $film['poster'],
+            'saga_boost'       => $ab['saga'],
+            'saga_name'        => $ab['saga_name'],
             'score'            => $finalScore,
             'exploration_score'=> computeExplorationScore($film, $underrepresented, $strongestCriteria),
             'is_exploration'   => false,
@@ -638,6 +698,13 @@ function _computeAndPersistRecommendations(string $userId, int $limit, ?array $o
     foreach ($final as &$reco) {
         if ($reco['is_exploration']) {
             $reco['reason'] = buildReasonPhrase([], true);
+            continue;
+        }
+
+        // Suite d'une saga aimée : la raison la plus parlante
+        if (($reco['saga_boost'] ?? 0) > 0.05 && !empty($reco['saga_name'])) {
+            $reco['reason'] = 'Suite de ' . $reco['saga_name'] . ', que vous avez aimée';
+            unset($reco['raw_reasons']);
             continue;
         }
 

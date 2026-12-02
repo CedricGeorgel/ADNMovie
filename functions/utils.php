@@ -119,6 +119,12 @@ function get_movie_smart(int $tmdbId): ?array {
         ]
     );
 
+    // 4b. Saga (collection TMDB) — mémorisée dès le premier accès
+    try {
+        require_once __DIR__ . '/similarity_logic.php';
+        saga_store($tmdbId, $tmdb['collection'] ?? null);
+    } catch (Throwable $e) { error_log('saga_store : ' . $e->getMessage()); }
+
     // 5. Oracle — si pas encore de note Oracle sur ce film
     $hasOracle = db_fetch_one(
         "SELECT 1 FROM ratings WHERE movie_id = ? AND user_id = 'IA-ORACLE-001'",

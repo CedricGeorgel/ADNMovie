@@ -5,6 +5,7 @@
 
 require_once 'functions/utils.php';
 require_once 'functions/ratings_logic.php';
+require_once 'functions/similarity_logic.php';
 require_once 'components/header.php';
 require_once 'components/nav.php';
 require_once 'components/footer.php';
@@ -490,7 +491,38 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                     db_fetch_all('SELECT criterio, avg_score FROM movie_dna WHERE movie_id = ?', [$movieId]),
                     'avg_score', 'criterio'
                 );
-                $similarContent = get_similar_content_by_dna($refMovieDna, $movieId, 0, 12);
+                // Saga (collection TMDB) : tous les autres films de la franchise, dans l'ordre
+                $saga = null;
+                try { $saga = get_movie_saga($movieId); } catch (Throwable $e) { error_log('saga : ' . $e->getMessage()); }
+                if (!empty($saga['parts'])):
+                ?>
+                <div style="margin-top:50px;">
+                    <h3 style="font-size:0.8rem; letter-spacing:2px; color:var(--text-dim); margin-bottom:16px;">
+                        LA SAGA · <?= h(mb_strtoupper($saga['name'])) ?>
+                        <?php if ($saga['position'] > 0): ?>
+                            <span style="opacity:0.6; letter-spacing:1px;">— film <?= (int)$saga['position'] ?>/<?= (int)$saga['total'] ?></span>
+                        <?php endif; ?>
+                    </h3>
+                    <div class="h-scroll">
+                        <?php foreach ($saga['parts'] as $item):
+                            renderMovieCard($item, [
+                                'show_meta'    => true,
+                                'show_badges'  => false,
+                                'content_type' => 'movie',
+                            ]);
+                        endforeach; ?>
+                    </div>
+                </div>
+                <?php endif; ?>
+
+                <?php
+                $similarContent = get_similar_content_by_dna($refMovieDna, $movieId, 0, 12, [
+                    'type'          => 'movie',
+                    'genres'        => $movie['genres'] ?? [],
+                    'people'        => $movie['director'] ?? null,
+                    'year'          => $movie['year'] ?? null,
+                    'collection_id' => $saga['id'] ?? 0,
+                ]);
                 if (!empty($similarContent)):
                 ?>
                 <div style="margin-top:50px;">
@@ -784,7 +816,12 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                     db_fetch_all('SELECT criterio, avg_score FROM series_dna WHERE series_id = ?', [$seriesLocalIdForDna]),
                     'avg_score', 'criterio'
                 ) : [];
-                $similarContent = get_similar_content_by_dna($refSeriesDna, 0, $seriesLocalIdForDna, 12);
+                $similarContent = get_similar_content_by_dna($refSeriesDna, 0, $seriesLocalIdForDna, 12, [
+                    'type'   => 'tv',
+                    'genres' => $content['genres'] ?? [],
+                    'people' => $content['creator'] ?? null,
+                    'year'   => $content['year'] ?? null,
+                ]);
                 if (!empty($similarContent)):
                 ?>
                 <div style="margin-top:50px;">
