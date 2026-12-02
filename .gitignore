@@ -45,3 +45,6 @@ TEMP/nuit_tmdb_*.json.tmp
 TEMP/nuit_tmdb.log
 TEMP/nuit_tmdb.lock
 TEMP/nuit_tmdb.pid
+TEMP/nuit_tmdb_sup.lock
+TEMP/nuit_tmdb.want
+TEMP/nuit_tmdb.stop

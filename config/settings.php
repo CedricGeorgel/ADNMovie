@@ -30,9 +30,11 @@ if (!defined('TMDB_API_KEY')) {
 
 /**
  * Retourne une connexion PDO singleton.
+ * $fresh = true : jette la connexion courante et en ouvre une nouvelle (scripts longs, après « server has gone away »).
  */
-function getPDO(): PDO {
+function getPDO(bool $fresh = false): PDO {
     static $pdo = null;
+    if ($fresh) $pdo = null;
     if ($pdo === null) {
         $pdo = new PDO(
             'mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4',

@@ -192,7 +192,7 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
                         <div class="widget-title">Recalcul nocturne TMDB</div>
                         <p style="font-size:0.75rem;color:var(--text-dim);margin-bottom:14px;">
                             Recalcule tous les films et séries depuis TMDB (fiches, saga, providers, note Oracle), puis importe les contenus manquants d'Apple TV+, Netflix, Prime Video, Disney+ et Canal+.<br>
-                            Tourne en tâche de fond sur le serveur : tu peux fermer la page. Reprend automatiquement là où il s'est arrêté.
+                            Tourne en tâche de fond sur le serveur : tu peux fermer la page. Se relance tout seul en cas d'arrêt et reprend là où il en était.
                         </p>
                         <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;">
                             <span id="ntState" style="font-size:0.68rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);">Chargement…</span>
@@ -542,6 +542,7 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
             const end = new Date((d.now + d.eta_seconds) * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
             eta = `Fin estimée dans ~${ntDur(d.eta_seconds)} (vers ${end})` + (d.eta_approx ? ' · estimation approximative : elle dépend du nombre de nouveautés à importer' : '');
             if (d.elapsed) eta += ` · écoulé : ${ntDur(d.elapsed)}`;
+            if (d.restarts) eta += ` · relancé automatiquement ${d.restarts} fois`;
             if (d.idle_for > 300) eta += ` · aucune activité depuis ${ntDur(d.idle_for)} (pause TMDB ?)`;
         }
         $('ntEta').textContent = eta;
@@ -561,7 +562,7 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
         start.textContent     = d.state === 'stopped' ? '▶ Reprendre le recalcul' : (d.state === 'finished' ? '↺ Relancer de zéro' : '▶ Lancer le recalcul');
         start.dataset.reset   = d.state === 'finished' ? '1' : '';
         restart.style.display = d.state === 'stopped' ? '' : 'none';
-        if (!d.can_launch && !running) ntMsg('Le serveur interdit de lancer le script depuis le site. En SSH : nohup php TEMP/nuit_tmdb.php >> TEMP/nuit_tmdb.log 2>&1 &', false);
+        if (!d.can_launch && !running) ntMsg('Le serveur interdit de lancer le script depuis le site. En SSH : nohup php TEMP/nuit_tmdb.php --supervise >> TEMP/nuit_tmdb.log 2>&1 &', false);
     }
 
     async function ntRefresh() {

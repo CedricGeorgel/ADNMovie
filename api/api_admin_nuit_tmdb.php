@@ -23,6 +23,8 @@ const NT_SCRIPT = __DIR__ . '/../TEMP/nuit_tmdb.php';
 const NT_STATUS = __DIR__ . '/../TEMP/nuit_tmdb_status.json';
 const NT_PID    = __DIR__ . '/../TEMP/nuit_tmdb.pid';
 const NT_LOG    = __DIR__ . '/../TEMP/nuit_tmdb.log';
+const NT_STOP   = __DIR__ . '/../TEMP/nuit_tmdb.stop';   // arrêt voulu : le superviseur ne relance pas
+const NT_WANT   = __DIR__ . '/../TEMP/nuit_tmdb.want';   // recalcul demandé : le watchdog (cron) peut relancer
 
 function nt_exec_ok(): bool {
     if (!function_exists('exec')) return false;
@@ -116,6 +118,7 @@ if ($action === 'status') {
         'step_unit'   => $st['step_unit'] ?? null,
         'eta_seconds' => $running ? ($st['eta_seconds'] ?? null) : null,
         'eta_approx'  => (bool)($st['eta_approx'] ?? false),
+        'restarts'    => (int)($st['restarts'] ?? 0),
         'elapsed'     => ($running && $st) ? $now - (int)$st['started_at'] : null,
         'idle_for'    => ($running && $st) ? $now - (int)$st['updated_at'] : null,
         'finished_at' => $st['finished_at'] ?? null,
@@ -128,13 +131,13 @@ if ($action === 'status') {
 // ── START ────────────────────────────────────────────────────────────────────
 if ($action === 'start') {
     if (nt_running()) nt_fail('Le recalcul est déjà en cours.');
-    if (!nt_exec_ok()) nt_fail("Le serveur n'autorise pas le lancement de processus depuis le site. Lance en SSH : nohup php TEMP/nuit_tmdb.php >> TEMP/nuit_tmdb.log 2>&1 &");
+    if (!nt_exec_ok()) nt_fail("Le serveur n'autorise pas le lancement de processus depuis le site. Lance en SSH : nohup php TEMP/nuit_tmdb.php --supervise >> TEMP/nuit_tmdb.log 2>&1 &");
     $script = realpath(NT_SCRIPT);
     if (!$script) nt_fail('Script TEMP/nuit_tmdb.php introuvable.');
     $bin = nt_php_bin();
-    if (!$bin) nt_fail("PHP en ligne de commande introuvable sur le serveur. Lance en SSH : nohup php TEMP/nuit_tmdb.php >> TEMP/nuit_tmdb.log 2>&1 &");
+    if (!$bin) nt_fail("PHP en ligne de commande introuvable sur le serveur. Lance en SSH : nohup php TEMP/nuit_tmdb.php --supervise >> TEMP/nuit_tmdb.log 2>&1 &");
 
-    $cmd = 'nohup ' . escapeshellarg($bin) . ' ' . escapeshellarg($script)
+    $cmd = 'nohup ' . escapeshellarg($bin) . ' ' . escapeshellarg($script) . ' --supervise'
          . (!empty($body['reset']) ? ' --reset' : '')
          . ' >> ' . escapeshellarg(NT_LOG) . ' 2>&1 < /dev/null & echo $!';
     $out = [];
@@ -151,6 +154,8 @@ if ($action === 'start') {
 if ($action === 'stop') {
     if (!nt_running()) nt_fail("Le recalcul n'est pas en cours.");
     $pid = (int)nt_pid();
+    @file_put_contents(NT_STOP, (string)time());   // d'abord le drapeau : sans lui, le superviseur relancerait
+    @unlink(NT_WANT);
     if (function_exists('posix_kill')) @posix_kill($pid, 15);
     elseif (nt_exec_ok())              @exec('kill ' . $pid . ' 2>/dev/null');
     nt_out(['stopping' => true]);

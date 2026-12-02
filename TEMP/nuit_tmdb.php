@@ -22,10 +22,18 @@
  * erreurs réseau et 5xx (attentes croissantes jusqu'à ~3 min), pause de 10 min si 30 échecs d'affilée.
  *
  * LANCER (depuis la racine du projet, sur la machine qui a config/secrets.php) :
- *   nohup php TEMP/nuit_tmdb.php >> TEMP/nuit_tmdb.log 2>&1 &
- *   (sur Mac : caffeinate -i nohup php TEMP/nuit_tmdb.php >> TEMP/nuit_tmdb.log 2>&1 &)
+ *   nohup php TEMP/nuit_tmdb.php --supervise >> TEMP/nuit_tmdb.log 2>&1 &
+ *   (sur Mac : caffeinate -i nohup php TEMP/nuit_tmdb.php --supervise >> TEMP/nuit_tmdb.log 2>&1 &)
+ *   Le bouton de l'admin lance exactement cela.
  * SUIVRE :   tail -f TEMP/nuit_tmdb.log
- * ARRÊTER :  kill $(cat TEMP/nuit_tmdb.pid)   — la reprise se fait en relançant la même commande.
+ * ARRÊTER :  php TEMP/nuit_tmdb.php --stop   — la reprise se fait en relançant la même commande.
+ *
+ * RELANCE AUTOMATIQUE
+ *   --supervise : un processus léger surveille le script et le relance (reprise là où il en était) s'il s'arrête
+ *                 sur une erreur, est tué, ou perd la BDD / TMDB. Il abandonne seulement après 10 relances
+ *                 d'affilée sans la moindre progression, ou sur --stop / fin normale.
+ *   --watchdog  : à mettre en cron (ex. toutes les 5 min : php /chemin/TEMP/nuit_tmdb.php --watchdog).
+ *                 Si un recalcul était demandé et que tout a été tué par l'hébergeur, le relance. Sans effet sinon.
  *
  * OPTIONS
  *   --dry-run       Compte le travail à faire et estime la durée. N'écrit rien en BDD.
@@ -33,6 +41,7 @@
  *   --only=refresh  Étapes 1-2 seulement   |   --only=providers  Étape 3 seulement
  *   --max-hours=N   S'arrête proprement après N heures (reprise possible ensuite).
  *   --reset         Oublie la progression et repart de zéro.
+ *   --supervise | --stop | --watchdog   voir « RELANCE AUTOMATIQUE » (--child : usage interne).
  */
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit('CLI uniquement'); }
 
@@ -51,15 +60,28 @@ const STATE_FILE        = __DIR__ . '/nuit_tmdb_state.json';
 const LOCK_FILE         = __DIR__ . '/nuit_tmdb.lock';
 const PID_FILE          = __DIR__ . '/nuit_tmdb.pid';
 const STATUS_FILE       = __DIR__ . '/nuit_tmdb_status.json';   // lu par l'admin (avancement, ETA)
+const SUP_LOCK_FILE     = __DIR__ . '/nuit_tmdb_sup.lock';      // verrou du superviseur
+const WANT_FILE         = __DIR__ . '/nuit_tmdb.want';          // présent = un recalcul est demandé (le watchdog le relance)
+const STOP_FILE         = __DIR__ . '/nuit_tmdb.stop';          // présent = arrêt voulu : ne pas relancer
+const LOG_FILE          = __DIR__ . '/nuit_tmdb.log';
+const SUP_MAX_FAILS     = 10;     // relances d'affilée sans progression avant d'abandonner
+
+/** Clé API refusée : inutile de réessayer. Les erreurs SQL (PDOException est une RuntimeException !) ne passent PAS par là. */
+class TmdbFatal extends RuntimeException {}
 const TMDB_MIN_INTERVAL = 0.07;   // s entre deux requêtes TMDB (~14 req/s)
 const SAVE_EVERY        = 20;     // éléments entre deux sauvegardes de progression
 const PROVIDERS = [350 => 'Apple TV+', 8 => 'Netflix', 119 => 'Prime Video', 337 => 'Disney+', 190 => 'Canal+'];
 
 // ── Options ──────────────────────────────────────────────────────────────────
-$opt = ['dry' => false, 'limit' => 0, 'only' => null, 'maxh' => 0.0, 'reset' => false];
+$opt = ['dry' => false, 'limit' => 0, 'only' => null, 'maxh' => 0.0, 'reset' => false,
+        'supervise' => false, 'child' => false, 'watchdog' => false, 'stop' => false];
 foreach (array_slice($argv, 1) as $a) {
     if ($a === '--dry-run')                              $opt['dry']   = true;
     elseif ($a === '--reset')                            $opt['reset'] = true;
+    elseif ($a === '--supervise')                        $opt['supervise'] = true;
+    elseif ($a === '--child')                            $opt['child'] = true;
+    elseif ($a === '--watchdog')                         $opt['watchdog'] = true;
+    elseif ($a === '--stop')                             $opt['stop'] = true;
     elseif (preg_match('/^--limit=(\d+)$/', $a, $m))     $opt['limit'] = (int)$m[1];
     elseif (preg_match('/^--max-hours=([\d.]+)$/', $a, $m)) $opt['maxh'] = (float)$m[1];
     elseif (preg_match('/^--only=(refresh|providers)$/', $a, $m)) $opt['only'] = $m[1];
@@ -70,21 +92,121 @@ $DEADLINE = $opt['maxh'] > 0 ? time() + (int)($opt['maxh'] * 3600) : 0;
 
 if (!defined('TMDB_API_KEY') || TMDB_API_KEY === '') { fwrite(STDERR, "TMDB_API_KEY manquante (config/secrets.php).\n"); exit(1); }
 
+// ── Modes sans traitement : --stop, --watchdog, --supervise ──────────────────
+if ($opt['stop'])      { cmd_stop(); exit(0); }
+if ($opt['watchdog'])  { cmd_watchdog(); exit(0); }
+if ($opt['supervise']) { run_supervisor($argv); exit(0); }
+
 // ── Verrou anti double-lancement ─────────────────────────────────────────────
 $lock = fopen(LOCK_FILE, 'c');
 if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) { fwrite(STDERR, "Le script tourne déjà (verrou TEMP/nuit_tmdb.lock).\n"); exit(1); }
-if (!$opt['dry']) file_put_contents(PID_FILE, (string)getmypid());
+if (!$opt['dry'] && !$opt['child']) file_put_contents(PID_FILE, (string)getmypid());   // sous superviseur, c'est lui qui tient le pid
 
 // Arrêt demandé (kill / bouton « Arrêter » de l'admin) : sortie propre, la progression est sauvegardée.
 if (function_exists('pcntl_async_signals')) {
     pcntl_async_signals(true);
     foreach ([SIGTERM, SIGINT] as $sig) {
-        pcntl_signal($sig, function () { echo '[' . date('d/m H:i:s') . "] ⏹ Arrêt demandé — progression sauvegardée.\n"; exit(0); });
+        pcntl_signal($sig, function () { echo '[' . date('d/m H:i:s') . "] ⏹ Arrêt demandé — progression sauvegardée.\n"; exit(143); });   // ≠ 0 : un superviseur relance si ce n'est pas un arrêt voulu
     }
 }
 
 // ── Utilitaires ──────────────────────────────────────────────────────────────
 function say(string $msg): void { echo '[' . date('d/m H:i:s') . '] ' . $msg . "\n"; }
+
+// ── Superviseur : relance le script tant qu'il n'a pas fini ──────────────────
+function sup_kill_pid(): void {
+    $pid = (int)@file_get_contents(PID_FILE);
+    if ($pid <= 0) return;
+    // pid périmé (processus mort, numéro réattribué) : on ne tue que si c'est bien notre script
+    $cmd = [];
+    @exec('ps -p ' . $pid . ' -o command= 2>/dev/null', $cmd);
+    if (!isset($cmd[0]) || !str_contains($cmd[0], 'nuit_tmdb.php')) return;
+    if (function_exists('posix_kill')) @posix_kill($pid, 15);
+    else @exec('kill ' . $pid . ' 2>/dev/null');
+}
+
+/** Arrêt voulu : le drapeau empêche toute relance (superviseur et watchdog). */
+function cmd_stop(): void {
+    @file_put_contents(STOP_FILE, (string)time());
+    @unlink(WANT_FILE);
+    sup_kill_pid();
+    say('Arrêt demandé. La progression est conservée ; relancer la même commande pour reprendre.');
+}
+
+/** Pour le cron : si un recalcul est demandé et que plus rien ne tourne (tué par l'hébergeur…), on le relance. */
+function cmd_watchdog(): void {
+    if (!is_file(WANT_FILE) || is_file(STOP_FILE)) return;
+    $l = @fopen(SUP_LOCK_FILE, 'c');
+    if (!$l || !flock($l, LOCK_EX | LOCK_NB)) return;      // déjà en cours : rien à faire
+    flock($l, LOCK_UN); fclose($l);
+    if (!function_exists('exec')) { say('Watchdog : exec() indisponible, relance impossible.'); return; }
+    @exec('nohup ' . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__FILE__) . ' --supervise >> ' . escapeshellarg(LOG_FILE) . ' 2>&1 < /dev/null &');
+    say('Watchdog : le recalcul était interrompu — superviseur relancé.');
+}
+
+function sup_state_hash(): string {
+    clearstatcache();
+    return is_file(STATE_FILE) ? (string)md5_file(STATE_FILE) : '';
+}
+
+function run_supervisor(array $argv): void {
+    $lock = fopen(SUP_LOCK_FILE, 'c');
+    if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) { fwrite(STDERR, "Un superviseur tourne déjà.\n"); exit(1); }
+    file_put_contents(PID_FILE, (string)getmypid());
+    @unlink(STOP_FILE);
+    file_put_contents(WANT_FILE, (string)time());
+
+    $stopping = false; $child = null;
+    if (function_exists('pcntl_async_signals')) {
+        pcntl_async_signals(true);
+        foreach ([SIGTERM, SIGINT] as $sig) {
+            pcntl_signal($sig, function () use (&$stopping, &$child) {
+                $stopping = true;
+                if (is_resource($child)) @proc_terminate($child, SIGTERM);
+            });
+        }
+    }
+
+    $args  = array_values(array_filter(array_slice($argv, 1), fn($a) => $a !== '--supervise'));
+    $args[] = '--child';
+    $fails = 0; $restarts = 0; $reason = null;
+    say('═══ Superviseur démarré (pid ' . getmypid() . ') ═══');
+
+    while (!$stopping && !is_file(STOP_FILE)) {
+        $before = sup_state_hash();
+        $env    = ['NT_SUP_PID' => (string)getmypid(), 'NT_RESTARTS' => (string)$restarts] + getenv();
+        $child  = @proc_open([PHP_BINARY, __FILE__, ...$args], [0 => ['file', '/dev/null', 'r'], 1 => STDOUT, 2 => STDERR], $pipes, null, $env);
+        if (!is_resource($child)) { say('✗ Impossible de lancer le script.'); $reason = 'abandon'; break; }
+
+        $code = -1;
+        while (true) {
+            $s = proc_get_status($child);
+            if (!$s['running']) { $code = !empty($s['signaled']) ? 128 + (int)$s['termsig'] : (int)$s['exitcode']; break; }
+            usleep(500000);
+        }
+        proc_close($child); $child = null;
+
+        if ($stopping || is_file(STOP_FILE)) break;
+        if ($code === 0) { $reason = 'fini'; break; }
+        if ($code === 1) { say('✗ Erreur de configuration (voir ci-dessus) — pas de relance.'); $reason = 'abandon'; break; }
+
+        $progress = sup_state_hash() !== $before;
+        $fails    = $progress ? 0 : $fails + 1;
+        if ($fails >= SUP_MAX_FAILS) {
+            say('✗ ' . SUP_MAX_FAILS . ' relances d\'affilée sans progression — abandon. Relancer à la main une fois le problème réglé.');
+            $reason = 'abandon'; break;
+        }
+        $restarts++;
+        $wait = $progress ? 15 : min(600, 30 * (2 ** ($fails - 1)));
+        say("↻ Le script s'est arrêté (code {$code}) — relance n°{$restarts} dans {$wait} s" . ($progress ? '' : " (aucune progression : {$fails}/" . SUP_MAX_FAILS . ')'));
+        for ($i = 0; $i < $wait && !$stopping && !is_file(STOP_FILE); $i++) sleep(1);
+    }
+
+    // Tué de l'extérieur (SIGTERM sans notre drapeau) : on garde « WANT » pour que le watchdog puisse relancer.
+    if ($reason !== null || is_file(STOP_FILE)) @unlink(WANT_FILE);
+    @unlink(PID_FILE);
+    say($reason === 'fini' ? '═══ Superviseur : terminé ═══' : '═══ Superviseur arrêté ═══');
+}
 
 function fmt_duration(float $s): string {
     $s = (int)round($s);
@@ -122,7 +244,7 @@ function tmdb_get(string $path, array $params = []): array {
             if (is_array($json)) return ['status' => 200, 'json' => $json];
         }
         if ($status === 404) return ['status' => 404, 'json' => null];
-        if ($status === 401) throw new RuntimeException('TMDB a refusé la clé API (401) — arrêt.');
+        if ($status === 401) throw new TmdbFatal('TMDB a refusé la clé API (401) — arrêt.');
         if ($status >= 400 && $status < 500 && $status !== 429) return ['status' => $status, 'json' => null];
 
         if ($try < count($delays)) {
@@ -405,9 +527,58 @@ function track_failure(bool $failed): void {
     $consecutive = 0;
 }
 
+function db_session_init(): void {
+    try { getPDO()->exec('SET SESSION wait_timeout = 86400'); } catch (Throwable $e) { /* non bloquant */ }
+}
+
+/** Connexion coupée par le serveur (timeout, redémarrage, trop de connexions…). */
+function db_conn_lost(Throwable $e): bool {
+    $m = $e->getMessage();
+    foreach (['gone away', 'Lost connection', 'Connection refused', 'Too many connections', 'SQLSTATE[HY000] [2002]', 'SQLSTATE[HY000] [2006]', 'SQLSTATE[HY000] [2013]'] as $needle) {
+        if (str_contains($m, $needle)) return true;
+    }
+    return false;
+}
+/** Deadlock / délai de verrou dépassé : ça passe presque toujours au deuxième essai. */
+function db_transient(Throwable $e): bool {
+    $m = $e->getMessage();
+    return str_contains($m, 'Deadlock') || str_contains($m, 'Lock wait timeout');
+}
+
+/** Rouvre la connexion BDD, avec des attentes croissantes (jusqu'à ~8 min au total). */
+function db_reconnect(): bool {
+    foreach ([0, 5, 15, 45, 120, 300] as $wait) {
+        if ($wait) { say("  ⚠ BDD injoignable — nouvel essai dans {$wait}s"); sleep($wait); }
+        try { getPDO(true)->query('SELECT 1'); db_session_init(); if ($wait) say('  ✔ BDD de nouveau joignable'); return true; }
+        catch (Throwable $e) { /* on réessaie */ }
+    }
+    return false;
+}
+
 function db_alive(): void {
-    try { getPDO()->query('SELECT 1'); }
-    catch (Throwable $e) { save_state(); say('✗ Connexion BDD perdue (' . $e->getMessage() . ') — arrêt. Relancer la même commande pour reprendre.'); exit(2); }
+    try { getPDO()->query('SELECT 1'); return; } catch (Throwable $e) { /* on tente de rouvrir */ }
+    if (!db_reconnect()) { save_state(); say('✗ Connexion BDD perdue — arrêt (le superviseur réessaiera).'); exit(2); }
+}
+
+/**
+ * Traite UN élément sans jamais faire tomber le script : une erreur SQL ou réseau compte comme « échec » de cet
+ * élément et on passe au suivant. Deadlock ou connexion coupée : un second essai (après reconnexion).
+ * Seule TmdbFatal (clé refusée) remonte.
+ */
+function call_item(callable $fn, string $what): string {
+    for ($attempt = 1; ; $attempt++) {
+        try { return $fn(); }
+        catch (TmdbFatal $e) { throw $e; }
+        catch (Throwable $e) {
+            say("  ✗ {$what} : " . $e->getMessage());
+            if ($attempt === 1 && db_conn_lost($e)) {
+                if (!db_reconnect()) { save_state(); say('✗ Connexion BDD perdue — arrêt (le superviseur réessaiera).'); exit(2); }
+                continue;
+            }
+            if ($attempt === 1 && db_transient($e)) { sleep(3); continue; }
+            return 'error';
+        }
+    }
 }
 
 // ── Étapes ───────────────────────────────────────────────────────────────────
@@ -508,7 +679,7 @@ function prog_write(bool $running, ?bool $finished = null): void {
     $est = prog_estimate();
     $cur = $PROG['cur'] ? ($PROG['steps'][$PROG['cur']] ?? null) : null;
     $data = [
-        'running' => $running, 'finished' => (bool)$finished, 'pid' => getmypid(),
+        'running' => $running, 'finished' => (bool)$finished, 'pid' => (int)(getenv('NT_SUP_PID') ?: getmypid()), 'restarts' => (int)getenv('NT_RESTARTS'),
         'started_at' => $PROG['started'], 'updated_at' => time(),
         'step_index' => $cur['index'] ?? 0, 'step_count' => count($PROG['steps']), 'step_label' => $cur['label'] ?? '',
         'step_done' => $cur['done'] ?? null, 'step_total' => $cur['total'] ?? null, 'step_unit' => $cur['unit'] ?? '',
@@ -524,7 +695,7 @@ function prog_shutdown(): void {
     global $PROG, $opt;
     $all = $PROG['steps'] && !$opt['limit'] && !array_filter($PROG['steps'], fn($st) => !$st['finished']);
     prog_write(false, $all);
-    @unlink(PID_FILE);
+    if (!$opt['child']) @unlink(PID_FILE);
 }
 
 /** Rafraîchit tous les films ou séries de la BDD (curseur = dernier id traité). */
@@ -546,13 +717,8 @@ function step_refresh(string $key, string $label, string $table, string $idCol, 
             check_deadline();
             if ($opt['limit'] && $n >= $opt['limit']) break 2;
 
-            try { $res = $fn((int)$row['tmdb_id'], $st); }
-            catch (RuntimeException $e) { save_state(); say('✗ ' . $e->getMessage()); exit(2); }
-            catch (Throwable $e) {
-                $res = 'error';
-                say("  ✗ {$label} #{$row['tmdb_id']} : " . $e->getMessage());
-                if (str_contains($e->getMessage(), 'gone away')) db_alive();
-            }
+            try { $res = call_item(function () use ($fn, $row, &$st) { return $fn((int)$row['tmdb_id'], $st); }, "{$label} #{$row['tmdb_id']}"); }
+            catch (TmdbFatal $e) { save_state(); say('✗ ' . $e->getMessage()); exit(1); }
             $st[$res === 'new' ? 'new' : $res]++;
             track_failure($res === 'error');
 
@@ -592,10 +758,8 @@ function step_provider(string $key, int $pid, string $type): void {
         check_deadline();
         $r = tmdb_get("/discover/{$type}", ['with_watch_providers' => $pid, 'watch_region' => 'FR', 'sort_by' => 'popularity.desc', 'page' => $page]);
         if (!$r['json']) {
-            say("  ✗ Discover page {$page} : échec ({$r['status']}) — étape interrompue, relancer pour reprendre.");
-            track_failure(true);
             save_state();
-            return;
+            throw new RuntimeException("Discover page {$page} : échec ({$r['status']}) — TMDB indisponible ?");
         }
         $totalPages = min((int)($r['json']['total_pages'] ?? 1), 500);   // plafond TMDB
         if ($opt['limit']) $totalPages = min($totalPages, max(1, (int)ceil($opt['limit'] / 20)));
@@ -608,19 +772,16 @@ function step_provider(string $key, int $pid, string $type): void {
             $n++;
 
             try {
-                $row = db_fetch_one(
-                    "SELECT (providers_updated_at IS NULL OR providers_updated_at < ?) AS stale FROM {$table} WHERE tmdb_id = ?",
-                    [$started, $id]
-                );
-                if (!$row)               { $res = $isTv ? process_series($id, $st) : process_movie($id, $st); }
-                elseif ($row['stale'])   { $res = refresh_providers_only($type, $id); $res = $res === 'ok' ? 'prov_only' : $res; }
-                else                     { $res = 'skipped'; }
-            } catch (RuntimeException $e) { save_state(); say('✗ ' . $e->getMessage()); exit(2); }
-            catch (Throwable $e) {
-                $res = 'error';
-                say("  ✗ {$label} #{$id} : " . $e->getMessage());
-                if (str_contains($e->getMessage(), 'gone away')) db_alive();
-            }
+                $res = call_item(function () use ($table, $started, $id, $isTv, $type, &$st) {
+                    $row = db_fetch_one(
+                        "SELECT (providers_updated_at IS NULL OR providers_updated_at < ?) AS stale FROM {$table} WHERE tmdb_id = ?",
+                        [$started, $id]
+                    );
+                    if (!$row)             return $isTv ? process_series($id, $st) : process_movie($id, $st);
+                    if ($row['stale'])     { $r = refresh_providers_only($type, $id); return $r === 'ok' ? 'prov_only' : $r; }
+                    return 'skipped';
+                }, "{$label} #{$id}");
+            } catch (TmdbFatal $e) { save_state(); say('✗ ' . $e->getMessage()); exit(1); }
             $st[$res]++;
             track_failure($res === 'error');
             prog_tick();
@@ -663,7 +824,7 @@ if ($opt['dry']) {
 // ── Lancement ────────────────────────────────────────────────────────────────
 if ($opt['reset'] && is_file(STATE_FILE)) { unlink(STATE_FILE); say('Progression effacée (--reset).'); }
 
-try { getPDO()->exec('SET SESSION wait_timeout = 86400'); } catch (Throwable $e) { /* non bloquant */ }
+db_session_init();
 $STATE = $PERSIST ? load_state() : [];
 if (empty($STATE['db_started'])) {
     $STATE = ['started_at' => date('Y-m-d H:i:s'), 'db_started' => db_fetch_one('SELECT NOW() AS n')['n'], 'steps' => []];
@@ -694,13 +855,17 @@ try {
         if (!empty($STATE['steps'][$key]['done'])) { say("⏭ {$label} : déjà terminé"); continue; }
         $run();
     }
+} catch (TmdbFatal $e) {
+    save_state();
+    say('✗ ' . $e->getMessage());
+    exit(1);
 } catch (Throwable $e) {
     save_state();
-    say('✗ Arrêt sur erreur : ' . $e->getMessage() . ' — relancer la même commande pour reprendre.');
+    say('✗ Arrêt sur erreur : ' . $e->getMessage() . ' — ' . ($opt['child'] ? 'le superviseur relance.' : 'relancer la même commande pour reprendre.'));
     exit(2);
 }
 
 say('═══ TERMINÉ en ' . fmt_duration(microtime(true) - $tAll) . ' ═══');
 foreach ($STATE['steps'] as $k => $s) say(sprintf('  %-12s %s', $k, stats_line($s['stats'] ?? [])));
 if ($PERSIST) say('Pour tout refaire depuis zéro : php TEMP/nuit_tmdb.php --reset');
-@unlink(PID_FILE);
+if (!$opt['child']) @unlink(PID_FILE);

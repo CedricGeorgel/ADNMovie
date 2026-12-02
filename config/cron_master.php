@@ -17,6 +17,12 @@ require_once __DIR__ . '/../functions/auth_role_helper.php';
 $isServerCron = (php_sapi_name() === 'cli'); // jamais déduit de REMOTE_ADDR (absent = non fiable)
 $isAdmin = has_role('admin');
 
+// Recalcul nocturne TMDB (admin) : s'il était demandé et que tout a été tué (hébergeur), on le relance.
+// Sans effet si rien n'est demandé ou si ça tourne déjà.
+if ($isServerCron && is_file(__DIR__ . '/../TEMP/nuit_tmdb.want')) {
+    @exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/../TEMP/nuit_tmdb.php') . ' --watchdog > /dev/null 2>&1');
+}
+
 if (!$isServerCron && !$isAdmin) {
     http_response_code(403);
     die("Accès refusé.");
