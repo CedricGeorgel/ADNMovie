@@ -1728,20 +1728,17 @@ body.konami-mode img {
 }
 
 .adn-row-name {
-    font-size: 0.65rem;
-    color: #64748b;            /* borne non retenue : atténuée */
+    font-size: 0.7rem;
+    color: #64748b;
     font-weight: 400;
     line-height: 1.25;
 }
 
-/* Les deux bornes : la borne vers laquelle penche le membre est claire et grasse */
-.adn-pole.is-lean {
-    color: var(--text-main);
-    font-weight: 700;
-}
-.adn-pole-sep { margin: 0 2px; opacity: .6; }
-/* le ↔ reste collé à la borne qui le suit : si ça passe à la ligne, c'est « ↔ Complexe » ensemble */
-.adn-nowrap { white-space: nowrap; }
+/* Seule la borne choisie est écrite, en gras, dans la couleur de la barre correspondante de l'hélice */
+.adn-pole { font-weight: 700; }
+.adn-pole.is-pos  { color: #B8A7E7; }   /* lavande : penche vers la borne « positive » */
+.adn-pole.is-neg  { color: #E8C07A; }   /* ambre   : penche vers la borne « négative » */
+.adn-pole.is-even { color: #64748b; font-weight: 400; }
 
 .adn-row-score {
     font-size: 0.65rem;
@@ -1775,7 +1772,7 @@ body.konami-mode img {
 @media (max-width: 600px) {
     .adn-helix-col   { width: 90px; }
     .adn-col-title   { font-size: 0.65rem; }
-    .adn-row-name    { font-size: 0.56rem; }
+    .adn-row-name    { font-size: 0.62rem; }
     .adn-row-score   { font-size: 0.58rem; }
     .adn-row--nodata .adn-row-score { font-size: 0.52rem; }
     .adn-cols        { gap: 6px; }
