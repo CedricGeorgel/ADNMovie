@@ -94,7 +94,7 @@ $profileStats = db_fetch_one(
                         <h1 class="user-name" style="margin:0 0 5px 0; font-size:1.4rem;"><?= h($targetUser['username']) ?></h1>
                         <?= render_role_badge($targetUser['role'] ?? 'user') ?>
                     </div>
-                    <span style="color:var(--text-dim); font-size:0.7em;">Membre depuis le <?= $accountCreationDate ?></span>
+                    <span style="color:var(--text-dim); font-size:0.7em;">Spécimen depuis le <?= $accountCreationDate ?></span>
 
                     <div class="user-stats-bar">
                         <span class="user-stat-item" data-label="Liens">

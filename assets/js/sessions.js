@@ -24,7 +24,7 @@ function joinRoomByCode() {
     const code = codeInput.value.trim().toUpperCase(); 
 
     if (!code) {
-        return alert("Veuillez saisir un code de session valide.");
+        return alert("Veuillez saisir un code de séance valide.");
     }
 
     fetch('api/api_room_manage.php', {
@@ -179,12 +179,12 @@ function openManageMembersModal() {
     modal.innerHTML = `
         <div class="modal-content">
             <button class="modal-close" onclick="closeModal('manageMembersModal')">&times;</button>
-            <h3 style="margin-bottom: 20px;">MANAGER LA SESSION</h3>
+            <h3 style="margin-bottom: 20px;">GÉRER LA SÉANCE</h3>
 
-            ${memberNodes.length > 1 ? membersListHtml : '<p style="color:var(--text-dim); margin-bottom:20px;">Vous êtes actuellement le seul membre de cette session.</p>'}
+            ${memberNodes.length > 1 ? membersListHtml : '<p style="color:var(--text-dim); margin-bottom:20px;">Vous êtes actuellement le seul spécimen de cette séance.</p>'}
 
             <div style="margin-top: 30px; padding-top: 20px; border-top: 1px dashed var(--border);">
-                <button onclick="executeRoomAction('close')" class="btn-base" style="width:100%; background:darkred; color:white; font-weight:bold;">Clôturer définitivement la session</button>
+                <button onclick="executeRoomAction('close')" class="btn-base" style="width:100%; background:darkred; color:white; font-weight:bold;">Clôturer définitivement la séance</button>
             </div>
         </div>
     `;
@@ -197,9 +197,9 @@ function executeRoomAction(action, targetId = '') {
     let message = "";
 
     // Validation des doutes et sécurisation de l'action
-    if (action === 'kick') message = "Êtes-vous certain de vouloir exclure ce membre ?";
-    if (action === 'ban') message = "Bannir ce membre lui interdira de revenir. Confirmer ?";
-    if (action === 'close') message = "ATTENTION : Clôturer la session est irréversible. Tout le monde sera expulsé. Continuer ?";
+    if (action === 'kick') message = "Êtes-vous certain de vouloir exclure ce spécimen ?";
+    if (action === 'ban') message = "Bannir ce spécimen lui interdira de revenir. Confirmer ?";
+    if (action === 'close') message = "ATTENTION : Clôturer la séance est irréversible. Tout le monde sera expulsé. Continuer ?";
 
     if (!confirm(message)) return;
 

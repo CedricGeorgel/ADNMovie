@@ -56,13 +56,13 @@ function notify_room_message(string $roomId, string $senderUserId, array $exclud
 
         db_execute(
             "INSERT INTO notifications (user_id, type, source_id, title, link, is_read, created_at)
-             VALUES (?, 'message', ?, 'Nouveau message dans votre session', ?, 0, NOW())
+             VALUES (?, 'message', ?, 'Nouveau message dans votre séance', ?, 0, NOW())
              ON DUPLICATE KEY UPDATE created_at = NOW(), is_read = 0",
             [$m['user_id'], $roomId, "session.php?id={$roomId}"]
         );
 
         if (!$alreadyUnread) {
-            send_push_to_user($m['user_id'], 'ADN Movie', 'Nouveau message dans votre session', "session.php?id={$roomId}");
+            send_push_to_user($m['user_id'], 'ADN Movie', 'Nouveau message dans votre séance', "session.php?id={$roomId}");
         }
     }
 }
@@ -243,9 +243,9 @@ function notify_friend_request(string $fromUserId, string $fromUsername, string 
         "INSERT INTO notifications (user_id, type, source_id, title, link, is_read, created_at)
          VALUES (?, 'mention', ?, ?, ?, 0, NOW())
          ON DUPLICATE KEY UPDATE title = VALUES(title), created_at = NOW(), is_read = 0",
-        [$toUserId, $fromUserId, "{$fromUsername} vous a envoyé une demande d'ami", "adn.php?id={$fromUserId}"]
+        [$toUserId, $fromUserId, "{$fromUsername} souhaite tisser un lien avec vous", "adn.php?id={$fromUserId}"]
     );
-    send_push_to_user($toUserId, 'ADN Movie', "{$fromUsername} vous a envoyé une demande d'ami", "adn.php?id={$fromUserId}");
+    send_push_to_user($toUserId, 'ADN Movie', "{$fromUsername} souhaite tisser un lien avec vous", "adn.php?id={$fromUserId}");
 }
 
 /**
@@ -256,9 +256,9 @@ function notify_friend_accepted(string $fromUserId, string $fromUsername, string
         "INSERT INTO notifications (user_id, type, source_id, title, link, is_read, created_at)
          VALUES (?, 'mention', ?, ?, ?, 0, NOW())
          ON DUPLICATE KEY UPDATE title = VALUES(title), created_at = NOW(), is_read = 0",
-        [$toUserId, $fromUserId, "{$fromUsername} a accepté votre demande d'ami", "chat.php?with={$fromUserId}"]
+        [$toUserId, $fromUserId, "{$fromUsername} a tissé un lien avec vous", "chat.php?with={$fromUserId}"]
     );
-    send_push_to_user($toUserId, 'ADN Movie', "{$fromUsername} a accepté votre demande d'ami", "chat.php?with={$fromUserId}");
+    send_push_to_user($toUserId, 'ADN Movie', "{$fromUsername} a tissé un lien avec vous", "chat.php?with={$fromUserId}");
 }
 
 /**

@@ -14,7 +14,7 @@ $userId = $_SESSION['user_id'];
 $currentUser = get_user_by_id($userId);
 
 if (!$currentUser) {
-    die("Erreur : Utilisateur introuvable.");
+    die("Erreur : Spécimen introuvable.");
 }
 
 $myRooms     = get_user_rooms($userId);
@@ -25,7 +25,7 @@ $allUsers    = get_users_directory();
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Mes Sessions</title>
+    <title>Mes Séances · ADN Movie</title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">
     <meta property="og:site_name" content="ADN Movie">
@@ -67,12 +67,12 @@ $allUsers    = get_users_directory();
                 endforeach; ?>
             </div>
             <?php else: ?>
-            <div class="empty-state"><p>Aucune session active. Créez-en une ou utilisez un code d'invitation.</p></div>
+            <div class="empty-state"><p>Aucune séance active. Créez-en une ou utilisez un code d'invitation.</p></div>
             <?php endif; ?>
 
             <?php if (!empty($publicRooms)): ?>
             <section style="margin-top:40px;">
-                <h2 style="font-size:0.7rem;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin-bottom:20px;">Sessions publiques</h2>
+                <h2 style="font-size:0.7rem;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin-bottom:20px;">Séances publiques</h2>
                 <div class="rooms-grid">
                     <?php foreach ($publicRooms as $room):
                         $host = $allUsers[$room['host_id']] ?? null;

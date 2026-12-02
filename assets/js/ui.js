@@ -225,10 +225,10 @@ function openCreateRoomModal() {
     modal.innerHTML = `
         <div class="modal-content">
             <button class="modal-close" onclick="closeModal('createRoomModal')">&times;</button>
-            <h3>CRÉER UNE SESSION</h3>
+            <h3>CRÉER UNE SÉANCE</h3>
             <form id="createRoomForm" style="margin-top:20px;" onsubmit="submitCreateRoom(); return false;">
                 <div class="slider-group">
-                    <label class="slider-labels">NOM DE LA SESSION</label>
+                    <label class="slider-labels">NOM DE LA SÉANCE</label>
                     <input type="text" name="room_name" placeholder="ex: Soirée Pizza" class="input-room-create">
                 </div>
                 <div style="display:flex;gap:10px;margin-top:16px;">
@@ -242,7 +242,7 @@ function openCreateRoomModal() {
                     </label>
                 </div>
                 <div class="modal-actions" style="margin-top:20px;">
-                    <button type="submit" class="btn-base active">Lancer la session</button>
+                    <button type="submit" class="btn-base active">Lancer la séance</button>
                 </div>
             </form>
         </div>`;
@@ -252,7 +252,7 @@ function openCreateRoomModal() {
 function submitCreateRoom() {
     const nameInput = document.querySelector('input[name="room_name"]');
     const name = nameInput ? nameInput.value.trim() : "";
-    if (!name) return alert("Donne un nom à ta session !");
+    if (!name) return alert("Donnez un nom à votre séance.");
 
     const visibilityEl = document.querySelector('input[name="room_visibility"]:checked');
     const isPublic = visibilityEl ? visibilityEl.value : '0';

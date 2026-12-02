@@ -124,7 +124,7 @@ $conversations = get_dm_conversations($currentUserId);
                         <div style="flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:var(--text-dim);text-align:center;padding:40px;">
                             <div style="font-size:2rem;opacity:0.3;">💬</div>
                             <div style="font-size:0.85rem;font-weight:600;">Sélectionnez une conversation</div>
-                            <div style="font-size:0.75rem;">Choisissez un ami dans la liste pour commencer à écrire.</div>
+                            <div style="font-size:0.75rem;">Choisissez un lien dans la liste pour commencer à écrire.</div>
                         </div>
 
                     <?php endif; ?>

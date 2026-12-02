@@ -93,7 +93,7 @@ try {
     db_execute(
         'INSERT INTO users (id, username, email, avatar, is_anonymized, created_at, last_login)
          VALUES (?, ?, NULL, NULL, 1, NOW(), NOW())',
-        [$ghostId, 'Utilisateur supprimé #' . substr($ghostId, -4)]
+        [$ghostId, 'Spécimen supprimé #' . substr($ghostId, -4)]
     );
 
     db_commit();

@@ -120,7 +120,7 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
                         <h1 id="mainUsername" class="user-name" style="margin:0 0 5px 0; font-size:1.4rem;"><?= h($user['username']) ?></h1>
                         <?= render_role_badge($user['role'] ?? 'user') ?>
                     </div>
-                    <span style="color:var(--text-dim); font-size:0.7em;">Membre depuis le <?= $accountCreationDate ?></span>
+                    <span style="color:var(--text-dim); font-size:0.7em;">Spécimen depuis le <?= $accountCreationDate ?></span>
 
                     <div class="user-stats-bar">
                         <?php if (false): // SOCIAL — stat Liens ?>
@@ -507,12 +507,12 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
 
                 <div class="dash-column dash-sessions">
                     <div class="dash-card-header" style="display:flex;justify-content:space-between;align-items:center;">
-                        <h4>SESSIONS ACTIVES</h4>
+                        <h4>SÉANCES ACTIVES</h4>
                         <a href="rooms.php" class="view-all" style="font-size:0.7rem;color:var(--pastel-blue);font-weight:bold;">Ouvrir</a>
                     </div>
                     <div class="rooms-grid-mini" style="margin-top:15px;">
                         <?php if (empty($myActiveRooms)): ?>
-                            <div class="empty-placeholder"><p>Aucune session active.</p></div>
+                            <div class="empty-placeholder"><p>Aucune séance active.</p></div>
                         <?php else: ?>
                             <?php foreach ($myActiveRooms as $room):
                                 $host = $allUsers[$room['host_id']] ?? null;
@@ -554,7 +554,7 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
                 ) ?: [];
                 ?>
                 <?php if (empty($myContents)): ?>
-                    <p style="font-size:0.78rem;color:var(--text-dim);margin-top:12px;">Vous n'avez pas encore de listes ou de critiques.</p>
+                    <p style="font-size:0.78rem;color:var(--text-dim);margin-top:12px;">Vous n'avez pas encore de listes ni d'archives.</p>
                 <?php else: ?>
                 <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
                     <?php foreach ($myContents as $c): renderContentRow($c); endforeach; ?>

@@ -83,7 +83,7 @@ if (!$userId) {
 }
 
 $user = get_user_by_id($userId);
-if (!$user || !empty($user['is_anonymized'])) { http_response_code(404); die('Profil introuvable.'); }
+if (!$user || !empty($user['is_anonymized'])) { http_response_code(404); die('Séquence introuvable.'); }
 
 // Accès réservé au propriétaire du profil (les admins peuvent voir tous les profils)
 if (!$currentUserId) { header('Location: login.php'); exit; }

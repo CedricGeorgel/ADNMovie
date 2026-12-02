@@ -84,7 +84,7 @@ $memberCount = count($room['members']);
 
             <header class="session-header">
                 <div class="session-title-block" style="width:100%;">
-                    <span class="session-badge"><?= !empty($room['is_public']) ? 'Session Publique' : 'Session Privée' ?></span>
+                    <span class="session-badge"><?= !empty($room['is_public']) ? 'Séance Publique' : 'Séance Privée' ?></span>
                     <h1><?= h($room['name']) ?></h1>
                     <code class="room-id-display" onclick="copyToClipboard('<?= h($roomId) ?>')">Code : <?= h($roomId) ?></code>
                     <?php if ($isHost): ?>

@@ -153,7 +153,7 @@ $pageTitle  = htmlspecialchars($ogTitle, ENT_QUOTES, 'UTF-8') . ' | ADN Movie';
     <div class="container">
         <?php renderHeader($currentUser); ?>
         <main style="margin-top:30px;">
-            <a href="session.php?id=<?= h($event['room_id']) ?>" class="back-link">← Retour à la session</a>
+            <a href="session.php?id=<?= h($event['room_id']) ?>" class="back-link">← Retour à la séance</a>
             <div class="user-dashboard-split">
                 <div class="dash-column" style="flex:2;">
                     <div class="event-hero">

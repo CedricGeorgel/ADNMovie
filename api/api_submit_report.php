@@ -45,7 +45,7 @@ try {
 
     // Récupérer le username pour la notification
     $user = db_fetch_one('SELECT username FROM users WHERE id = ?', [$userId]);
-    $username = $user['username'] ?? 'Utilisateur';
+    $username = $user['username'] ?? 'Spécimen';
 
     try {
         notify_admins_report($username, $type, $title, $reportId);

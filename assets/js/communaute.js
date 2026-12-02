@@ -44,7 +44,7 @@ function renderMemberCard(m) {
                 <div class="member-card-stats">
                     <span title="Liens">${SVG.amis} ${m.friend_count}</span>
                     <span title="Analyses">${SVG.analyses} ${m.rating_count}</span>
-                    <span title="Commentaires">${SVG.commentaires} ${m.comment_count}</span>
+                    <span title="Archives de pensées">${SVG.commentaires} ${m.comment_count}</span>
                     <span title="Archives">${SVG.archives} ${m.content_count}</span>
                 </div>
             </div>
