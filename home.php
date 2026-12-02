@@ -45,6 +45,13 @@ function homeCache(string $key, callable $fn, int $ttl = 3600): array {
     return $data;
 }
 
+// Sections communautaires masquées tant que le site a peu d'activité.
+// Passer à true pour réafficher : Nouveaux épisodes, Ce qui agite la communauté, Souches Instables, ADN Piliers.
+const HOME_SHOW_COMMUNITY_SECTIONS = false;
+
+$agitating = $blindSpots = $recentSeriesEpisodes = $classics = [];
+
+if (HOME_SHOW_COMMUNITY_SECTIONS) {
 // ── POLARISATION (films + séries) ─────────────────────────────────────────────
 $agitating = homeCache('agitating', fn() => db_fetch_all(
     "(SELECT DISTINCT m.tmdb_id AS id, m.title, m.poster, m.year, m.polarization_index, 'movie' AS content_type
@@ -80,6 +87,7 @@ $blindSpots = homeCache('blind_spots', fn() => db_fetch_all(
       GROUP BY s.tmdb_id HAVING adn_strength > 4)
      ORDER BY adn_strength DESC LIMIT 12"
 ));
+}
 
 // ── ACTU SÉRIES (via table series_now_airing alimentée par le CRON) ──────────
 $nowAiringRows = db_fetch_all(
@@ -99,8 +107,8 @@ foreach ($nowAiringRows as $s) {
     ];
 }
 
+if (HOME_SHOW_COMMUNITY_SECTIONS) {
 // ── NOUVEAUX ÉPISODES (séries suivies par l'utilisateur) ─────────────────────
-$recentSeriesEpisodes = [];
 if ($userId) {
     $recentSeriesEpisodes = db_fetch_all(
         "SELECT s.tmdb_id AS id, s.title, s.poster, s.year,
@@ -137,6 +145,7 @@ $classics = db_fetch_all(
      ORDER BY total_votes DESC, adn_strength DESC
      LIMIT 12"
 );
+}
 ?>
 <!DOCTYPE html>
 <html lang="fr">
