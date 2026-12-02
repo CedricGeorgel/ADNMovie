@@ -165,10 +165,10 @@ try {
     error_log("Failed to create watch_progress table: " . $e->getMessage());
 }
 
-// Ajout colonne status sur series si absente
-try {
-    getPDO()->exec("ALTER TABLE series ADD COLUMN status VARCHAR(50) NULL AFTER total_seasons");
-} catch (Throwable $e) { /* colonne déjà présente */ }
+// Ajout colonne status sur series si absente (SHOW COLUMNS évite le try/catch silencieux)
+if (empty(getPDO()->query("SHOW COLUMNS FROM series LIKE 'status'")->fetchAll())) {
+    getPDO()->exec("ALTER TABLE series ADD COLUMN status VARCHAR(50) NULL");
+}
 // Création de la table series_episodes si elle n'existe pas
 try {
     getPDO()->exec("

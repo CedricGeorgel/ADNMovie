@@ -256,8 +256,7 @@ if ($userId && isset($seriesLocalId)) {
             'SELECT 1 FROM watch_progress WHERE user_id = ? AND content_type = "tv" AND tmdb_id = ? LIMIT 1',
             [$userId, $tmdbId]
         );
-        if (!$hasWatched && !empty($content['total_seasons'])) {
-            // Première saison réelle selon TMDB (parfois numérotée 1, mais vérifier)
+        if (!$hasWatched) {
             $firstSeason = 1;
             foreach ($content['seasons'] ?? [] as $s) {
                 if ((int)($s['season_number'] ?? 0) >= 1) { $firstSeason = (int)$s['season_number']; break; }
@@ -310,22 +309,29 @@ if ($userId && isset($seriesLocalId)) {
     $seriesTitle = $seriesData ? $seriesData['title'] : '';
     if ($seriesData) upsert_series_metadata($tmdbId, $seriesData);
 
-    // Épisode suivant via données TMDB (cache 24h — plus fiable que series_episodes)
+    // Épisode suivant via données TMDB
     $nextEpisode = null;
     $seasonData  = fetch_tmdb_season($tmdbId, (int)$season);
     if ($seasonData) {
-        $epNums = array_column($seasonData['episodes'] ?? [], 'episode_number');
+        // Cast en int + exclure épisode 0 (spéciaux TMDB)
+        $epNums = array_values(array_filter(
+            array_map('intval', array_column($seasonData['episodes'] ?? [], 'episode_number')),
+            fn($n) => $n > 0
+        ));
         sort($epNums);
-        $curIdx = array_search((int)$episode, $epNums);
+        $curIdx = array_search((int)$episode, $epNums, true); // strict
         if ($curIdx !== false && isset($epNums[$curIdx + 1])) {
-            $nextEpisode = [(int)$season, (int)$epNums[$curIdx + 1]];
+            $nextEpisode = [(int)$season, $epNums[$curIdx + 1]];
         } elseif ($seriesData && (int)$season < (int)($seriesData['total_seasons'] ?? 0)) {
             // Dernier épisode de la saison → premier de la saison suivante
             $nextSeason = fetch_tmdb_season($tmdbId, (int)$season + 1);
             if ($nextSeason) {
-                $nextEps = array_column($nextSeason['episodes'] ?? [], 'episode_number');
+                $nextEps = array_values(array_filter(
+                    array_map('intval', array_column($nextSeason['episodes'] ?? [], 'episode_number')),
+                    fn($n) => $n > 0
+                ));
                 sort($nextEps);
-                if (!empty($nextEps)) $nextEpisode = [(int)$season + 1, (int)$nextEps[0]];
+                if (!empty($nextEps)) $nextEpisode = [(int)$season + 1, $nextEps[0]];
             }
         }
     }
