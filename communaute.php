@@ -185,11 +185,7 @@ $seriesDnaMatches = ($currentUserId && $seriesVotes >= 10) ? computeDnaMatches($
 <div class="container">
     <?php renderHeader($currentUser); ?>
 
-    <main>
-        <section class="rooms-header">
-            <h1>COMMUNAUTÉ</h1>
-        </section>
-
+    <main class="main-untitled">
         <!-- Search -->
         <input id="searchInput" type="text" class="search-input"
                placeholder="Rechercher un spécimen par pseudo…"

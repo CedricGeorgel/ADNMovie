@@ -79,7 +79,6 @@ $totalSeries = db_fetch_one("SELECT COUNT(*) AS cnt FROM series")['cnt'] ?? 0;
 
     <main>
         <section class="search-header" style="margin-bottom:24px;">
-            <h1>COLLECTION INTÉGRALE</h1>
             <p style="color:var(--text-dim);font-size:0.8rem;text-transform:uppercase;letter-spacing:1px;margin-top:4px;">
                 Accès modérateur · <?= number_format($totalMovies) ?> films · <?= number_format($totalSeries) ?> séries
             </p>

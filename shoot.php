@@ -351,11 +351,6 @@ function formatCommunityScore(float $score): string {
             text-align: center;
             margin: 40px 0 32px;
         }
-        .shoot-hero h1 {
-            font-size: 2.5em;
-            letter-spacing: -2px;
-            margin: 0 0 8px;
-        }
         .shoot-hero p {
             color: var(--text-dim);
             font-size: 0.9em;
@@ -439,7 +434,6 @@ function formatCommunityScore(float $score): string {
                 gap: 16px;
                 padding: 0 8px;
             }
-            .shoot-hero h1 { font-size: 1.8em; }
         }
     </style>
 </head>
@@ -450,7 +444,6 @@ function formatCommunityScore(float $score): string {
     <main>
 
         <section class="shoot-hero">
-            <h1>SHOOT</h1>
             <p>Le meilleur match ADN parmi les séries de tes abonnements et que tu n'as pas encore vus.</p>
         </section>
 

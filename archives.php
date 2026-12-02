@@ -62,11 +62,7 @@ $contents = db_fetch_all(
 <div class="container">
     <?php renderHeader($currentUser); ?>
 
-    <main>
-        <section class="rooms-header">
-            <h1>ARCHIVES</h1>
-        </section>
-
+    <main class="main-untitled">
         <?php if ($currentUser): ?>
         <div style="margin-bottom:20px;">
             <a href="content-edit.php" class="btn-base active">+ Créer</a>

@@ -138,11 +138,7 @@ $seriesRefreshState = $showRecos ? get_refresh_state($userId, 'series') : ['can_
 <div class="container">
     <?php renderHeader($user); ?>
 
-    <main>
-        <section class="rooms-header">
-            <h1>DNA MATCH</h1>
-        </section>
-
+    <main class="main-untitled">
         <?php if (!empty($adn['meta']['primary_dna'])): ?>
         <div class="genre-chips" style="margin-bottom:24px;">
             <?php foreach ($adn['meta']['primary_dna'] as $trait => $val): ?>

@@ -175,10 +175,7 @@ $classics = db_fetch_all(
 <div class="container">
     <?php renderHeader($currentUser); ?>
 
-    <main>
-        <section class="rooms-header">
-            <h1>BIBLIOTHÈQUE</h1>
-        </section>
+    <main class="main-untitled">
         <div id="default-library-view">
 
             <?php if (!empty($continueWatching)): ?>

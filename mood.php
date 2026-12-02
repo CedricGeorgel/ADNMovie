@@ -34,12 +34,7 @@ $user = isset($_SESSION['user_id']) ? get_user_by_id($_SESSION['user_id']) : nul
 <div class="container">
     <?php renderHeader($user); ?>
 
-    <main>
-
-        <!-- Hero -->
-        <section class="rooms-header">
-            <h1>SÉLECTEUR D'HUMEUR</h1>
-        </section>
+    <main class="main-untitled">
 
         <!-- Onglets -->
         <div class="mood-tabs">
