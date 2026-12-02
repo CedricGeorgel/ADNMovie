@@ -50,6 +50,7 @@ const ROOT_DIR          = __DIR__ . '/..';
 const STATE_FILE        = __DIR__ . '/nuit_tmdb_state.json';
 const LOCK_FILE         = __DIR__ . '/nuit_tmdb.lock';
 const PID_FILE          = __DIR__ . '/nuit_tmdb.pid';
+const STATUS_FILE       = __DIR__ . '/nuit_tmdb_status.json';   // lu par l'admin (avancement, ETA)
 const TMDB_MIN_INTERVAL = 0.07;   // s entre deux requêtes TMDB (~14 req/s)
 const SAVE_EVERY        = 20;     // éléments entre deux sauvegardes de progression
 const PROVIDERS = [350 => 'Apple TV+', 8 => 'Netflix', 119 => 'Prime Video', 337 => 'Disney+', 190 => 'Canal+'];
@@ -73,6 +74,14 @@ if (!defined('TMDB_API_KEY') || TMDB_API_KEY === '') { fwrite(STDERR, "TMDB_API_
 $lock = fopen(LOCK_FILE, 'c');
 if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) { fwrite(STDERR, "Le script tourne déjà (verrou TEMP/nuit_tmdb.lock).\n"); exit(1); }
 if (!$opt['dry']) file_put_contents(PID_FILE, (string)getmypid());
+
+// Arrêt demandé (kill / bouton « Arrêter » de l'admin) : sortie propre, la progression est sauvegardée.
+if (function_exists('pcntl_async_signals')) {
+    pcntl_async_signals(true);
+    foreach ([SIGTERM, SIGINT] as $sig) {
+        pcntl_signal($sig, function () { echo '[' . date('d/m H:i:s') . "] ⏹ Arrêt demandé — progression sauvegardée.\n"; exit(0); });
+    }
+}
 
 // ── Utilitaires ──────────────────────────────────────────────────────────────
 function say(string $msg): void { echo '[' . date('d/m H:i:s') . '] ' . $msg . "\n"; }
@@ -402,6 +411,122 @@ function db_alive(): void {
 }
 
 // ── Étapes ───────────────────────────────────────────────────────────────────
+// ── Avancement (fichier lu par l'admin : barre, étape en cours, temps restant) ──
+$PROG = ['steps' => [], 'cur' => null, 'page_sum' => 0.0, 'page_n' => 0, 'last_write' => 0.0, 'started' => time()];
+
+function prog_init(array $plan): void {
+    global $PROG, $STATE, $opt;
+    $i = 0;
+    foreach ($plan as [$key, $label]) {
+        $fin = !empty($STATE['steps'][$key]['done']);
+        $cur = (int)($STATE['steps'][$key]['cursor'] ?? 0);
+        $st  = ['label' => $label, 'index' => ++$i, 'finished' => $fin, 'rate' => null];
+        if ($key === 'movies' || $key === 'series') {
+            $col = $key === 'movies' ? 'tmdb_id' : 'id';
+            $st['unit']  = 'éléments';
+            $st['total'] = (int)db_fetch_one("SELECT COUNT(*) AS c FROM {$key}")['c'];
+            $st['done']  = $fin ? $st['total'] : (int)db_fetch_one("SELECT COUNT(*) AS c FROM {$key} WHERE {$col} <= ?", [$cur])['c'];
+        } else {
+            $st['unit']  = 'pages';
+            $st['total'] = null;
+            $st['done']  = $fin ? null : max(0, $cur - 1);
+        }
+        $PROG['steps'][$key] = $st;
+    }
+    // Nombre de pages Discover des étapes provider restantes (1 requête chacune) → permet d'estimer la durée
+    if (!$opt['limit']) {
+        foreach ($PROG['steps'] as $key => $st) {
+            if ($st['unit'] !== 'pages' || $st['finished']) continue;
+            try {
+                [, $pid, $type] = explode(':', $key);
+                $r = tmdb_get("/discover/{$type}", ['with_watch_providers' => $pid, 'watch_region' => 'FR', 'sort_by' => 'popularity.desc', 'page' => 1]);
+                if ($r['json']) $PROG['steps'][$key]['total'] = min((int)($r['json']['total_pages'] ?? 1), 500);
+            } catch (Throwable $e) { /* estimation moins précise, sans conséquence */ }
+        }
+    }
+    prog_write(true);
+}
+
+function prog_begin(string $key): int {
+    global $PROG;
+    $PROG['cur'] = $key;
+    prog_write(true);
+    return (int)($PROG['steps'][$key]['done'] ?? 0);
+}
+function prog_item(string $key, int $done, int $n, float $t0): void {
+    global $PROG;
+    $PROG['steps'][$key]['done'] = $done;
+    if ($n >= 20) $PROG['steps'][$key]['rate'] = $n / max(1.0, microtime(true) - $t0);
+    prog_tick();
+}
+function prog_page(string $key, int $donePages, int $totalPages, float $secs): void {
+    global $PROG;
+    $PROG['steps'][$key]['done']  = $donePages;
+    $PROG['steps'][$key]['total'] = $totalPages;
+    $PROG['page_sum'] += $secs; $PROG['page_n']++;
+    prog_write(true);
+}
+function prog_end(string $key): void {
+    global $PROG, $opt;
+    if ($opt['limit']) return;
+    $PROG['steps'][$key]['finished'] = true;
+    if ($PROG['steps'][$key]['unit'] === 'éléments') $PROG['steps'][$key]['done'] = $PROG['steps'][$key]['total'];
+    prog_write(true);
+}
+function prog_tick(): void {
+    global $PROG;
+    if (microtime(true) - $PROG['last_write'] >= 3) prog_write(true);
+}
+
+/** Temps restant : étapes films/séries au débit mesuré ; étapes provider = pages restantes × durée moyenne d'une page. */
+function prog_estimate(): array {
+    global $PROG;
+    $rates    = array_filter(array_column($PROG['steps'], 'rate'));
+    $defRate  = $rates ? array_sum($rates) / count($rates) : 4.0;
+    $pageSecs = $PROG['page_n'] >= 3 ? $PROG['page_sum'] / $PROG['page_n'] : 4.0;
+    $total = 0.0; $rem = 0.0; $approx = false;
+    foreach ($PROG['steps'] as $st) {
+        if ($st['unit'] === 'éléments') {
+            $rate = $st['rate'] ?: $defRate;
+            $w    = $st['total'] / $rate;
+            $r    = $st['finished'] ? 0 : max(0, $st['total'] - $st['done']) / $rate;
+        } else {
+            $pages = $st['total'] ?? 20;
+            $w     = $pages * $pageSecs;
+            $r     = $st['finished'] ? 0 : max(0, $pages - (int)$st['done']) * $pageSecs;
+            if (!$st['finished']) $approx = true;   // dépend du nombre de nouveautés à importer
+        }
+        $total += $w; $rem += $r;
+    }
+    return ['eta' => (int)round($rem), 'pct' => $total > 0 ? round(100 * (1 - $rem / $total), 1) : 0.0, 'approx' => $approx];
+}
+
+function prog_write(bool $running, ?bool $finished = null): void {
+    global $PROG, $PERSIST;
+    $PROG['last_write'] = microtime(true);
+    if (!$PERSIST) return;
+    $est = prog_estimate();
+    $cur = $PROG['cur'] ? ($PROG['steps'][$PROG['cur']] ?? null) : null;
+    $data = [
+        'running' => $running, 'finished' => (bool)$finished, 'pid' => getmypid(),
+        'started_at' => $PROG['started'], 'updated_at' => time(),
+        'step_index' => $cur['index'] ?? 0, 'step_count' => count($PROG['steps']), 'step_label' => $cur['label'] ?? '',
+        'step_done' => $cur['done'] ?? null, 'step_total' => $cur['total'] ?? null, 'step_unit' => $cur['unit'] ?? '',
+        'eta_seconds' => $finished ? 0 : $est['eta'], 'eta_approx' => $finished ? false : $est['approx'],
+        'pct' => $finished ? 100.0 : min(99.9, $est['pct']),
+    ];
+    if ($finished) $data['finished_at'] = time();
+    $tmp = STATUS_FILE . '.tmp';
+    if (@file_put_contents($tmp, json_encode($data, JSON_UNESCAPED_UNICODE)) !== false) @rename($tmp, STATUS_FILE);
+}
+
+function prog_shutdown(): void {
+    global $PROG, $opt;
+    $all = $PROG['steps'] && !$opt['limit'] && !array_filter($PROG['steps'], fn($st) => !$st['finished']);
+    prog_write(false, $all);
+    @unlink(PID_FILE);
+}
+
 /** Rafraîchit tous les films ou séries de la BDD (curseur = dernier id traité). */
 function step_refresh(string $key, string $label, string $table, string $idCol, callable $fn): void {
     global $STATE, $opt, $PERSIST;
@@ -413,6 +538,7 @@ function step_refresh(string $key, string $label, string $table, string $idCol, 
     say("▶ {$label} : {$total} à traiter" . ($cursor ? " (reprise après #{$cursor})" : ''));
 
     $t0 = microtime(true); $n = 0;
+    $base = prog_begin($key);
     while (true) {
         $rows = db_fetch_all("SELECT {$idCol} AS cid, tmdb_id FROM {$table} WHERE {$idCol} > ? ORDER BY {$idCol} LIMIT 200", [$cursor]);
         if (!$rows) break;
@@ -432,6 +558,7 @@ function step_refresh(string $key, string $label, string $table, string $idCol, 
 
             $cursor = (int)$row['cid'];
             $n++;
+            prog_item($key, $base + $n, $n, $t0);
             if ($n % SAVE_EVERY === 0) { $STATE['steps'][$key] = ['done' => false, 'cursor' => $cursor, 'stats' => $st]; save_state(); }
             if ($n % 200 === 0) {
                 $rate = $n / max(1, microtime(true) - $t0);
@@ -442,6 +569,7 @@ function step_refresh(string $key, string $label, string $table, string $idCol, 
     }
     $STATE['steps'][$key] = ['done' => !$opt['limit'], 'cursor' => $cursor, 'stats' => $st];
     save_state();
+    prog_end($key);
     say("✔ {$label} terminé en " . fmt_duration(microtime(true) - $t0) . " — {$n} traités — " . stats_line($st));
 }
 
@@ -457,6 +585,8 @@ function step_provider(string $key, int $pid, string $type): void {
 
     say("▶ Import Provider {$label}" . ($page > 1 ? " (reprise page {$page})" : ''));
     $t0 = microtime(true); $totalPages = 1; $n = 0;
+    prog_begin($key);
+    $pageT = microtime(true);
 
     while ($page <= $totalPages) {
         check_deadline();
@@ -493,17 +623,21 @@ function step_provider(string $key, int $pid, string $type): void {
             }
             $st[$res]++;
             track_failure($res === 'error');
+            prog_tick();
             if ($res === 'new') { $pageNew++; say('    + ' . ($item['title'] ?? $item['name'] ?? "#{$id}")); }
         }
 
         say(sprintf('  %s page %d/%d — %d nouveau(x) — %s', $label, $page, $totalPages, $pageNew, stats_line($st)));
         $page++;
+        prog_page($key, $page - 1, $totalPages, microtime(true) - $pageT);
+        $pageT = microtime(true);
         $STATE['steps'][$key] = ['done' => false, 'cursor' => $page, 'stats' => $st];
         save_state();
         if ($opt['limit'] && $n >= $opt['limit']) break;
     }
     $STATE['steps'][$key] = ['done' => !$opt['limit'], 'cursor' => $page, 'stats' => $st];
     save_state();
+    prog_end($key);
     say("✔ Import Provider {$label} terminé en " . fmt_duration(microtime(true) - $t0) . ' — ' . stats_line($st));
 }
 
@@ -549,6 +683,9 @@ if ($opt['only'] !== 'refresh') {
         $plan[] = ["p:{$pid}:movie", "{$name} films",  fn() => step_provider("p:{$pid}:movie", $pid, 'movie')];
     }
 }
+
+try { prog_init($plan); } catch (Throwable $e) { say('⚠ Avancement indisponible : ' . $e->getMessage()); }
+register_shutdown_function('prog_shutdown');
 
 say('═══ Début — ' . count($plan) . ' étape(s)' . ($opt['limit'] ? " (ESSAI : {$opt['limit']} éléments max/étape, progression non mémorisée)" : '') . ' ═══');
 $tAll = microtime(true);

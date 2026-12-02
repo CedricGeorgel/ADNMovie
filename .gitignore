@@ -37,3 +37,10 @@ assets/*
 
 # Schéma BDD exporté : ne pas publier la structure de la base
 config/adnmovie_db_structure_*.json
+
+# Fichiers générés par TEMP/nuit_tmdb.php (progression, journal, verrou)
+TEMP/nuit_tmdb_*.json
+TEMP/nuit_tmdb_*.json.tmp
+TEMP/nuit_tmdb.log
+TEMP/nuit_tmdb.lock
+TEMP/nuit_tmdb.pid

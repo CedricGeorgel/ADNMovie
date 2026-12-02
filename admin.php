@@ -188,66 +188,28 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
                         </div>
                     </div>
 
-                    <div class="widget">
-                        <div class="widget-title">Import Provider — Séries</div>
+                    <div class="widget" id="ntWidget">
+                        <div class="widget-title">Recalcul nocturne TMDB</div>
                         <p style="font-size:0.75rem;color:var(--text-dim);margin-bottom:14px;">
-                            Importe toutes les séries d'un provider (région FR) depuis TMDB Discover.<br>
-                            Chaque série est upsertée + notée par Oracle + providers_data stocké.
+                            Recalcule tous les films et séries depuis TMDB (fiches, saga, providers, note Oracle), puis importe les contenus manquants d'Apple TV+, Netflix, Prime Video, Disney+ et Canal+.<br>
+                            Tourne en tâche de fond sur le serveur : tu peux fermer la page. Reprend automatiquement là où il s'est arrêté.
                         </p>
-                        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
-                            <label style="font-size:0.72rem;color:var(--text-dim);align-self:center;">Provider :</label>
-                            <select id="importProviderSelect" style="flex:1;min-width:140px;background:var(--card-bg);border:1px solid var(--border);border-radius:6px;padding:6px 8px;color:var(--text);font-size:0.8rem;">
-                                <option value="350">Apple TV+</option>
-                                <option value="8">Netflix</option>
-                                <option value="119">Prime Video</option>
-                                <option value="337">Disney+</option>
-                                <option value="190">Canal+</option>
-                            </select>
+                        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;">
+                            <span id="ntState" style="font-size:0.68rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);">Chargement…</span>
+                            <span id="ntPct" style="font-size:1.3rem;font-weight:900;color:var(--pastel-blue);"></span>
                         </div>
-                        <div id="importProviderProgress" style="display:none;margin-bottom:10px;">
-                            <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:var(--text-dim);margin-bottom:4px;">
-                                <span id="importProviderStatus">—</span>
-                                <span id="importProviderCount">0 importées</span>
-                            </div>
-                            <div style="height:4px;background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden;">
-                                <div id="importProviderBar" style="height:100%;width:0%;background:#9dffb0;transition:width 0.4s;border-radius:2px;"></div>
-                            </div>
+                        <div style="height:6px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden;margin-bottom:10px;">
+                            <div id="ntBar" style="height:100%;width:0%;background:var(--pastel-blue);transition:width 0.4s;border-radius:3px;"></div>
                         </div>
-                        <div id="importProviderLog" style="display:none;font-size:0.7rem;font-family:monospace;padding:8px 10px;background:var(--card-bg);border:1px solid var(--border);border-radius:6px;margin-bottom:12px;max-height:80px;overflow-y:auto;"></div>
-                        <button id="btnImportProvider" class="btn-base active" style="width:100%;" onclick="runImportProviderSeries(this)">
-                            📡 Importer séries du provider
-                        </button>
-                    </div>
-
-                    <div class="widget">
-                        <div class="widget-title">Import Provider — Films</div>
-                        <p style="font-size:0.75rem;color:var(--text-dim);margin-bottom:14px;">
-                            Importe tous les films d'un provider (région FR) depuis TMDB Discover.<br>
-                            Chaque film est upsert + noté par Oracle + providers_data stocké.
-                        </p>
-                        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
-                            <label style="font-size:0.72rem;color:var(--text-dim);align-self:center;">Provider :</label>
-                            <select id="importMovieProviderSelect" style="flex:1;min-width:140px;background:var(--card-bg);border:1px solid var(--border);border-radius:6px;padding:6px 8px;color:var(--text);font-size:0.8rem;">
-                                <option value="350">Apple TV+</option>
-                                <option value="8">Netflix</option>
-                                <option value="119">Prime Video</option>
-                                <option value="337">Disney+</option>
-                                <option value="190">Canal+</option>
-                            </select>
+                        <div id="ntStep" style="font-size:0.78rem;margin-bottom:4px;"></div>
+                        <div id="ntEta" style="font-size:0.72rem;color:var(--text-dim);margin-bottom:12px;"></div>
+                        <div id="ntMsg" style="display:none;font-size:0.75rem;margin-bottom:10px;"></div>
+                        <div id="ntLog" style="display:none;font-size:0.68rem;font-family:monospace;white-space:pre-wrap;word-break:break-word;padding:8px 10px;background:var(--card-bg);border:1px solid var(--border);border-radius:6px;margin-bottom:12px;max-height:130px;overflow-y:auto;"></div>
+                        <div style="display:flex;gap:8px;">
+                            <button id="ntStart" class="btn-base active" style="flex:1;" onclick="ntStart(false)" disabled>▶ Lancer le recalcul</button>
+                            <button id="ntStop" class="btn-base btn-danger-soft" style="flex:1;display:none;" onclick="ntStop()">■ Arrêter</button>
                         </div>
-                        <div id="importMovieProviderProgress" style="display:none;margin-bottom:10px;">
-                            <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:var(--text-dim);margin-bottom:4px;">
-                                <span id="importMovieProviderStatus">—</span>
-                                <span id="importMovieProviderCount">0 importés</span>
-                            </div>
-                            <div style="height:4px;background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden;">
-                                <div id="importMovieProviderBar" style="height:100%;width:0%;background:#9dffb0;transition:width 0.4s;border-radius:2px;"></div>
-                            </div>
-                        </div>
-                        <div id="importMovieProviderLog" style="display:none;font-size:0.7rem;font-family:monospace;padding:8px 10px;background:var(--card-bg);border:1px solid var(--border);border-radius:6px;margin-bottom:12px;max-height:80px;overflow-y:auto;"></div>
-                        <button id="btnImportMovieProvider" class="btn-base active" style="width:100%;" onclick="runImportProviderMovies(this)">
-                            🎬 Importer films du provider
-                        </button>
+                        <button id="ntRestart" class="btn-base" style="width:100%;margin-top:8px;font-size:0.75rem;display:none;" onclick="ntStart(true)">↺ Repartir de zéro</button>
                     </div>
 
                 </div>
@@ -527,120 +489,116 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
         msgEl.textContent = json.ok ? `✓ Envoyé à ${json.sent} abonné(s).` : (json.error || 'Erreur');
     }
 
-    async function runImportProviderSeries(btn) {
-        const providerId = document.getElementById('importProviderSelect').value;
-        const providerName = document.getElementById('importProviderSelect').selectedOptions[0].text;
-        const progress = document.getElementById('importProviderProgress');
-        const bar      = document.getElementById('importProviderBar');
-        const status   = document.getElementById('importProviderStatus');
-        const count    = document.getElementById('importProviderCount');
-        const log      = document.getElementById('importProviderLog');
+    // ── Recalcul nocturne TMDB ───────────────────────────────────────────────
+    let _ntTimer = null;
 
-        btn.disabled   = true;
-        btn.textContent = '⏳ Import en cours…';
-        progress.style.display = 'block';
-        log.style.display = 'block';
-        log.textContent  = '';
-
-        let page = 1, totalPages = 1, totalImported = 0;
-
-        while (page <= totalPages) {
-            status.textContent = `${providerName} — page ${page} / ${totalPages}`;
-            bar.style.width    = Math.round((page / totalPages) * 100) + '%';
-
-            try {
-                const res  = await fetch('api/api_admin_import_provider_series.php', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ provider_id: parseInt(providerId), page }),
-                });
-                const json = await res.json();
-
-                if (!json.ok) {
-                    log.textContent += `\n[ERR p${page}] ${json.error || 'erreur inconnue'}`;
-                    break;
-                }
-
-                totalPages     = json.total_pages;
-                totalImported += json.imported;
-                count.textContent = `${totalImported} importées`;
-
-                if (json.series && json.series.length) {
-                    log.textContent += json.series.join(', ') + '\n';
-                    log.scrollTop = log.scrollHeight;
-                }
-            } catch (e) {
-                log.textContent += `\n[ERR p${page}] ${e.message}`;
-                break;
-            }
-
-            page++;
-            // Petite pause côté client (le serveur fait déjà 250ms/série)
-            await new Promise(r => setTimeout(r, 300));
-        }
-
-        bar.style.width = '100%';
-        status.textContent = `✓ Import terminé — ${totalImported} séries`;
-        btn.disabled   = false;
-        btn.textContent = '📡 Importer séries du provider';
+    async function ntCall(action, extra = {}) {
+        const res = await fetch('api/api_admin_nuit_tmdb.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action, ...extra }),
+        });
+        return res.json();
     }
 
-    async function runImportProviderMovies(btn) {
-        const providerId   = document.getElementById('importMovieProviderSelect').value;
-        const providerName = document.getElementById('importMovieProviderSelect').selectedOptions[0].text;
-        const progress = document.getElementById('importMovieProviderProgress');
-        const bar      = document.getElementById('importMovieProviderBar');
-        const status   = document.getElementById('importMovieProviderStatus');
-        const count    = document.getElementById('importMovieProviderCount');
-        const log      = document.getElementById('importMovieProviderLog');
+    function ntDur(s) {
+        s = Math.max(0, Math.round(s));
+        if (s < 60)   return "moins d'une minute";
+        if (s < 3600) return Math.round(s / 60) + ' min';
+        const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
+        return h + ' h ' + String(m).padStart(2, '0');
+    }
 
-        btn.disabled    = true;
-        btn.textContent = '⏳ Import en cours…';
-        progress.style.display = 'block';
-        log.style.display = 'block';
-        log.textContent  = '';
+    function ntMsg(text, ok) {
+        const el = document.getElementById('ntMsg');
+        el.style.display = text ? 'block' : 'none';
+        el.style.color = ok ? '#9dffb0' : '#f87171';
+        el.textContent = text || '';
+    }
 
-        let page = 1, totalPages = 1, totalImported = 0;
+    function ntRender(d) {
+        const $ = id => document.getElementById(id);
+        const running = d.state === 'running';
+        const labels = { idle: "À l'arrêt", running: 'En cours', stopped: 'Interrompu — reprise possible', finished: 'Terminé' };
+        $('ntState').textContent = labels[d.state] || d.state;
+        $('ntState').style.color = running ? '#9dffb0' : (d.state === 'finished' ? 'var(--pastel-blue)' : 'var(--text-dim)');
 
-        while (page <= totalPages) {
-            status.textContent = `${providerName} — page ${page} / ${totalPages}`;
-            bar.style.width    = Math.round((page / totalPages) * 100) + '%';
+        const hasProgress = d.pct !== null && d.pct !== undefined;
+        $('ntPct').textContent = hasProgress ? Math.floor(d.pct) + ' %' : '';
+        $('ntBar').style.width = hasProgress ? d.pct + '%' : '0%';
 
-            try {
-                const res  = await fetch('api/api_admin_import_provider_movies.php', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ provider_id: parseInt(providerId), page }),
-                });
-                const json = await res.json();
+        let step = '';
+        if (running && !hasProgress) step = 'Démarrage…';
+        else if (running && d.step_label) {
+            step = `Étape ${d.step_index}/${d.step_count} · ${d.step_label}`;
+            if (d.step_total) step += ` · ${d.step_unit} ${d.step_done ?? 0}/${d.step_total}`;
+        } else if (d.state === 'finished' && d.finished_at) {
+            step = 'Terminé le ' + new Date(d.finished_at * 1000).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        }
+        $('ntStep').textContent = step;
 
-                if (!json.ok) {
-                    log.textContent += `\n[ERR p${page}] ${json.error || 'erreur inconnue'}`;
-                    break;
-                }
+        let eta = '';
+        if (running && d.eta_seconds !== null && d.eta_seconds !== undefined) {
+            const end = new Date((d.now + d.eta_seconds) * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+            eta = `Fin estimée dans ~${ntDur(d.eta_seconds)} (vers ${end})` + (d.eta_approx ? ' · estimation approximative : elle dépend du nombre de nouveautés à importer' : '');
+            if (d.elapsed) eta += ` · écoulé : ${ntDur(d.elapsed)}`;
+            if (d.idle_for > 300) eta += ` · aucune activité depuis ${ntDur(d.idle_for)} (pause TMDB ?)`;
+        }
+        $('ntEta').textContent = eta;
 
-                totalPages     = json.total_pages;
-                totalImported += json.imported;
-                count.textContent = `${totalImported} importés`;
-
-                if (json.movies && json.movies.length) {
-                    log.textContent += json.movies.join(', ') + '\n';
-                    log.scrollTop = log.scrollHeight;
-                }
-            } catch (e) {
-                log.textContent += `\n[ERR p${page}] ${e.message}`;
-                break;
-            }
-
-            page++;
-            await new Promise(r => setTimeout(r, 300));
+        const log = $('ntLog');
+        if (d.log && d.log.length) {
+            const stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 8;
+            log.style.display = 'block';
+            log.textContent = d.log.join('\n');
+            if (stick) log.scrollTop = log.scrollHeight;
         }
 
-        bar.style.width = '100%';
-        status.textContent = `✓ Import terminé — ${totalImported} films`;
-        btn.disabled    = false;
-        btn.textContent = '🎬 Importer films du provider';
+        const start = $('ntStart'), stop = $('ntStop'), restart = $('ntRestart');
+        stop.style.display    = running ? '' : 'none';
+        start.style.display   = running ? 'none' : '';
+        start.disabled        = !d.can_launch;
+        start.textContent     = d.state === 'stopped' ? '▶ Reprendre le recalcul' : (d.state === 'finished' ? '↺ Relancer de zéro' : '▶ Lancer le recalcul');
+        start.dataset.reset   = d.state === 'finished' ? '1' : '';
+        restart.style.display = d.state === 'stopped' ? '' : 'none';
+        if (!d.can_launch && !running) ntMsg('Le serveur interdit de lancer le script depuis le site. En SSH : nohup php TEMP/nuit_tmdb.php >> TEMP/nuit_tmdb.log 2>&1 &', false);
     }
+
+    async function ntRefresh() {
+        try {
+            const d = await ntCall('status');
+            if (!d.ok) { ntMsg(d.error || 'Erreur', false); return; }
+            ntRender(d);
+            if (d.state === 'running' && !_ntTimer) _ntTimer = setInterval(ntRefresh, 4000);
+            if (d.state !== 'running' && _ntTimer) { clearInterval(_ntTimer); _ntTimer = null; }
+        } catch (e) { /* réseau : on réessaie au prochain tour */ }
+    }
+
+    async function ntStart(forceReset) {
+        const btn = document.getElementById('ntStart');
+        const reset = !!forceReset || btn.dataset.reset === '1';
+        if (reset && !confirm('Repartir de zéro : la progression enregistrée est effacée et tout est retraité depuis le début. Continuer ?')) return;
+        btn.disabled = true;
+        ntMsg('Lancement…', true);
+        try {
+            const d = await ntCall('start', { reset });
+            if (!d.ok) {
+                ntMsg(d.error || 'Erreur', false);
+                if (d.log) { const l = document.getElementById('ntLog'); l.style.display = 'block'; l.textContent = d.log.join('\n'); }
+            } else ntMsg('', true);
+        } catch (e) { ntMsg('Erreur réseau', false); }
+        btn.disabled = false;
+        ntRefresh();
+    }
+
+    async function ntStop() {
+        if (!confirm('Arrêter le recalcul ? La progression est conservée, tu pourras reprendre.')) return;
+        const d = await ntCall('stop');
+        ntMsg(d.ok ? 'Arrêt demandé…' : (d.error || 'Erreur'), d.ok);
+        setTimeout(ntRefresh, 1500);
+    }
+
+    ntRefresh();
     </script>
 </body>
 </html>
