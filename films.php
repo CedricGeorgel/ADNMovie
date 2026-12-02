@@ -67,7 +67,7 @@ $totalSeries = db_fetch_one("SELECT COUNT(*) AS cnt FROM series")['cnt'] ?? 0;
         echo '<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
               <script src="assets/js/radars.js" defer></script>
               <script src="assets/js/ui.js" defer></script>
-              <script src="assets/js/search.js" defer></script>';
+              <script src="assets/js/search.js?v=2" defer></script>';
     }
     ?>
     <meta name="theme-color" content="#050505">

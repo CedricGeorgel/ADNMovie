@@ -7,9 +7,10 @@ function createMovieRowHTML(movie) {
     const url = isSeries
         ? `fiche.php?id=${movie.id}&type=tv`
         : `fiche.php?id=${movie.id}`;
+    const badgeStyle = 'font-size:0.65rem;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle;';
     const badge = isSeries
-        ? `<span style="font-size:0.65rem;color:#93c5fd;background:rgba(147,197,253,0.12);border:1px solid rgba(147,197,253,0.25);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle;">SÉRIE</span>`
-        : '';
+        ? `<span style="${badgeStyle}color:#93c5fd;background:rgba(147,197,253,0.12);border:1px solid rgba(147,197,253,0.25);">SÉRIE</span>`
+        : `<span style="${badgeStyle}color:#fcd34d;background:rgba(252,211,77,0.12);border:1px solid rgba(252,211,77,0.25);">FILM</span>`;
     return `
     <a href="${url}" class="movie-row-item">
         <div class="row-poster"><img src="${movie.poster}"></div>

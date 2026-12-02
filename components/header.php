@@ -367,7 +367,7 @@ function renderScripts() {
     ?>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="assets/js/radars.js" defer></script>
-    <script src="assets/js/search.js" defer></script>
+    <script src="assets/js/search.js?v=2" defer></script>
     <script src="assets/js/sessions.js" defer></script>
     <?php
 }
