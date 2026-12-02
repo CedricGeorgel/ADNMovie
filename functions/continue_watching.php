@@ -35,6 +35,18 @@ function save_watch_progress(string $userId, string $type, int $tmdbId, ?int $se
 }
 
 /**
+ * Termine une lecture à la main : la carte disparaît de « Continuer à regarder » (film ou série entière)
+ * tant que le membre ne regarde rien de plus récent. Rien n'est supprimé de watch_progress.
+ */
+function dismiss_continue_watching(string $userId, string $type, int $tmdbId): void {
+    db_execute("
+        INSERT INTO cw_dismissed (user_id, content_type, tmdb_id, dismissed_at)
+        VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+        ON DUPLICATE KEY UPDATE dismissed_at = CURRENT_TIMESTAMP
+    ", [$userId, $type === 'tv' ? 'tv' : 'movie', $tmdbId]);
+}
+
+/**
  * Titre d'un épisode d'après TMDB (cache 24h), ou null s'il n'a pas de vrai titre
  * (TMDB renvoie "Épisode 3" quand aucune traduction n'existe).
  */
@@ -68,6 +80,9 @@ function get_continue_watching(string $userId, int $limit = 10): array {
             GROUP BY tmdb_id
         ) dedup ON dedup.tmdb_id = wp.tmdb_id AND dedup.latest_at = wp.updated_at
         WHERE wp.user_id = ? AND wp.content_type = 'movie' AND wp.completed = 0 AND wp.progress > 60
+          AND NOT EXISTS (SELECT 1 FROM cw_dismissed d
+                          WHERE d.user_id = wp.user_id AND d.content_type = 'movie'
+                            AND d.tmdb_id = wp.tmdb_id AND d.dismissed_at >= wp.updated_at)
         ORDER BY wp.updated_at DESC LIMIT 5
     ", [$userId, $userId]);
 
@@ -79,6 +94,9 @@ function get_continue_watching(string $userId, int $limit = 10): array {
         FROM watch_progress wp
         JOIN series s ON s.tmdb_id = wp.tmdb_id
         WHERE wp.user_id = ? AND wp.content_type = 'tv' AND wp.completed = 0 AND wp.progress > 60
+          AND NOT EXISTS (SELECT 1 FROM cw_dismissed d
+                          WHERE d.user_id = wp.user_id AND d.content_type = 'tv'
+                            AND d.tmdb_id = wp.tmdb_id AND d.dismissed_at >= wp.updated_at)
         ORDER BY wp.updated_at DESC LIMIT 5
     ", [$userId]);
 
@@ -90,6 +108,9 @@ function get_continue_watching(string $userId, int $limit = 10): array {
         FROM watch_progress wp
         JOIN series s ON s.tmdb_id = wp.tmdb_id
         WHERE wp.user_id = ? AND wp.content_type = 'tv' AND wp.completed = 1
+          AND NOT EXISTS (SELECT 1 FROM cw_dismissed d
+                          WHERE d.user_id = wp.user_id AND d.content_type = 'tv'
+                            AND d.tmdb_id = wp.tmdb_id AND d.dismissed_at >= wp.updated_at)
           AND NOT EXISTS (
               SELECT 1 FROM watch_progress wp2
               WHERE wp2.user_id = wp.user_id AND wp2.content_type = 'tv'

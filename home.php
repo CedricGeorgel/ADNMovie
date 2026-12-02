@@ -242,8 +242,12 @@ $classics = db_fetch_all(
                                 <div style="width:<?= $pct ?>%;height:100%;background:var(--pastel-blue);"></div>
                             </div>
                             <?php endif; ?>
+                            <button type="button" class="cw-end" aria-label="Terminer cette lecture : la retirer de « Continuer à regarder »"
+                                    title="Terminer cette lecture" data-type="<?= h($item['content_type']) ?>" data-id="<?= (int)$item['tmdb_id'] ?>">
+                                <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
+                            </button>
                             <?php if ($item['is_next'] && !$isWaiting): ?>
-                            <div style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.75);font-size:0.5rem;padding:2px 6px;border-radius:4px;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,0.65);">SUIVANT</div>
+                            <div style="position:absolute;bottom:8px;left:6px;background:rgba(0,0,0,0.75);font-size:0.5rem;padding:2px 6px;border-radius:4px;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,0.65);">SUIVANT</div>
                             <?php endif; ?>
                             <?php if ($isNewEpisode): ?>
                             <div style="position:absolute;top:6px;left:6px;background:rgba(74,222,128,0.85);font-size:0.5rem;padding:2px 6px;border-radius:4px;letter-spacing:1px;text-transform:uppercase;color:#000;font-weight:800;">NOUVEAU</div>
@@ -434,5 +438,6 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 <script src="assets/js/h-scroll.js?v=<?= filemtime('assets/js/h-scroll.js') ?>" defer></script>
+<script src="assets/js/cw-dismiss.js?v=<?= filemtime('assets/js/cw-dismiss.js') ?>" defer></script>
 </body>
 </html>

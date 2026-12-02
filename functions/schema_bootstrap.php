@@ -12,9 +12,10 @@
  * rejoue à chaque requête (comportement d'avant, jamais plus lent).
  *
  * v4 : recalcul unique de l'ADN des membres (voir adn_recalc_once), avec sauvegarde.
+ * v5 : table cw_dismissed (« Continuer à regarder » : lectures que le membre a terminées à la main).
  */
 
-const SCHEMA_BOOTSTRAP_VERSION = 4;
+const SCHEMA_BOOTSTRAP_VERSION = 5;
 
 function schema_bootstrap_once(): void {
     static $done = false;
@@ -121,6 +122,17 @@ function schema_bootstrap_once(): void {
             refreshed_at TIMESTAMP             NOT NULL DEFAULT CURRENT_TIMESTAMP,
             adn_hash     VARCHAR(32)           NOT NULL,
             INDEX idx_user_type (user_id, type)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+    // « Continuer à regarder » : le membre met fin à une lecture qu'il ne veut pas poursuivre.
+    // On ne touche pas à watch_progress : la carte est masquée tant qu'il n'a rien regardé de plus récent.
+    $run('cw_dismissed', "
+        CREATE TABLE IF NOT EXISTS cw_dismissed (
+            user_id      VARCHAR(64)        NOT NULL,
+            content_type ENUM('movie','tv') NOT NULL,
+            tmdb_id      INT                NOT NULL,
+            dismissed_at TIMESTAMP          NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (user_id, content_type, tmdb_id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
     $run('site_banner', "
