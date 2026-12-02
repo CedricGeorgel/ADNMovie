@@ -10,8 +10,14 @@ if (!isset($_GET['code'])) {
         'redirect_uri'  => GOOGLE_REDIRECT_URL,
         'response_type' => 'code',
         'scope'         => 'openid profile email',
+        'state'         => oauth_state_issue('google'),
     ]);
     header('Location: ' . $url);
+    exit;
+}
+
+if (!oauth_state_check('google')) {
+    header('Location: ../index.php');
     exit;
 }
 
@@ -31,7 +37,8 @@ $tokenData = json_decode(curl_exec($ch), true);
 curl_close($ch);
 
 if (!isset($tokenData['access_token'])) {
-    die("Echec token Google. reponse=" . json_encode($tokenData));
+    error_log('Echec token Google : ' . json_encode($tokenData));
+    die("Connexion Google impossible. Réessaie dans un instant.");
 }
 
 $ch = curl_init('https://www.googleapis.com/oauth2/v3/userinfo');
@@ -57,9 +64,11 @@ $local_avatar_path = upsert_avatar_from_url($uid, $picture);
 try {
     $wasInactive = upsert_user($uid, $username, $email, $local_avatar_path, 'google');
 } catch (Exception $e) {
-    die("Erreur BDD : " . $e->getMessage());
+    error_log('Erreur BDD login Google : ' . $e->getMessage());
+    die("Connexion impossible. Réessaie dans un instant.");
 }
 
+session_regenerate_id(true); // anti session-fixation
 $_SESSION['user_id'] = $uid;
 if ($wasInactive) $_SESSION['signal_perdu'] = true;
 set_remember_token($uid);

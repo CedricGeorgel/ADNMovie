@@ -39,6 +39,26 @@ function start_persistent_session(): void {
 }
 
 /**
+ * OAuth : génère un `state` aléatoire lié à la session (anti login-CSRF).
+ */
+function oauth_state_issue(string $provider): string {
+    $state = bin2hex(random_bytes(16));
+    $_SESSION['oauth_state_' . $provider] = $state;
+    return $state;
+}
+
+/**
+ * OAuth : vérifie le `state` renvoyé par le fournisseur. À usage unique.
+ */
+function oauth_state_check(string $provider): bool {
+    $key      = 'oauth_state_' . $provider;
+    $expected = $_SESSION[$key] ?? '';
+    unset($_SESSION[$key]);
+    $got = $_GET['state'] ?? '';
+    return is_string($expected) && $expected !== '' && is_string($got) && hash_equals($expected, $got);
+}
+
+/**
  * Génère un token persistant, le stocke en DB et pose le cookie.
  * Appelé juste après le login.
  */
