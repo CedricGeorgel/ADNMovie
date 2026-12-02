@@ -3,6 +3,7 @@
  * HEADER.PHP - Logo, Profil et Gestion des Scripts
  */
 require_once __DIR__ . '/../functions/push_logic.php';
+require_once __DIR__ . '/nav.php';
 
 function get_site_banner_config(): array {
     db_execute("CREATE TABLE IF NOT EXISTS site_banner (
@@ -58,6 +59,8 @@ function renderHeader($user = null) {
         $vs = file_exists(__DIR__ . '/../assets/script.js') ? filemtime(__DIR__ . '/../assets/script.js') : 1;
         echo '<script src="assets/js/ui.js?v='  . $v  . '" defer></script>';
         echo '<script src="assets/script.js?v=' . $vs . '" defer></script>';
+        $vsearch = file_exists(__DIR__ . '/../assets/js/search.js') ? filemtime(__DIR__ . '/../assets/js/search.js') : 1;
+        echo '<script src="assets/js/search.js?v=' . $vsearch . '" defer></script>';
         echo '<script defer src="https://app.caadesign.fr/t.js" data-site="751e8d8dee8d3d7d914b16d9c16fe958"></script>';
 
         // VAPID public key + push.js (logged-in users only)
@@ -79,8 +82,24 @@ function renderHeader($user = null) {
             <a href="home.php" class="logo">
                 <img src="assets/Icons/Named_logo2.svg" alt="ADN Movie" style="height: 32px; width: auto; display: block;">
             </a>
-            
+
+            <?php render_nav_links(); ?>
+
+            <div class="header-search" id="headerSearch" role="search">
+                <svg class="header-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+                </svg>
+                <input type="search" id="headerSearchInput" placeholder="Film ou série…"
+                       autocomplete="off" aria-label="Rechercher un film ou une série" aria-controls="headerSearchResults">
+                <div class="header-search-results" id="headerSearchResults" hidden></div>
+            </div>
+
             <div class="header-actions">
+        <button class="header-search-toggle" id="headerSearchToggle" aria-label="Rechercher" aria-expanded="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+            </svg>
+        </button>
     <?php if ($user): ?>
         <!-- Cloche de notifications -->
         <div class="notif-bell-wrapper" id="notif-bell-wrapper">
@@ -114,7 +133,12 @@ function renderHeader($user = null) {
     <?php else: ?>
         <a href="login.php" class="btn-login">Connexion</a>
     <?php endif; ?>
-</div>
+        <button class="menu-toggle" id="menuToggle" aria-label="Ouvrir le menu" aria-controls="navMenu" aria-expanded="false">
+            <span class="bar"></span>
+            <span class="bar"></span>
+            <span class="bar"></span>
+        </button>
+            </div>
         </div>
     </header>
     <?php if (false): // SOCIAL — chat ?>
@@ -367,7 +391,6 @@ function renderScripts() {
     ?>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="assets/js/radars.js" defer></script>
-    <script src="assets/js/search.js?v=3" defer></script>
     <script src="assets/js/sessions.js" defer></script>
     <?php
 }

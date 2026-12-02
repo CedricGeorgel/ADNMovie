@@ -33,7 +33,6 @@ $user = isset($_SESSION['user_id']) ? get_user_by_id($_SESSION['user_id']) : nul
 <body class="page-mood">
 <div class="container">
     <?php renderHeader($user); ?>
-    <?php renderNav('mood'); ?>
 
     <main>
 

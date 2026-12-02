@@ -79,7 +79,6 @@ $memberCount = count($room['members']);
 
     <div class="container">
         <?php renderHeader($currentUser); ?>
-        <?php renderNav('rooms'); ?>
 
         <main class="session-layout">
 

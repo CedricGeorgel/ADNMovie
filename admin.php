@@ -94,7 +94,6 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
 <body class="page-admin">
     <div class="container">
         <?php renderHeader($currentUser); ?>
-        <?php renderNav('admin'); ?>
         <main class="dash-container">
 
             <div class="stats-banner responsive-stats">

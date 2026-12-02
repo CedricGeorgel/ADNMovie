@@ -446,7 +446,6 @@ function formatCommunityScore(float $score): string {
 <body class="page-shoot">
 <div class="container">
     <?php renderHeader($user); ?>
-    <?php renderNav('shoot'); ?>
 
     <main>
 

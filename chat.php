@@ -45,7 +45,6 @@ $conversations = get_dm_conversations($currentUserId);
 <body>
     <div class="container">
         <?php renderHeader($currentUser); ?>
-        <?php renderNav('chat'); ?>
 
         <main style="padding: 20px 0 40px;">
             <h2 style="font-size:0.75rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin-bottom:16px;">Messages</h2>

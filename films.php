@@ -66,8 +66,7 @@ $totalSeries = db_fetch_one("SELECT COUNT(*) AS cnt FROM series")['cnt'] ?? 0;
     } else {
         echo '<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
               <script src="assets/js/radars.js" defer></script>
-              <script src="assets/js/ui.js" defer></script>
-              <script src="assets/js/search.js?v=3" defer></script>';
+              <script src="assets/js/ui.js" defer></script>';
     }
     ?>
     <meta name="theme-color" content="#050505">
@@ -77,7 +76,6 @@ $totalSeries = db_fetch_one("SELECT COUNT(*) AS cnt FROM series")['cnt'] ?? 0;
 <body class="page-films">
 <div class="container">
     <?php renderHeader($currentUser); ?>
-    <?php renderNav('home'); ?>
 
     <main>
         <section class="search-header" style="margin-bottom:24px;">

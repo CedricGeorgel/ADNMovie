@@ -44,7 +44,6 @@ if ($userId) {
 <body class="page-algo">
 <div class="container">
     <?php renderHeader($currentUser); ?>
-    <?php renderNav(''); ?>
 
     <main style="padding: 40px 0 80px; max-width: 780px;">
 

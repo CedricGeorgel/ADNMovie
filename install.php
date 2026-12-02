@@ -41,7 +41,6 @@ $tab = in_array($_GET['tab'] ?? '', ['ios', 'android', 'desktop'])
 <body class="page-legal">
 <div class="container">
     <?php renderHeader($currentUser); ?>
-    <?php renderNav(''); ?>
 
     <main class="legal-wrap">
 

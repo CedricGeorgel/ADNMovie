@@ -58,7 +58,6 @@ $pageTitle = $editId ? 'Modifier' : 'Nouveau contenu';
 <body class="page-content-edit">
 <div class="container">
     <?php renderHeader($currentUser); ?>
-    <?php renderNav('archives'); ?>
 
     <main class="edit-layout">
         <div style="margin-bottom:24px;display:flex;align-items:center;justify-content:space-between;">

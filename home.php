@@ -6,7 +6,6 @@ require_once 'functions/continue_watching.php';
 require_once 'components/header.php';
 require_once 'components/nav.php';
 require_once 'components/footer.php';
-require_once 'components/search-bar.php';
 require_once 'components/movie-card.php';
 require_once 'functions/core_db.php'; // Sécurité : ajout explicite de la connexion BDD
 
@@ -163,8 +162,7 @@ $classics = db_fetch_all(
     } else {
         echo '<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
               <script src="assets/js/radars.js" defer></script>
-              <script src="assets/js/ui.js" defer></script>
-              <script src="assets/js/search.js?v=3" defer></script>';
+              <script src="assets/js/ui.js" defer></script>';
     } 
     ?>
     <meta name="theme-color" content="#050505">
@@ -176,14 +174,11 @@ $classics = db_fetch_all(
 <body class="page-films">
 <div class="container">
     <?php renderHeader($currentUser); ?>
-    <?php renderNav('home'); ?>
 
     <main>
         <section class="rooms-header">
             <h1>BIBLIOTHÈQUE</h1>
         </section>
-        <?php renderSearchBar(); ?>
-
         <div id="default-library-view">
 
             <?php if (!empty($continueWatching)): ?>

@@ -108,17 +108,58 @@ hr.section-divider { border: none; border-top: 1px dashed var(--border); margin:
 .header-avatar    { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
 .header-username  { font-size: 0.8em; font-weight: 700; color: #fff; }
 
-.main-nav { margin: 20px 0; position: relative; z-index: 1000; }
-.nav-container { display: flex; justify-content: space-between; align-items: center; }
-.nav-menu { display: flex; gap: 30px; }
+/* Ligne unique : logo · menu · recherche · cloche/profil */
+.main-header { position: relative; z-index: 1000; }
+.header-content { gap: 18px; position: relative; }
+.logo { flex-shrink: 0; }
+.nav-menu { display: flex; gap: 6px; flex-shrink: 0; }
 
 .nav-link {
-    font-size: 0.75em; font-weight: 800; text-transform: uppercase;
+    font-size: 0.72em; font-weight: 800; text-transform: uppercase; white-space: nowrap;
     letter-spacing: 1px; color: var(--text-dim); background: rgba(0,0,0,0.65);
-    backdrop-filter: blur(8px); padding: 8px 18px; border-radius: 30px;
+    backdrop-filter: blur(8px); padding: 8px 14px; border-radius: 30px;
     border: none; transition: color 0.3s ease;
 }
 .nav-link.active, .nav-link:hover { color: var(--pastel-blue); }
+
+.header-search { position: relative; flex: 1 1 auto; min-width: 160px; max-width: 440px; margin-left: auto; }
+.header-search-icon {
+    position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+    color: var(--text-dim); pointer-events: none;
+}
+#headerSearchInput {
+    width: 100%; height: 38px; box-sizing: border-box;
+    padding: 0 14px 0 36px; border-radius: 30px;
+    background: var(--card-bg); border: 1px solid var(--border);
+    color: var(--text-main); font-size: 0.85rem; outline: none;
+    transition: border-color 0.2s ease;
+}
+#headerSearchInput:focus { border-color: var(--pastel-blue); }
+#headerSearchInput::placeholder { color: var(--text-dim); }
+.header-search-results {
+    position: absolute; top: calc(100% + 8px); right: 0; width: max(100%, 380px);
+    max-height: min(70vh, 560px); overflow-y: auto; box-sizing: border-box;
+    padding: 6px; display: flex; flex-direction: column; gap: 4px;
+    background: var(--bg-color); border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.6); z-index: 1200;
+}
+.header-search-results[hidden] { display: none; }
+.header-search-results .movie-row-item { margin: 0; }
+.header-search-results .movie-row-item:hover { transform: none; }
+.header-search-status { padding: 14px; font-size: 0.8rem; color: var(--text-dim); text-align: center; }
+
+.header-search-toggle {
+    display: none; align-items: center; justify-content: center;
+    width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%;
+    background: none; border: 1px solid var(--border); color: var(--text-main); cursor: pointer;
+}
+
+@media (max-width: 1100px) and (min-width: 769px) {
+    .header-content { gap: 12px; }
+    .nav-link { padding: 7px 11px; letter-spacing: 0.5px; }
+    .header-username { display: none; }
+    .header-actions .user-pill { padding: 4px; }
+}
 
 .menu-toggle {
     display: none; flex-direction: column; gap: 6px;
@@ -188,7 +229,22 @@ hr.section-divider { border: none; border-top: 1px dashed var(--border); margin:
         border-radius: 30px;
     }
 
-    .menu-toggle { display: flex; z-index: 1100; }
+    .menu-toggle { display: flex; z-index: 1100; padding: 8px; }
+
+    .header-username { display: none; }
+    .header-actions .user-pill { padding: 4px; }
+
+    .header-search-toggle { display: flex; }
+    .header-search { display: none; }
+    .main-header.search-open .header-search {
+        display: flex; align-items: center;
+        position: absolute; inset: 0; max-width: none; margin: 0; padding: 0 12px;
+        background: var(--bg-color); z-index: 1150;
+    }
+    .main-header.search-open .header-search-icon { left: 25px; }
+    .main-header.search-open .header-search-results {
+        position: fixed; top: 64px; left: 8px; right: 8px; width: auto; max-height: calc(100vh - 80px);
+    }
 
     .nav-menu {
         position: fixed; top: 0; left: -100%; width: 100%; height: 100vh;

@@ -184,7 +184,6 @@ $seriesDnaMatches = ($currentUserId && $seriesVotes >= 10) ? computeDnaMatches($
 <body class="page-communaute">
 <div class="container">
     <?php renderHeader($currentUser); ?>
-    <?php renderNav('communaute'); ?>
 
     <main>
         <section class="rooms-header">

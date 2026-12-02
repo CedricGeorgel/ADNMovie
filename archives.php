@@ -61,7 +61,6 @@ $contents = db_fetch_all(
 <body class="page-archives">
 <div class="container">
     <?php renderHeader($currentUser); ?>
-    <?php renderNav('archives'); ?>
 
     <main>
         <section class="rooms-header">

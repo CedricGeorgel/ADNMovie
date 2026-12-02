@@ -132,7 +132,6 @@ $totalAll    = $totalMovies + $totalSeries;
 <body class="page-collection">
 <div class="container">
     <?php renderHeader($currentUser); ?>
-    <?php renderNav('collection'); ?>
 
     <main>
         <div class="rooms-header" style="text-align:center;margin-bottom:20px;">

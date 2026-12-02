@@ -107,7 +107,6 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
     <?php endif; ?>
     <div class="container">
         <?php renderHeader($user); ?>
-        <?php renderNav('user'); ?>
 
         <main class="user-profile-layout">
 

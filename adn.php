@@ -81,7 +81,6 @@ $profileStats = db_fetch_one(
     <?php endif; ?>
     <div class="container">
         <?php renderHeader($currentUser); ?>
-        <?php if ($currentUser) renderNav('discover'); ?>
 
         <main class="user-profile-layout">
 

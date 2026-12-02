@@ -381,7 +381,6 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
 
     <div class="container">
         <?php renderHeader($currentUser); ?>
-        <?php renderNav('none'); ?>
 
         <main class="movie-detail-layout">
 

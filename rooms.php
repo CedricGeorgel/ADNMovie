@@ -47,7 +47,6 @@ $allUsers    = get_users_directory();
 <body class="page-rooms">
     <div class="container">
         <?php renderHeader($currentUser); ?>
-        <?php renderNav('rooms'); ?>
         <main>
             <section class="rooms-header">
                 <div class="header-text"><h1>SESSIONS</h1></div>

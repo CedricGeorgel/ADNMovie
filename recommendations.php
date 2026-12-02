@@ -137,7 +137,6 @@ $seriesRefreshState = $showRecos ? get_refresh_state($userId, 'series') : ['can_
 <body class="page-recommendations">
 <div class="container">
     <?php renderHeader($user); ?>
-    <?php renderNav('recommendations'); ?>
 
     <main>
         <section class="rooms-header">
