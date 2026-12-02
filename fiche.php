@@ -251,17 +251,18 @@ if ($userId && isset($seriesLocalId)) {
 }
     // Bouton "Regarder depuis S01E01" pour VIP n'ayant jamais démarré la série
     $seriesStartEp = null;
-    if ($userId && has_vip_access() && isset($seriesLocalId)) {
+    if ($userId && has_vip_access()) {
         $hasWatched = db_fetch_one(
             'SELECT 1 FROM watch_progress WHERE user_id = ? AND content_type = "tv" AND tmdb_id = ? LIMIT 1',
             [$userId, $tmdbId]
         );
-        if (!$hasWatched) {
-            $firstEp = db_fetch_one(
-                'SELECT season_number, episode_number FROM series_episodes WHERE series_id = ? ORDER BY season_number ASC, episode_number ASC LIMIT 1',
-                [$seriesLocalId]
-            );
-            if ($firstEp) $seriesStartEp = $firstEp;
+        if (!$hasWatched && !empty($content['total_seasons'])) {
+            // Première saison réelle selon TMDB (parfois numérotée 1, mais vérifier)
+            $firstSeason = 1;
+            foreach ($content['seasons'] ?? [] as $s) {
+                if ((int)($s['season_number'] ?? 0) >= 1) { $firstSeason = (int)$s['season_number']; break; }
+            }
+            $seriesStartEp = ['season_number' => $firstSeason, 'episode_number' => 1];
         }
     }
 
@@ -308,6 +309,26 @@ if ($userId && isset($seriesLocalId)) {
     $seriesData  = fetch_tmdb_series($tmdbId);
     $seriesTitle = $seriesData ? $seriesData['title'] : '';
     if ($seriesData) upsert_series_metadata($tmdbId, $seriesData);
+
+    // Épisode suivant via données TMDB (cache 24h — plus fiable que series_episodes)
+    $nextEpisode = null;
+    $seasonData  = fetch_tmdb_season($tmdbId, (int)$season);
+    if ($seasonData) {
+        $epNums = array_column($seasonData['episodes'] ?? [], 'episode_number');
+        sort($epNums);
+        $curIdx = array_search((int)$episode, $epNums);
+        if ($curIdx !== false && isset($epNums[$curIdx + 1])) {
+            $nextEpisode = [(int)$season, (int)$epNums[$curIdx + 1]];
+        } elseif ($seriesData && (int)$season < (int)($seriesData['total_seasons'] ?? 0)) {
+            // Dernier épisode de la saison → premier de la saison suivante
+            $nextSeason = fetch_tmdb_season($tmdbId, (int)$season + 1);
+            if ($nextSeason) {
+                $nextEps = array_column($nextSeason['episodes'] ?? [], 'episode_number');
+                sort($nextEps);
+                if (!empty($nextEps)) $nextEpisode = [(int)$season + 1, (int)$nextEps[0]];
+            }
+        }
+    }
 
     // Note d'épisode de l'utilisateur connecté
     $episodeIsLiked        = false;
@@ -890,6 +911,12 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                 </div>
                 <span class="director-tag"><?= $episodeLabel ?></span>
                 <h1><?= h($content['name']) ?></h1>
+                <?php if ($nextEpisode): ?>
+                <a href="fiche.php?id=<?= (int)$tmdbId ?>&type=tv&season=<?= $nextEpisode[0] ?>&episode=<?= $nextEpisode[1] ?>"
+                   class="btn-base active" style="display:inline-block; margin-top:10px; text-decoration:none; font-size:0.8rem; padding:6px 14px;">
+                    Épisode suivant →
+                </a>
+                <?php endif; ?>
             </header>
 
             <aside class="movie-sidebar">
@@ -948,12 +975,18 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                     </div>
                     <span class="director-tag"><?= $episodeLabel ?></span>
                     <h1><?= h($content['name']) ?></h1>
-                    <div class="meta-row" style="display:flex; gap:10px; margin-top:10px;">
+                    <div class="meta-row" style="display:flex; gap:10px; margin-top:10px; flex-wrap:wrap; align-items:center;">
                         <?php if ($content['air_date']): ?>
                             <span class="badge-meta">📅 <?= h($content['air_date']) ?></span>
                         <?php endif; ?>
                         <?php if ($content['runtime']): ?>
                             <span class="badge-meta">⏱️ <?= (int)$content['runtime'] ?> min</span>
+                        <?php endif; ?>
+                        <?php if ($nextEpisode): ?>
+                            <a href="fiche.php?id=<?= (int)$tmdbId ?>&type=tv&season=<?= $nextEpisode[0] ?>&episode=<?= $nextEpisode[1] ?>"
+                               class="btn-base active" style="text-decoration:none; font-size:0.78rem; padding:5px 12px;">
+                                Épisode suivant →
+                            </a>
                         <?php endif; ?>
                     </div>
                 </header>
@@ -1030,6 +1063,7 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
             window.__episodeSeasonNumber  = <?= (int)$season ?>;
             window.__episodeNumber        = <?= (int)$episode ?>;
             window.__episodeTotalEpisodes = <?= (int)$episodeTotalEpisodes ?>;
+            window.__nextEpisode = <?= $nextEpisode ? json_encode(['season' => $nextEpisode[0], 'episode' => $nextEpisode[1]]) : 'null' ?>;
         </script>
         <script src="/assets/js/fiche.js?v=1" defer></script>
     <?php endif; ?>
