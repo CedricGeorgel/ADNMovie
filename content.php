@@ -93,7 +93,6 @@ $typeColor = match($content['type']) { 'list' => 'var(--pastel-blue)', 'guide' =
 <body class="page-content">
 <div class="container">
     <?php renderHeader($currentUser); ?>
-    <?php renderNav('archives'); ?>
 
     <main style="max-width:800px; margin:0 auto; padding-bottom:60px;">
 

@@ -8,6 +8,7 @@ require_once 'config/settings.php';
 require_once 'functions/utils.php';
 require_once 'functions/auth.php';
 require_once 'functions/ratings_logic.php';
+require_once 'functions/recommendation_logic.php';
 require_once 'components/header.php';
 require_once 'components/nav.php';
 require_once 'components/footer.php';
@@ -53,21 +54,15 @@ $seenSeriesIds = array_column(
     'series_id'
 ) ?: [0];
 
-// ── ADN utilisateur films ─────────────────────────────────────────────────────
-$userMovieDnaRows = db_fetch_all(
-    'SELECT criterio, avg_score FROM user_dna WHERE user_id = ?', [$userId]
-);
-$userMovieDnaMap = array_column($userMovieDnaRows, 'avg_score', 'criterio');
-$hasUserMovieDna = count($userMovieDnaMap) >= 4;
+// ── ADN utilisateur films (avec variance — algorithme Gaussien V3) ───────────
+$userMovieDna    = buildDnaFromTable($userId, 'user_dna'); // [criterio => [avg,var,min,max]]
+$hasUserMovieDna = count($userMovieDna) >= 4;
 
-// ── ADN utilisateur séries (fallback film si pas d'ADN série propre) ──────────
-$userDnaRows = db_fetch_all(
-    'SELECT criterio, avg_score FROM user_series_dna WHERE user_id = ?', [$userId]
-);
-if (empty($userDnaRows)) {
-    $userDnaRows = $userMovieDnaRows;
-}
-$userDnaMap = array_column($userDnaRows, 'avg_score', 'criterio');
+// ── ADN utilisateur séries (fallback sur ADN films si rien) ──────────────────
+$userSeriesDna = buildDnaFromTable($userId, 'user_series_dna');
+if (empty($userSeriesDna)) $userSeriesDna = $userMovieDna;
+// Pour la compatibilité avec le bloc séries (avg seulement)
+$userDnaMap = array_map(fn($d) => $d['avg'], $userSeriesDna);
 $hasUserDna = count($userDnaMap) >= 4;
 
 // ── Films disponibles sur abonnements ─────────────────────────────────────────
@@ -90,47 +85,70 @@ if ($hasPlatforms) {
     $platformMovieIds = array_values(array_diff($platformMovieIds, $seenMovieIds));
 }
 
-// ── Mode ADN films ────────────────────────────────────────────────────────────
+// ── Mode Gaussien films (algorithme recos V3) ─────────────────────────────────
 if ($hasUserMovieDna && !empty($platformMovieIds)) {
+    $userProfile   = db_fetch_one('SELECT exploration_rate FROM users WHERE id = ?', [$userId]);
+    $epsilon       = (float)($userProfile['exploration_rate'] ?? 0.15);
+
     $inPH = implode(',', array_fill(0, count($platformMovieIds), '?'));
-    $movieCandidates = db_fetch_all(
-        "SELECT m.tmdb_id AS id, m.title, m.poster, m.year, m.total_votes
+    $movieDnaRows = db_fetch_all(
+        "SELECT m.tmdb_id AS id, m.title, m.poster, m.year, m.polarization_index,
+                md.criterio, md.avg_score, md.sample_size
          FROM movies m
-         WHERE m.tmdb_id IN ($inPH)
-           AND EXISTS (SELECT 1 FROM movie_dna md WHERE md.movie_id = m.tmdb_id)",
+         JOIN movie_dna md ON md.movie_id = m.tmdb_id
+         WHERE m.tmdb_id IN ($inPH) AND m.total_votes > 0",
         $platformMovieIds
     );
 
-    if (!empty($movieCandidates)) {
-        $candidateMovieIds = array_column($movieCandidates, 'id');
-        $idPH = implode(',', array_fill(0, count($candidateMovieIds), '?'));
-        $movieDnaRows = db_fetch_all(
-            "SELECT movie_id, criterio, avg_score FROM movie_dna WHERE movie_id IN ($idPH)",
-            $candidateMovieIds
-        );
-
-        $dnaByMovie = [];
-        foreach ($movieDnaRows as $row) {
-            $dnaByMovie[(int)$row['movie_id']][$row['criterio']] = (float)$row['avg_score'];
+    $films = [];
+    foreach ($movieDnaRows as $row) {
+        $mid = (int)$row['id'];
+        if (!isset($films[$mid])) {
+            $films[$mid] = [
+                'id'          => $mid,
+                'title'       => $row['title'],
+                'poster'      => $row['poster'],
+                'year'        => $row['year'],
+                'polarization'=> (float)$row['polarization_index'],
+                'dna'         => [],
+            ];
         }
+        $films[$mid]['dna'][$row['criterio']] = [
+            'avg'         => (float)$row['avg_score'],
+            'sample_size' => (int)$row['sample_size'],
+        ];
+    }
 
-        $bestMatch = -1;
-        $bestMovie = null;
-        foreach ($movieCandidates as $m) {
-            $mid      = (int)$m['id'];
-            $movieDna = $dnaByMovie[$mid] ?? [];
-            if (count($movieDna) < 4) continue;
-            $match = compute_dna_match($userMovieDnaMap, $movieDna);
-            if ($match['global'] > $bestMatch) {
-                $bestMatch = $match['global'];
-                $bestMovie = $m;
-            }
-        }
+    $scoredFilms = [];
+    foreach ($films as $film) {
+        if (count($film['dna']) < 4) continue;
+        $result    = calculateSimilarityWithReasons($userMovieDna, $film['dna']);
+        $polarNorm = min(1.0, $film['polarization'] / 20.0);
+        $score     = $result['score'] * (1.0 - $polarNorm * (1.0 - $epsilon));
+        $scoredFilms[] = ['film' => $film, 'score' => $score, 'reasons' => $result['reasons']];
+    }
+    usort($scoredFilms, fn($a, $b) => $b['score'] <=> $a['score']);
 
-        if ($bestMovie) {
-            $topMovie      = $bestMovie;
-            $topMovieScore = $bestMatch;
-            $topMovieMode  = 'dna';
+    if (!empty($scoredFilms)) {
+        $topMovieData         = $scoredFilms[0];
+        $topMovie             = $topMovieData['film'];
+        $topMovieScore        = (int)round($topMovieData['score'] * 100);
+        $topMovieMode         = 'dna';
+        $topMovieAlternatives = array_slice($scoredFilms, 1, 4);
+        // Build full per-axis debug breakdown for the winning film
+        $topMovieDebugAxes = [];
+        foreach ($userMovieDna as $k => $ud) {
+            if (!isset($topMovie['dna'][$k])) continue;
+            $rawAvg    = (float)$topMovie['dna'][$k]['avg'];
+            $n         = (int)($topMovie['dna'][$k]['sample_size'] ?? 1);
+            $filmAvg   = ($n * $rawAvg + BAYESIAN_M * BAYESIAN_C) / ($n + BAYESIAN_M);
+            $userAvg   = (float)$ud['avg'];
+            $userVar   = (float)$ud['var'];
+            $varFactor = 2 * ($userVar + VARIANCE_SMOOTHING);
+            $proximity = exp(-pow($filmAvg - $userAvg, 2) / $varFactor);
+            $salient   = (abs($userAvg) > SALIENCY_THRESHOLD && abs($filmAvg) > SALIENCY_THRESHOLD && ($userAvg * $filmAvg) > 0)
+                         ? min(abs($userAvg), abs($filmAvg)) / 10.0 : 0.0;
+            $topMovieDebugAxes[$k] = ['proximity' => $proximity, 'saliency' => $salient, 'user' => $userAvg, 'film' => $filmAvg];
         }
     }
 }
@@ -205,11 +223,17 @@ if ($platformSeriesLocalIds !== null) {
     $providerParams = $platformSeriesLocalIds;
 }
 
-// ── Mode ADN : meilleur match utilisateur ↔ série ────────────────────────────
+// ── Mode Gaussien séries (algorithme recos V3) ───────────────────────────────
 if ($hasUserDna) {
-    // Candidats : séries non vues avec au moins 4 dimensions ADN renseignées
+    if (!isset($userProfile)) {
+        $userProfile = db_fetch_one('SELECT exploration_rate FROM users WHERE id = ?', [$userId]);
+    }
+    $epsilonSeries = (float)($userProfile['exploration_rate'] ?? 0.15);
+
+    // Candidats : séries non vues avec ADN + polarisation
     $candidates = db_fetch_all(
-        "SELECT s.id, s.tmdb_id AS tmdb_id, s.title, s.poster, s.year, s.total_votes
+        "SELECT s.id, s.tmdb_id, s.title, s.poster, s.year, s.total_votes,
+                COALESCE(s.polarization_index, 0) AS polarization_index
          FROM series s
          WHERE s.id NOT IN ($seenIn)
            $providerFilter
@@ -221,33 +245,54 @@ if ($hasUserDna) {
         $candidateIds = array_column($candidates, 'id');
         $idPH = implode(',', array_fill(0, count($candidateIds), '?'));
         $dnaRows = db_fetch_all(
-            "SELECT series_id, criterio, avg_score FROM series_dna WHERE series_id IN ($idPH)",
+            "SELECT series_id, criterio, avg_score, sample_size FROM series_dna WHERE series_id IN ($idPH)",
             $candidateIds
         );
 
         $dnaBySeries = [];
         foreach ($dnaRows as $row) {
-            $dnaBySeries[(int)$row['series_id']][$row['criterio']] = (float)$row['avg_score'];
+            $dnaBySeries[(int)$row['series_id']][$row['criterio']] = [
+                'avg'         => (float)$row['avg_score'],
+                'sample_size' => (int)$row['sample_size'],
+            ];
         }
 
-        $bestMatch  = -1;
-        $bestSeries = null;
+        $scoredSeries = [];
         foreach ($candidates as $s) {
             $sid       = (int)$s['id'];
             $seriesDna = $dnaBySeries[$sid] ?? [];
             if (count($seriesDna) < 4) continue;
-            $match = compute_dna_match($userDnaMap, $seriesDna);
-            if ($match['global'] > $bestMatch) {
-                $bestMatch  = $match['global'];
-                $bestSeries = $s;
-            }
+            $result    = calculateSimilarityWithReasons($userSeriesDna, $seriesDna);
+            $polarNorm = min(1.0, (float)$s['polarization_index'] / 20.0);
+            $score     = $result['score'] * (1.0 - $polarNorm * (1.0 - $epsilonSeries));
+            $scoredSeries[] = ['series' => $s, 'score' => $score, 'reasons' => $result['reasons']];
         }
+        usort($scoredSeries, fn($a, $b) => $b['score'] <=> $a['score']);
 
-        if ($bestSeries) {
-            $topSeries      = $bestSeries;
-            $topSeries['id'] = (int)$bestSeries['tmdb_id'];
-            $topSeriesScore = $bestMatch;
-            $topSeriesMode  = 'dna';
+        if (!empty($scoredSeries)) {
+            $topSeriesData         = $scoredSeries[0];
+            $bestSeries            = $topSeriesData['series'];
+            $topSeries             = $bestSeries;
+            $topSeries['id']       = (int)$bestSeries['tmdb_id'];
+            $topSeriesScore        = (int)round($topSeriesData['score'] * 100);
+            $topSeriesMode         = 'dna';
+            $topSeriesAlternatives = array_slice($scoredSeries, 1, 4);
+            // Build full per-axis debug breakdown for the winning series
+            $winSeriesDna = $dnaBySeries[(int)$bestSeries['id']] ?? [];
+            $topSeriesDebugAxes = [];
+            foreach ($userSeriesDna as $k => $ud) {
+                if (!isset($winSeriesDna[$k])) continue;
+                $rawAvg    = (float)$winSeriesDna[$k]['avg'];
+                $n         = (int)($winSeriesDna[$k]['sample_size'] ?? 1);
+                $filmAvg   = ($n * $rawAvg + BAYESIAN_M * BAYESIAN_C) / ($n + BAYESIAN_M);
+                $userAvg   = (float)$ud['avg'];
+                $userVar   = (float)$ud['var'];
+                $varFactor = 2 * ($userVar + VARIANCE_SMOOTHING);
+                $proximity = exp(-pow($filmAvg - $userAvg, 2) / $varFactor);
+                $salient   = (abs($userAvg) > SALIENCY_THRESHOLD && abs($filmAvg) > SALIENCY_THRESHOLD && ($userAvg * $filmAvg) > 0)
+                             ? min(abs($userAvg), abs($filmAvg)) / 10.0 : 0.0;
+                $topSeriesDebugAxes[$k] = ['proximity' => $proximity, 'saliency' => $salient, 'user' => $userAvg, 'film' => $filmAvg];
+            }
         }
     }
 }
@@ -305,11 +350,6 @@ function formatCommunityScore(float $score): string {
         .shoot-hero {
             text-align: center;
             margin: 40px 0 32px;
-        }
-        .shoot-hero h1 {
-            font-size: 2.5em;
-            letter-spacing: -2px;
-            margin: 0 0 8px;
         }
         .shoot-hero p {
             color: var(--text-dim);
@@ -394,19 +434,16 @@ function formatCommunityScore(float $score): string {
                 gap: 16px;
                 padding: 0 8px;
             }
-            .shoot-hero h1 { font-size: 1.8em; }
         }
     </style>
 </head>
 <body class="page-shoot">
 <div class="container">
     <?php renderHeader($user); ?>
-    <?php renderNav('shoot'); ?>
 
     <main>
 
         <section class="shoot-hero">
-            <h1>SHOOT</h1>
             <p>Le meilleur match ADN parmi les séries de tes abonnements et que tu n'as pas encore vus.</p>
         </section>
 
@@ -472,6 +509,150 @@ function formatCommunityScore(float $score): string {
                 </div>
 
             </div>
+
+            <?php if (has_role('admin')): ?>
+            <?php
+            // ── Debug panel data ──────────────────────────────────────────────
+            $SALIENCY_THRESHOLD = 2.0;
+            $dbgMovieSalient = [];
+            foreach ($userMovieDna as $k => $d) {
+                if (abs($d['avg']) >= $SALIENCY_THRESHOLD) {
+                    $dbgMovieSalient[$k] = $d;
+                }
+            }
+            $dbgSeriesSalient = [];
+            foreach ($userSeriesDna as $k => $d) {
+                if (abs($d['avg']) >= $SALIENCY_THRESHOLD) {
+                    $dbgSeriesSalient[$k] = $d;
+                }
+            }
+            $criteriaLabels = [
+                'complexite'=>'Complexité','emotion'=>'Émotion','realisme'=>'Réalisme',
+                'rythme'=>'Rythme','noirceur'=>'Noirceur','originalite'=>'Originalité',
+                'humour'=>'Humour','romance'=>'Romance','violence'=>'Violence',
+                'erotisme'=>'Érotisme','message_politique'=>'Politique',
+            ];
+            ?>
+            <details style="max-width:700px;margin:0 auto 40px;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:0;">
+                <summary style="padding:14px 18px;cursor:pointer;font-size:0.65rem;font-weight:900;letter-spacing:3px;color:var(--text-dim);list-style:none;display:flex;align-items:center;gap:8px;">
+                    <span style="font-size:0.75rem;">🔬</span> DEBUG ALGO
+                </summary>
+                <div style="padding:0 18px 18px;display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+
+                    <!-- ADN Films saillant -->
+                    <div>
+                        <div style="font-size:0.6rem;font-weight:800;letter-spacing:2px;color:var(--text-dim);margin-bottom:10px;">ADN FILMS SAILLANT (|avg|≥2)</div>
+                        <?php if (empty($dbgMovieSalient)): ?>
+                            <p style="font-size:0.75rem;color:var(--text-dim);">Aucun axe saillant</p>
+                        <?php else: ?>
+                        <?php foreach ($dbgMovieSalient as $k => $d): ?>
+                            <div style="display:flex;justify-content:space-between;font-size:0.72rem;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+                                <span style="color:var(--text-dim);"><?= h($criteriaLabels[$k] ?? $k) ?></span>
+                                <span style="font-weight:700;color:<?= $d['avg'] > 0 ? '#9dffb0' : '#f87171' ?>;">
+                                    <?= ($d['avg'] > 0 ? '+' : '') . number_format($d['avg'], 1) ?>
+                                    <span style="font-weight:400;color:var(--text-dim);font-size:0.65rem;">±<?= number_format(sqrt($d['var'] ?? 0), 1) ?></span>
+                                </span>
+                            </div>
+                        <?php endforeach; ?>
+                        <?php endif; ?>
+                    </div>
+
+                    <!-- ADN Séries saillant -->
+                    <div>
+                        <div style="font-size:0.6rem;font-weight:800;letter-spacing:2px;color:var(--text-dim);margin-bottom:10px;">ADN SÉRIES SAILLANT (|avg|≥2)</div>
+                        <?php if (empty($dbgSeriesSalient)): ?>
+                            <p style="font-size:0.75rem;color:var(--text-dim);">Aucun axe saillant</p>
+                        <?php else: ?>
+                        <?php foreach ($dbgSeriesSalient as $k => $d): ?>
+                            <div style="display:flex;justify-content:space-between;font-size:0.72rem;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+                                <span style="color:var(--text-dim);"><?= h($criteriaLabels[$k] ?? $k) ?></span>
+                                <span style="font-weight:700;color:<?= $d['avg'] > 0 ? '#9dffb0' : '#f87171' ?>;">
+                                    <?= ($d['avg'] > 0 ? '+' : '') . number_format($d['avg'], 1) ?>
+                                    <span style="font-weight:400;color:var(--text-dim);font-size:0.65rem;">±<?= number_format(sqrt($d['var'] ?? 0), 1) ?></span>
+                                </span>
+                            </div>
+                        <?php endforeach; ?>
+                        <?php endif; ?>
+                    </div>
+
+                    <!-- Candidats films -->
+                    <div>
+                        <div style="font-size:0.6rem;font-weight:800;letter-spacing:2px;color:var(--text-dim);margin-bottom:10px;">FILMS CANDIDATS</div>
+                        <div style="font-size:0.8rem;color:var(--text);">
+                            <?= count($platformMovieIds) ?> films sur abonnements
+                            <?php if (isset($scoredFilms)): ?>
+                            · <?= count($scoredFilms) ?> avec ADN
+                            <?php endif; ?>
+                        </div>
+                        <?php if (!empty($topMovieDebugAxes ?? [])): ?>
+                        <div style="margin-top:10px;font-size:0.6rem;font-weight:800;letter-spacing:2px;color:var(--text-dim);margin-bottom:6px;">FILM RETENU — SCORE PAR AXE</div>
+                        <?php foreach (($topMovieDebugAxes ?? []) as $k => $r): ?>
+                            <?php $prox = $r['proximity']; $sal = $r['saliency']; $isSalient = abs($r['user']) >= 2.0; ?>
+                            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.7rem;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+                                <span style="<?= $isSalient ? 'color:var(--text);font-weight:700;' : 'color:var(--text-dim);' ?>;flex:1;">
+                                    <?= h($criteriaLabels[$k] ?? $k) ?><?= $sal > 0 ? ' ✦' : '' ?>
+                                </span>
+                                <span style="color:var(--text-dim);font-size:0.65rem;margin-right:6px;">
+                                    moi:<?= ($r['user'] >= 0 ? '+' : '') . number_format($r['user'], 1) ?> film:<?= ($r['film'] >= 0 ? '+' : '') . number_format($r['film'], 1) ?>
+                                </span>
+                                <span style="font-weight:700;color:<?= $prox > 0.7 ? '#9dffb0' : ($prox < 0.3 ? '#f87171' : 'var(--text)') ?>;">
+                                    <?= number_format($prox * 100, 0) ?>%<?= $sal > 0 ? '<span style="color:#fbbf24;font-size:0.65rem;">+' . number_format($sal * 10, 1) . '</span>' : '' ?>
+                                </span>
+                            </div>
+                        <?php endforeach; ?>
+                        <?php endif; ?>
+                        <?php if (!empty($topMovieAlternatives ?? [])): ?>
+                        <div style="margin-top:10px;font-size:0.6rem;font-weight:800;letter-spacing:2px;color:var(--text-dim);margin-bottom:6px;">TOP ALTERNATIVES</div>
+                        <?php foreach (($topMovieAlternatives ?? []) as $alt): ?>
+                            <div style="font-size:0.72rem;padding:3px 0;display:flex;justify-content:space-between;">
+                                <span style="color:var(--text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%;"><?= h($alt['film']['title'] ?? '') ?></span>
+                                <span style="font-weight:700;color:var(--accent);"><?= (int)round($alt['score']*100) ?>%</span>
+                            </div>
+                        <?php endforeach; ?>
+                        <?php endif; ?>
+                    </div>
+
+                    <!-- Candidats séries -->
+                    <div>
+                        <div style="font-size:0.6rem;font-weight:800;letter-spacing:2px;color:var(--text-dim);margin-bottom:10px;">SÉRIES CANDIDATES</div>
+                        <div style="font-size:0.8rem;color:var(--text);">
+                            <?= count($platformSeriesLocalIds ?? []) ?> séries sur abonnements
+                            <?php if (isset($scoredSeries)): ?>
+                            · <?= count($scoredSeries) ?> avec ADN
+                            <?php endif; ?>
+                        </div>
+                        <?php if (!empty($topSeriesDebugAxes ?? [])): ?>
+                        <div style="margin-top:10px;font-size:0.6rem;font-weight:800;letter-spacing:2px;color:var(--text-dim);margin-bottom:6px;">SÉRIE RETENUE — SCORE PAR AXE</div>
+                        <?php foreach (($topSeriesDebugAxes ?? []) as $k => $r): ?>
+                            <?php $prox = $r['proximity']; $sal = $r['saliency']; $isSalient = abs($r['user']) >= 2.0; ?>
+                            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.7rem;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+                                <span style="<?= $isSalient ? 'color:var(--text);font-weight:700;' : 'color:var(--text-dim);' ?>;flex:1;">
+                                    <?= h($criteriaLabels[$k] ?? $k) ?><?= $sal > 0 ? ' ✦' : '' ?>
+                                </span>
+                                <span style="color:var(--text-dim);font-size:0.65rem;margin-right:6px;">
+                                    moi:<?= ($r['user'] >= 0 ? '+' : '') . number_format($r['user'], 1) ?> film:<?= ($r['film'] >= 0 ? '+' : '') . number_format($r['film'], 1) ?>
+                                </span>
+                                <span style="font-weight:700;color:<?= $prox > 0.7 ? '#9dffb0' : ($prox < 0.3 ? '#f87171' : 'var(--text)') ?>;">
+                                    <?= number_format($prox * 100, 0) ?>%<?= $sal > 0 ? '<span style="color:#fbbf24;font-size:0.65rem;">+' . number_format($sal * 10, 1) . '</span>' : '' ?>
+                                </span>
+                            </div>
+                        <?php endforeach; ?>
+                        <?php endif; ?>
+                        <?php if (!empty($topSeriesAlternatives ?? [])): ?>
+                        <div style="margin-top:10px;font-size:0.6rem;font-weight:800;letter-spacing:2px;color:var(--text-dim);margin-bottom:6px;">TOP ALTERNATIVES</div>
+                        <?php foreach (($topSeriesAlternatives ?? []) as $alt): ?>
+                            <div style="font-size:0.72rem;padding:3px 0;display:flex;justify-content:space-between;">
+                                <span style="color:var(--text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%;"><?= h($alt['series']['title'] ?? '') ?></span>
+                                <span style="font-weight:700;color:var(--accent);"><?= (int)round($alt['score']*100) ?>%</span>
+                            </div>
+                        <?php endforeach; ?>
+                        <?php endif; ?>
+                    </div>
+
+                </div>
+            </details>
+            <?php endif; ?>
+
         <?php endif; ?>
 
     </main>

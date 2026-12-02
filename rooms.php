@@ -47,10 +47,8 @@ $allUsers    = get_users_directory();
 <body class="page-rooms">
     <div class="container">
         <?php renderHeader($currentUser); ?>
-        <?php renderNav('rooms'); ?>
         <main>
             <section class="rooms-header">
-                <div class="header-text"><h1>SESSIONS</h1></div>
                 <div class="header-actions">
                     <div class="join-quick">
                         <input type="text" id="roomCodeInput" placeholder="Code salon">

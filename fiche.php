@@ -18,6 +18,7 @@ require_once 'components/avatar.php';
 require_once 'components/comment.php';
 require_once 'components/signal-btn.php';
 require_once 'functions/api_tmdb.php';
+require_once 'components/movie-card.php';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function renderDnaMatchBlock(array $m): void {
@@ -223,6 +224,22 @@ if ($userId && isset($seriesLocalId)) {
     );
     $seriesIsWishlisted = (bool)$wRow;
 }
+    // Bouton "Regarder depuis S01E01" pour VIP n'ayant jamais démarré la série
+    $seriesStartEp = null;
+    if ($userId && has_vip_access()) {
+        $hasWatched = db_fetch_one(
+            'SELECT 1 FROM watch_progress WHERE user_id = ? AND content_type = "tv" AND tmdb_id = ? LIMIT 1',
+            [$userId, $tmdbId]
+        );
+        if (!$hasWatched) {
+            $firstSeason = 1;
+            foreach ($content['seasons'] ?? [] as $s) {
+                if ((int)($s['season_number'] ?? 0) >= 1) { $firstSeason = (int)$s['season_number']; break; }
+            }
+            $seriesStartEp = ['season_number' => $firstSeason, 'episode_number' => 1];
+        }
+    }
+
     $backdropImage = $content['poster'];
     $pageTitle     = h($content['title']) . ' - MOOVIE';
 
@@ -268,6 +285,9 @@ if ($userId && isset($seriesLocalId)) {
     $seriesData  = fetch_tmdb_series($tmdbId);
     $seriesTitle = $seriesData ? $seriesData['title'] : '';
     if ($seriesData) upsert_series_metadata($tmdbId, $seriesData);
+
+    $_next       = find_next_episode($tmdbId, (int)$season, (int)$episode);
+    $nextEpisode = $_next ? [$_next['season'], $_next['episode']] : null;
 
     // Note d'épisode de l'utilisateur connecté
     $episodeIsLiked        = false;
@@ -361,7 +381,6 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
 
     <div class="container">
         <?php renderHeader($currentUser); ?>
-        <?php renderNav('none'); ?>
 
         <main class="movie-detail-layout">
 
@@ -465,6 +484,28 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                 <?php endif; ?>
 
                 <?php renderCommentSection('M-' . $movieId, $currentUser, $userId); ?>
+
+                <?php
+                $refMovieDna = array_column(
+                    db_fetch_all('SELECT criterio, avg_score FROM movie_dna WHERE movie_id = ?', [$movieId]),
+                    'avg_score', 'criterio'
+                );
+                $similarContent = get_similar_content_by_dna($refMovieDna, $movieId, 0, 12);
+                if (!empty($similarContent)):
+                ?>
+                <div style="margin-top:50px;">
+                    <h3 style="font-size:0.8rem; letter-spacing:2px; color:var(--text-dim); margin-bottom:16px;">DANS LE MÊME GENRE</h3>
+                    <div class="h-scroll">
+                        <?php foreach ($similarContent as $item):
+                            renderMovieCard($item, [
+                                'show_meta'    => true,
+                                'show_badges'  => false,
+                                'content_type' => $item['content_type'],
+                            ]);
+                        endforeach; ?>
+                    </div>
+                </div>
+                <?php endif; ?>
 
                 <?php if (has_role('admin')): ?>
                 <div style="margin-top:40px; text-align:right;">
@@ -617,7 +658,8 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                     );
                 }
 
-                if (!empty($tvProviders['flatrate']) || !empty($tvProviders['buy'])):
+                $tvHasProviders = !empty($tvProviders['flatrate']) || !empty($tvProviders['buy']);
+                if ($tvHasProviders || !empty($seriesStartEp)):
                 ?>
                 <div class="movie-streaming" style="margin-top:30px;">
                     <div class="watch-providers">
@@ -642,9 +684,34 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                                 </div>
                             </div>
                         <?php endif; ?>
+                        <?php if (!empty($seriesStartEp)): ?>
+                            <?php
+                                $vsStartUrl = 'https://player.adnmovie.fr/embed/tv/' . (int)$tmdbId . '/'
+                                    . (int)$seriesStartEp['season_number'] . '/' . (int)$seriesStartEp['episode_number']
+                                    . '?ds_lang=fr,en&autonext=1';
+                                $vsStartCtx = htmlspecialchars(json_encode([
+                                    'type'    => 'tv',
+                                    'tmdb_id' => (int)$tmdbId,
+                                    'season'  => (int)$seriesStartEp['season_number'],
+                                    'episode' => (int)$seriesStartEp['episode_number'],
+                                ]), ENT_QUOTES);
+                            ?>
+                            <div class="provider-section" style="margin-top:10px;">
+                                <span class="provider-type" style="opacity:0.4;">VIP</span>
+                                <div class="provider-logos">
+                                    <button data-url="<?= h($vsStartUrl) ?>" data-ctx="<?= $vsStartCtx ?>"
+                                            onclick="openVidsrcModal(this.dataset.url, JSON.parse(this.dataset.ctx))"
+                                            style="background:none; border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.45); font-size:0.6rem; cursor:pointer; text-transform:uppercase; letter-spacing:1px; padding:7px 12px; border-radius:8px; white-space:nowrap;">
+                                        ▶ Regarder la série
+                                    </button>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+                        <?php if ($tvHasProviders): ?>
                         <div class="justwatch-attribution">
                             <small>Données fournies par JustWatch via TMDB</small>
                         </div>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <?php else: ?>
@@ -710,6 +777,29 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                 <?php endif; ?>
 
                 <?php renderCommentSection('TV-' . $tmdbId, $currentUser, $userId); ?>
+
+                <?php
+                $seriesLocalIdForDna = isset($seriesLocalRow['id']) ? (int)$seriesLocalRow['id'] : 0;
+                $refSeriesDna = $seriesLocalIdForDna ? array_column(
+                    db_fetch_all('SELECT criterio, avg_score FROM series_dna WHERE series_id = ?', [$seriesLocalIdForDna]),
+                    'avg_score', 'criterio'
+                ) : [];
+                $similarContent = get_similar_content_by_dna($refSeriesDna, 0, $seriesLocalIdForDna, 12);
+                if (!empty($similarContent)):
+                ?>
+                <div style="margin-top:50px;">
+                    <h3 style="font-size:0.8rem; letter-spacing:2px; color:var(--text-dim); margin-bottom:16px;">DANS LE MÊME GENRE</h3>
+                    <div class="h-scroll">
+                        <?php foreach ($similarContent as $item):
+                            renderMovieCard($item, [
+                                'show_meta'    => true,
+                                'show_badges'  => false,
+                                'content_type' => $item['content_type'],
+                            ]);
+                        endforeach; ?>
+                    </div>
+                </div>
+                <?php endif; ?>
 
                 <div style="margin-top:30px; opacity:0.3;">
                     <?php renderTMDBAttribution(); ?>
@@ -840,6 +930,14 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                 </div>
                 <span class="director-tag"><?= $episodeLabel ?></span>
                 <h1><?= h($content['name']) ?></h1>
+                <?php if ($nextEpisode): ?>
+                <a href="fiche.php?id=<?= (int)$tmdbId ?>&type=tv&season=<?= $nextEpisode[0] ?>&episode=<?= $nextEpisode[1] ?>"
+                   style="display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-size:0.7rem;color:var(--text-dim);text-decoration:none;border:1px solid var(--border);border-radius:6px;padding:3px 10px;transition:border-color .15s,color .15s;"
+                   onmouseover="this.style.color='var(--text-main)';this.style.borderColor='rgba(255,255,255,0.3)'"
+                   onmouseout="this.style.color='var(--text-dim)';this.style.borderColor='var(--border)'">
+                    Épisode suivant →
+                </a>
+                <?php endif; ?>
             </header>
 
             <aside class="movie-sidebar">
@@ -852,6 +950,14 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                 <?php if ($content['runtime']): ?>
                 <div style="margin-top:10px; text-align:center; font-size:0.78rem; color:var(--text-dim);">
                     ⏱️ <?= (int)$content['runtime'] ?> min
+                </div>
+                <?php endif; ?>
+                <?php if ($nextEpisode): ?>
+                <div style="margin-top:10px;">
+                    <a href="fiche.php?id=<?= (int)$tmdbId ?>&type=tv&season=<?= $nextEpisode[0] ?>&episode=<?= $nextEpisode[1] ?>"
+                       class="btn-base active" style="display:block;text-align:center;text-decoration:none;">
+                        Épisode suivant →
+                    </a>
                 </div>
                 <?php endif; ?>
                 <?php if ($currentUser && $episodeSeriesLocalId): ?>
@@ -890,6 +996,14 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                     </div>
                     <span class="director-tag"><?= $episodeLabel ?></span>
                     <h1><?= h($content['name']) ?></h1>
+                    <?php if ($nextEpisode): ?>
+                    <a href="fiche.php?id=<?= (int)$tmdbId ?>&type=tv&season=<?= $nextEpisode[0] ?>&episode=<?= $nextEpisode[1] ?>"
+                       style="display:inline-flex;align-items:center;gap:5px;margin-top:8px;font-size:0.72rem;color:var(--text-dim);text-decoration:none;border:1px solid var(--border);border-radius:6px;padding:4px 12px;transition:border-color .15s,color .15s;"
+                       onmouseover="this.style.color='var(--text-main)';this.style.borderColor='rgba(255,255,255,0.3)'"
+                       onmouseout="this.style.color='var(--text-dim)';this.style.borderColor='var(--border)'">
+                        Épisode suivant →
+                    </a>
+                    <?php endif; ?>
                     <div class="meta-row" style="display:flex; gap:10px; margin-top:10px;">
                         <?php if ($content['air_date']): ?>
                             <span class="badge-meta">📅 <?= h($content['air_date']) ?></span>
@@ -904,6 +1018,36 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                 <div class="movie-synopsis" style="margin-top:30px;">
                     <h3 style="font-size:0.8rem; letter-spacing:2px; color:var(--text-dim); margin-bottom:10px;">SYNOPSIS</h3>
                     <p style="line-height:1.6; color:var(--text-muted);"><?= h($content['synopsis']) ?></p>
+                </div>
+                <?php endif; ?>
+
+                <?php if (function_exists('has_vip_access') && has_vip_access() && (!empty($content['tmdb_id']) || !empty($content['imdb_id']))): ?>
+                <div class="movie-streaming" style="margin-top:20px;">
+                    <div class="watch-providers">
+                        <div class="provider-section">
+                            <span class="provider-type" style="opacity:0.4;">VIP</span>
+                            <div class="provider-logos">
+                                <?php
+                                    $vsEpUrl = 'https://player.adnmovie.fr/embed/tv/'
+                                        . (int)$content['series_id'] . '/'
+                                        . (int)$content['season_number'] . '/'
+                                        . (int)$content['episode_number']
+                                        . '?ds_lang=fr,en&autonext=1';
+                                    $vsEpCtx = htmlspecialchars(json_encode([
+                                        'type'    => 'tv',
+                                        'tmdb_id' => (int)$content['series_id'],
+                                        'season'  => (int)$content['season_number'],
+                                        'episode' => (int)$content['episode_number'],
+                                    ]), ENT_QUOTES);
+                                ?>
+                                <button data-url="<?= h($vsEpUrl) ?>" data-ctx="<?= $vsEpCtx ?>"
+                                        onclick="openVidsrcModal(this.dataset.url, JSON.parse(this.dataset.ctx))"
+                                        style="background:none; border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.45); font-size:0.6rem; cursor:pointer; text-transform:uppercase; letter-spacing:1px; padding:7px 12px; border-radius:8px; white-space:nowrap;">
+                                    ▶ Lire l'épisode
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <?php endif; ?>
 
@@ -972,6 +1116,16 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
             window.__episodeSeasonNumber  = <?= (int)$season ?>;
             window.__episodeNumber        = <?= (int)$episode ?>;
             window.__episodeTotalEpisodes = <?= (int)$episodeTotalEpisodes ?>;
+            window.__nextEpisode = <?= $nextEpisode ? json_encode($nextEpisode) : 'null' ?>;
+            <?php if (function_exists('has_vip_access') && has_vip_access()): ?>
+            window.__vsEpUrl = <?= json_encode('https://player.adnmovie.fr/embed/tv/' . (int)$content['series_id'] . '/' . (int)$content['season_number'] . '/' . (int)$content['episode_number'] . '?ds_lang=fr,en&autonext=1') ?>;
+            window.__vsEpCtx = <?= json_encode(['type'=>'tv','tmdb_id'=>(int)$content['series_id'],'season'=>(int)$content['season_number'],'episode'=>(int)$content['episode_number']]) ?>;
+            if (new URLSearchParams(location.search).get('autoplay') === '1') {
+                document.addEventListener('DOMContentLoaded', function () {
+                    if (typeof openVidsrcModal === 'function') openVidsrcModal(window.__vsEpUrl, window.__vsEpCtx);
+                });
+            }
+            <?php endif; ?>
         </script>
         <script src="/assets/js/fiche.js?v=1" defer></script>
     <?php endif; ?>

@@ -180,20 +180,33 @@ function upsert_series_metadata(int $tmdbId, array $tmdbData): void
 {
     $posterUrl = sync_series_poster($tmdbId, $tmdbData['poster'] ?? '');
 
+    $genresJson   = !empty($tmdbData['genres'])   ? json_encode($tmdbData['genres'],   JSON_UNESCAPED_UNICODE) : null;
+    $castJson     = !empty($tmdbData['cast'])     ? json_encode($tmdbData['cast'],     JSON_UNESCAPED_UNICODE) : null;
+
     db_execute(
-        'INSERT INTO series (tmdb_id, title, poster, year, total_seasons, created_at)
-         VALUES (?, ?, ?, ?, ?, NOW())
+        'INSERT INTO series (tmdb_id, title, poster, year, total_seasons, status, synopsis, creator, genres, cast_data, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
          ON DUPLICATE KEY UPDATE
              title         = IF(title  = "" OR title  IS NULL, VALUES(title),  title),
              poster        = VALUES(poster),
              year          = IF(year   IS NULL,                VALUES(year),   year),
-             total_seasons = IF(VALUES(total_seasons) > 0,     VALUES(total_seasons), total_seasons)',
+             total_seasons = IF(VALUES(total_seasons) > 0,     VALUES(total_seasons), total_seasons),
+             status        = VALUES(status),
+             synopsis      = IF(VALUES(synopsis) != "" AND VALUES(synopsis) IS NOT NULL, VALUES(synopsis), synopsis),
+             creator       = IF(VALUES(creator)  != "" AND VALUES(creator)  IS NOT NULL, VALUES(creator),  creator),
+             genres        = IF(VALUES(genres)   IS NOT NULL, VALUES(genres),   genres),
+             cast_data     = IF(VALUES(cast_data) IS NOT NULL, VALUES(cast_data), cast_data)',
         [
             $tmdbId,
             $tmdbData['title']         ?? '',
             $posterUrl,
             $tmdbData['year']          ?? null,
             (int)($tmdbData['total_seasons'] ?? 0),
+            $tmdbData['status']        ?? null,
+            $tmdbData['synopsis']      ?? null,
+            $tmdbData['creator']       ?? null,
+            $genresJson,
+            $castJson,
         ]
     );
 

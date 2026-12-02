@@ -31,7 +31,6 @@ $email       = LEGAL_CONTACT_EMAIL;
 <body class="page-legal">
 <div class="container">
     <?php renderHeader($currentUser); ?>
-    <?php renderNav(''); ?>
 
     <main class="legal-wrap">
 

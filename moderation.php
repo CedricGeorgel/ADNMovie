@@ -90,7 +90,6 @@ db_execute(
 <body class="page-admin">
 <div class="container">
     <?php renderHeader($currentUser); ?>
-    <?php renderNav('none'); ?>
 
     <main>
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:30px;">

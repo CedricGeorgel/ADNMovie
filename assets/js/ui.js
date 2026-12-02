@@ -496,21 +496,21 @@ window.cancelReply = function () {
     if (indicator) indicator.style.display = 'none';
 };
 
-window.playImdb = async function(tmdbId) {
-    const btn = document.getElementById('btn-play-imdb');
-    if (btn) { btn.textContent = '⏳ Chargement…'; btn.disabled = true; }
-    try {
-        const r = await fetch('api/api_get_imdb_id.php?tmdb_id=' + tmdbId);
-        const d = await r.json();
-        if (d.success) {
-            window.open('https://player.imdb.su/embed/movie/' + d.imdb_id, '_blank');
-        } else {
-            alert(d.message || 'ID IMDb introuvable');
-        }
-    } catch(e) {
-        alert('Erreur réseau');
-    } finally {
-        if (btn) { btn.textContent = '▶ Lire via IMDb'; btn.disabled = false; }
+window.playImdb = function(tmdbId) {
+    if (typeof openVidsrcModal === 'function') {
+        openVidsrcModal(
+            'https://player.adnmovie.fr/embed/movie/' + tmdbId + '?ds_lang=fr,en',
+            { type: 'movie', tmdb_id: tmdbId }
+        );
+    }
+};
+
+window.playImdbEpisode = function(tmdbId, season, episode) {
+    if (typeof openVidsrcModal === 'function') {
+        openVidsrcModal(
+            'https://player.adnmovie.fr/embed/tv/' + tmdbId + '/' + season + '/' + episode + '?ds_lang=fr,en&autonext=1',
+            { type: 'tv', tmdb_id: tmdbId, season: season, episode: episode }
+        );
     }
 };
 
@@ -523,7 +523,7 @@ window.purgeFilm = function(id) {
         })
         .then(r => r.json())
         .then(d => {
-            if (d.success) window.location.href = 'films.php';
+            if (d.success) window.location.href = 'home.php';
             else alert(d.message);
         });
     }

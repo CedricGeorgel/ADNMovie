@@ -2,13 +2,18 @@
 /**
  * API_TMDB.PHP
  * Centralise les requêtes brutes vers l'API TMDB.
- *
- * Ce fichier expose uniquement :
- *   - fetch_tmdb_movie($tmdbId)  → données brutes d'un film
- *   - search_tmdb($query)        → résultats de recherche TMDB
- *
- * La logique BDD (get_movie_smart, search_movies_hybrid) est dans utils.php.
  */
+
+function _tmdb_cache(string $key, callable $fn, int $ttl = 86400): ?array {
+    $file = sys_get_temp_dir() . '/adnmovie_tmdb_' . $key . '.json';
+    if (file_exists($file) && time() - filemtime($file) < $ttl) {
+        $data = json_decode(file_get_contents($file), true);
+        if (is_array($data)) return $data;
+    }
+    $data = $fn();
+    if ($data !== null) @file_put_contents($file, json_encode($data));
+    return $data;
+}
 
 /**
  * Récupère les détails complets d'un film depuis TMDB.
@@ -118,6 +123,7 @@ function fetch_tmdb_watch_providers(int $tmdbId): array {
  * @return array|null
  */
 function fetch_tmdb_series(int $tmdbId): ?array {
+    return _tmdb_cache('series_' . $tmdbId, function () use ($tmdbId) {
     $url = "https://api.themoviedb.org/3/tv/{$tmdbId}"
          . "?api_key=" . TMDB_API_KEY
          . "&language=fr-FR&append_to_response=credits";
@@ -171,6 +177,7 @@ function fetch_tmdb_series(int $tmdbId): ?array {
         'status'         => $data['status'] ?? null,
         'content_type'   => 'tv',
     ];
+    }, 86400); // 24h
 }
 
 /**
@@ -182,6 +189,7 @@ function fetch_tmdb_series(int $tmdbId): ?array {
  * @return array|null
  */
 function fetch_tmdb_season(int $seriesId, int $seasonNumber): ?array {
+    return _tmdb_cache('season_' . $seriesId . '_' . $seasonNumber, function () use ($seriesId, $seasonNumber) {
     $url = "https://api.themoviedb.org/3/tv/{$seriesId}/season/{$seasonNumber}"
          . "?api_key=" . TMDB_API_KEY
          . "&language=fr-FR";
@@ -217,6 +225,33 @@ function fetch_tmdb_season(int $seriesId, int $seasonNumber): ?array {
         'episodes'      => $episodes,
         'content_type'  => 'season',
     ];
+    }, 86400); // 24h
+}
+
+/**
+ * Épisode qui suit (season, episode) selon TMDB, en sautant les spéciaux (épisode 0)
+ * et, si $airedOnly, les épisodes pas encore diffusés.
+ * Retourne ['season' => int, 'episode' => int, 'air_date' => ?string] ou null.
+ */
+function find_next_episode(int $seriesId, int $season, int $episode, bool $airedOnly = true): ?array {
+    $series       = fetch_tmdb_series($seriesId);
+    $totalSeasons = (int)($series['total_seasons'] ?? 0);
+    $today        = date('Y-m-d');
+
+    for ($s = max(1, $season); $s <= max($season, $totalSeasons); $s++) {
+        $data = fetch_tmdb_season($seriesId, $s);
+        if (!$data) continue;
+        $eps = $data['episodes'] ?? [];
+        usort($eps, fn($a, $b) => (int)$a['episode_number'] <=> (int)$b['episode_number']);
+        foreach ($eps as $ep) {
+            $n = (int)$ep['episode_number'];
+            if ($n < 1 || ($s === $season && $n <= $episode)) continue;
+            $air = $ep['air_date'] ?? null;
+            if ($airedOnly && (!$air || $air > $today)) return null;
+            return ['season' => $s, 'episode' => $n, 'air_date' => $air];
+        }
+    }
+    return null;
 }
 
 /**
@@ -229,10 +264,11 @@ function fetch_tmdb_season(int $seriesId, int $seasonNumber): ?array {
  * @return array|null
  */
 function fetch_tmdb_episode(int $seriesId, int $seasonNumber, int $episodeNumber): ?array {
+    return _tmdb_cache('ep_' . $seriesId . '_' . $seasonNumber . '_' . $episodeNumber, function () use ($seriesId, $seasonNumber, $episodeNumber) {
     $url = "https://api.themoviedb.org/3/tv/{$seriesId}/season/{$seasonNumber}/episode/{$episodeNumber}"
          . "?api_key=" . TMDB_API_KEY
          . "&language=fr-FR"
-         . "&append_to_response=credits";
+         . "&append_to_response=credits,external_ids";
 
     $response = @file_get_contents($url);
     if (!$response) return null;
@@ -273,7 +309,10 @@ function fetch_tmdb_episode(int $seriesId, int $seasonNumber, int $episodeNumber
         'runtime'        => $data['runtime'] ?? null,
         'cast'           => $cast,
         'content_type'   => 'episode',
+        'tmdb_id'        => $data['id'] ?? null,
+        'imdb_id'        => $data['external_ids']['imdb_id'] ?? null,
     ];
+    }, 604800); // 7 jours — les épisodes ne changent pas
 }
 
 /**
