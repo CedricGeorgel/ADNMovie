@@ -3,7 +3,7 @@
  * CONFIG/CRON_MASTER.PHP
  * Script de maintenance (Mode Diagnostic)
  */
-session_start();
+if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 
 ini_set('display_errors', 0);
 ini_set('display_startup_errors', 0);
@@ -14,7 +14,7 @@ require_once __DIR__ . '/../functions/core_db.php';
 require_once __DIR__ . '/settings.php';
 require_once __DIR__ . '/../functions/auth_role_helper.php';
 
-$isServerCron = (php_sapi_name() === 'cli' || empty($_SERVER['REMOTE_ADDR']));
+$isServerCron = (php_sapi_name() === 'cli'); // jamais déduit de REMOTE_ADDR (absent = non fiable)
 $isAdmin = has_role('admin');
 
 if (!$isServerCron && !$isAdmin) {
