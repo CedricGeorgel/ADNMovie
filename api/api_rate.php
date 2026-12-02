@@ -189,7 +189,7 @@ if ($contentKind === 'tv') {
 
     } catch (Exception $e) {
         db_rollback();
-        echo json_encode(['success' => false, 'message' => 'Erreur BDD : ' . $e->getMessage()]);
+        echo json_encode(['success' => false, 'message' => api_error_message($e)]);
         exit;
     }
 
@@ -352,7 +352,7 @@ try {
 
 } catch (Exception $e) {
     db_rollback();
-    echo json_encode(['success' => false, 'message' => 'Erreur BDD : ' . $e->getMessage()]);
+    echo json_encode(['success' => false, 'message' => api_error_message($e)]);
     exit;
 }
 

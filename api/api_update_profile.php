@@ -119,7 +119,7 @@ $params[] = $userId;
 try {
     db_execute("UPDATE users SET $setCols WHERE id = ?", $params);
 } catch (\Throwable $e) {
-    echo json_encode(['success' => false, 'message' => 'Erreur BDD : ' . $e->getMessage()]);
+    echo json_encode(['success' => false, 'message' => api_error_message($e)]);
     exit;
 }
 

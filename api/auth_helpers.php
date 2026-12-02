@@ -40,6 +40,19 @@ function enforce_same_origin(): void {
 }
 
 /**
+ * Message d'erreur sûr à renvoyer au client. Journalise toujours le détail.
+ * Les erreurs techniques (PDO, Error PHP) sont masquées ; les exceptions
+ * « métier » lancées volontairement (new Exception('Accès refusé')) restent visibles.
+ */
+function api_error_message(Throwable $e, string $fallback = 'Erreur serveur, réessaie dans un instant.'): string {
+    error_log(get_class($e) . ' : ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine());
+    if ($e instanceof PDOException || $e instanceof Error || $e instanceof ErrorException) {
+        return $fallback;
+    }
+    return $e->getMessage();
+}
+
+/**
  * Configure et démarre une session longue durée.
  * Si la session est vide mais qu'un remember_token valide existe, restaure la session.
  */

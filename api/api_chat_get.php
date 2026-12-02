@@ -93,5 +93,5 @@ try {
     echo json_encode(['success' => true, 'messages' => $messages]);
 
 } catch (Exception $e) {
-    echo json_encode(['success' => false, 'error' => $e->getMessage(), 'messages' => []]);
+    echo json_encode(['success' => false, 'error' => api_error_message($e), 'messages' => []]);
 }
