@@ -31,3 +31,9 @@ assets/*
 !assets/default-avatar.png
 !assets/fond.png
 !assets/no-poster.svg
+
+# Réglages locaux de Claude Code (permissions propres à chaque poste)
+.claude/settings.local.json
+
+# Schéma BDD exporté : ne pas publier la structure de la base
+config/adnmovie_db_structure_*.json

@@ -11,7 +11,7 @@ error_reporting(E_ALL);
 
 define('SITE_NAME',            'ADNMovie');
 define('SITE_URL',             'https://adnmovie.fr');
-define('LEGAL_CONTACT_EMAIL',  'contact@adnmoviel.fr');
+define('LEGAL_CONTACT_EMAIL',  'contact@adnmovie.fr');
 
 $secretsFile = __DIR__ . '/secrets.php';
 if (!file_exists($secretsFile)) {
