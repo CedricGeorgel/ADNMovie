@@ -13,8 +13,11 @@ require_once __DIR__ . '/../functions/criteria.php';
  *   5. barres série
  *   Exception Cohérence : ordre film/série inversé sur les barres ET les reflets.
  *
- * Score affiché : abs(avg_score) × 10 arrondi à 1 décimale, en "%"
- * "No data"     : critère absent de $stats_film / $stats_serie (rouge)
+ * Chaque ligne affiche les deux bornes du critère (« Limpide ↔ Complexe ») : la borne
+ * vers laquelle penche le membre est mise en avant, l'autre est atténuée. Le sens est donc
+ * porté par le texte (et la graisse), jamais par la couleur seule.
+ * Pourcentage : poids relatif du critère dans la colonne (couleur neutre).
+ * « Pas de données » : critère absent de $stats_film / $stats_serie
  *
  * @param array       $data_film    Scores film  — indexé [0..7] ou associatif
  * @param array       $data_serie   Scores série — même format
@@ -41,7 +44,7 @@ function renderAdnChart(
     $KEYS = ['complexite', 'previsibilite', 'intensite', 'malaise',
              'stylisation', 'dynamique', 'depaysement', 'coherence'];
 
-    $LABELS = criteria_field('short');
+    $DEFS = criteria_defs();
 
     // ── Normalisation ─────────────────────────────────────────────────────────
     $normalize = function (array $raw) use ($KEYS): array {
@@ -95,16 +98,41 @@ function renderAdnChart(
     $filmPcts  = $computePcts($film,  $stats_film);
     $seriePcts = $computePcts($serie, $stats_serie);
 
-    // ── Couleur du score : lavande = positif, ambre = négatif ────────────────
-    $scoreColor = function (?float $val, bool $hasData): string {
-        if (!$hasData)                        return '#FF6B6B'; // rouge = no data
-        if ($val !== null && $val < 0)        return '#E8C07A'; // ambre = négatif
-        return '#B8A7E7';                                       // lavande = positif
+    $fmtPct = function (?float $pct): string {
+        return $pct === null ? '' : number_format($pct, 1, ',', ' ') . ' %';
     };
 
-    $fmtPct = function (?float $pct): string {
-        if ($pct === null) return 'No data';
-        return number_format($pct, 1) . ' %';
+    // En dessous de ce seuil (échelle −10..+10), le membre n'a pas de penchant net : aucune borne mise en avant.
+    $LEAN_MIN = 0.5;
+
+    // ── Une ligne = nom des deux bornes + poids du critère ───────────────────
+    $renderRow = function (string $key, ?float $val, bool $hasData, ?float $pct) use ($DEFS, $LEAN_MIN, $fmtPct): void {
+        $d    = $DEFS[$key];
+        $lean = null;                                   // 'neg' | 'pos' | null
+        if ($hasData && $val !== null && abs($val) >= $LEAN_MIN) {
+            $lean = $val < 0 ? 'neg' : 'pos';
+        }
+        $negH = htmlspecialchars($d['neg'], ENT_QUOTES, 'UTF-8');
+        $posH = htmlspecialchars($d['pos'], ENT_QUOTES, 'UTF-8');
+        $nameH = htmlspecialchars($d['name'], ENT_QUOTES, 'UTF-8');
+        if (!$hasData || $val === null) {
+            $title = $d['name'] . ' : pas encore de données';
+        } elseif ($lean === null) {
+            $title = $d['name'] . ' : pas de penchant net entre « ' . $d['neg'] . ' » et « ' . $d['pos'] . ' »';
+        } else {
+            $title = $d['name'] . ' : penche vers « ' . $d[$lean] . ' »';
+        }
+        ?>
+                <div class="adn-row<?= $hasData ? '' : ' adn-row--nodata' ?>" title="<?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?>">
+                    <span class="adn-row-name">
+                        <span class="adn-sr"><?= $nameH ?> : </span>
+                        <span class="adn-pole<?= $lean === 'neg' ? ' is-lean' : '' ?>"><?= $negH ?></span>
+                        <span class="adn-nowrap"><span class="adn-pole-sep" aria-hidden="true">↔</span> <span class="adn-pole<?= $lean === 'pos' ? ' is-lean' : '' ?>"><?= $posH ?></span></span>
+                        <?php if ($lean): ?><span class="adn-sr"> (penche vers « <?= htmlspecialchars($d[$lean], ENT_QUOTES, 'UTF-8') ?> »)</span><?php endif; ?>
+                    </span>
+                    <span class="adn-row-score"><?= $hasData && $pct !== null ? $fmtPct($pct) : 'Pas de données' ?></span>
+                </div>
+        <?php
     };
 
     $safe_id       = htmlspecialchars($id, ENT_QUOTES, 'UTF-8');
@@ -121,17 +149,8 @@ function renderAdnChart(
             <div class="adn-col adn-col--left">
                 <div class="adn-col-title">Série</div>
                 <?php foreach ($KEYS as $key):
-                    $hasData = isset($stats_serie[$key]);
-                    $val     = $serie[$key] ?? null;
-                    $color   = $scoreColor($val, $hasData);
-                ?>
-                <div class="adn-row">
-                    <span class="adn-row-name"><?= htmlspecialchars($LABELS[$key], ENT_QUOTES, 'UTF-8') ?></span>
-                    <span class="adn-row-score" style="color:<?= $color ?>">
-                        <?= $fmtPct($seriePcts[$key]) ?>
-                    </span>
-                </div>
-                <?php endforeach; ?>
+                    $renderRow($key, $serie[$key] ?? null, isset($stats_serie[$key]), $seriePcts[$key]);
+                endforeach; ?>
             </div>
 
             <!-- ── Hélice (centre) ───────────────────────────────────── -->
@@ -197,17 +216,8 @@ function renderAdnChart(
             <div class="adn-col adn-col--right">
                 <div class="adn-col-title">Films</div>
                 <?php foreach ($KEYS as $key):
-                    $hasData = isset($stats_film[$key]);
-                    $val     = $film[$key] ?? null;
-                    $color   = $scoreColor($val, $hasData);
-                ?>
-                <div class="adn-row">
-                    <span class="adn-row-name"><?= htmlspecialchars($LABELS[$key], ENT_QUOTES, 'UTF-8') ?></span>
-                    <span class="adn-row-score" style="color:<?= $color ?>">
-                        <?= $fmtPct($filmPcts[$key]) ?>
-                    </span>
-                </div>
-                <?php endforeach; ?>
+                    $renderRow($key, $film[$key] ?? null, isset($stats_film[$key]), $filmPcts[$key]);
+                endforeach; ?>
             </div>
 
         </div>

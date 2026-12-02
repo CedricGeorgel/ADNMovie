@@ -10,9 +10,11 @@
  * succès. Pour rejouer (nouvelle migration) : incrémenter SCHEMA_BOOTSTRAP_VERSION
  * ou supprimer le fichier témoin. Si le témoin ne peut pas être écrit, le bootstrap
  * rejoue à chaque requête (comportement d'avant, jamais plus lent).
+ *
+ * v4 : recalcul unique de l'ADN des membres (voir adn_recalc_once), avec sauvegarde.
  */
 
-const SCHEMA_BOOTSTRAP_VERSION = 3;
+const SCHEMA_BOOTSTRAP_VERSION = 4;
 
 function schema_bootstrap_once(): void {
     static $done = false;
@@ -193,9 +195,98 @@ function schema_bootstrap_once(): void {
         error_log('schema_bootstrap [watch_progress dedupe] : ' . $e->getMessage());
     }
 
-    // ── Témoin : seulement si tout a réussi ───────────────────────────────────
+    // ── Recalcul unique de l'ADN des membres (v4) ─────────────────────────────
+    // Seulement si le schéma est complet (la colonne prefs doit exister). Si une autre requête
+    // est déjà en train de le faire, on ne pose pas le témoin : la suivante vérifiera.
+    $recalcBusy = false;
     if ($ok) {
+        $recalcBusy = !adn_recalc_once($dir);
+    }
+
+    // ── Témoin : seulement si tout a réussi ───────────────────────────────────
+    if ($ok && !$recalcBusy) {
         if (!is_dir($dir)) @mkdir($dir, 0700, true);
         @file_put_contents($marker, date('c') . "\n");
     }
+}
+
+/**
+ * Recalcule UNE FOIS l'ADN de tous les membres avec la règle « goût » (voir ratings_logic.php) :
+ * les anciennes notes sont déduites de l'appréciation globale (like_score / 10).
+ * Sans cela, l'ADN d'un membre ne change qu'à sa prochaine note.
+ *
+ * Garanties :
+ *  - rejouable sans risque : le recalcul repart toujours des notes, il n'additionne rien ;
+ *  - sauvegarde des anciennes valeurs dans bak_user_dna_v4 / bak_user_series_dna_v4 (créées une seule
+ *    fois, jamais écrasées) → retour arrière possible, voir le mode d'emploi plus bas ;
+ *  - un membre en échec n'empêche pas les autres (journalisé), l'Oracle est ignoré ;
+ *  - un verrou empêche deux requêtes simultanées de le faire en même temps.
+ *
+ * Retour arrière (à faire dans phpMyAdmin) :
+ *   DELETE FROM user_dna;        INSERT INTO user_dna        SELECT * FROM bak_user_dna_v4;
+ *   DELETE FROM user_series_dna; INSERT INTO user_series_dna SELECT * FROM bak_user_series_dna_v4;
+ *
+ * @return bool false si une autre requête est en train de le faire (rien n'est fait), true sinon.
+ */
+function adn_recalc_once(string $dir): bool {
+    $marker = $dir . '/.adn_recalc_v1';
+    if (is_file($marker)) return true;
+
+    if (!is_dir($dir)) @mkdir($dir, 0700, true);
+    $lock = @fopen($dir . '/.adn_recalc.lock', 'c');
+    if ($lock === false) {
+        // Pas de verrou possible (dossier non inscriptible) : mieux vaut ne rien faire que risquer un doublon.
+        error_log('adn_recalc_once : verrou impossible, recalcul ignoré (lancer TEMP/recalcul_adn.php).');
+        return true;
+    }
+    if (!flock($lock, LOCK_EX | LOCK_NB)) { fclose($lock); return false; }
+
+    $failures = 0; $done = 0; $t0 = microtime(true);
+    try {
+        if (is_file($marker)) return true;          // un autre processus vient de finir
+        @set_time_limit(300);
+        require_once __DIR__ . '/ratings_logic.php';
+        require_once __DIR__ . '/series_aggregate_logic.php';
+        $pdo = getPDO();
+
+        // Sauvegarde (créée une seule fois : on ne l'écrase jamais, même si on rejoue)
+        foreach (['user_dna' => 'bak_user_dna_v4', 'user_series_dna' => 'bak_user_series_dna_v4'] as $src => $bak) {
+            $exists = $pdo->prepare("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?");
+            $exists->execute([$bak]);
+            if (!$exists->fetchColumn()) {
+                $pdo->exec("CREATE TABLE `{$bak}` AS SELECT * FROM `{$src}`");
+            }
+        }
+
+        $users = array_column(db_fetch_all(
+            "SELECT user_id FROM ratings WHERE scores IS NOT NULL
+             UNION
+             SELECT user_id FROM series_ratings WHERE scores IS NOT NULL"
+        ), 'user_id');
+
+        foreach ($users as $uid) {
+            if ($uid === 'IA-ORACLE-001') continue;   // pas un vrai membre
+            try {
+                update_user_dna($uid);
+                update_user_series_dna((string)$uid);
+                $done++;
+            } catch (Throwable $e) {
+                $failures++;
+                error_log("adn_recalc_once [{$uid}] : " . $e->getMessage());
+            }
+        }
+    } catch (Throwable $e) {
+        $failures++;
+        error_log('adn_recalc_once : ' . $e->getMessage());
+    } finally {
+        // Témoin posé même en cas d'échecs partiels : on ne retente pas à chaque visite.
+        // Les échecs sont dans le journal d'erreurs ; TEMP/recalcul_adn.php permet de rejouer à la main.
+        if (!is_file($marker)) {
+            @file_put_contents($marker, sprintf("%s — %d membre(s) recalculé(s), %d échec(s), %.1f s\n",
+                date('c'), $done, $failures, microtime(true) - $t0));
+        }
+        flock($lock, LOCK_UN); fclose($lock);
+    }
+    error_log(sprintf('adn_recalc_once : %d membre(s) recalculé(s), %d échec(s).', $done, $failures));
+    return true;
 }
