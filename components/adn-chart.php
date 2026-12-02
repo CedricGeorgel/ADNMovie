@@ -105,30 +105,34 @@ function renderAdnChart(
     // En dessous de ce seuil (échelle −10..+10), le membre n'a pas de penchant net : aucune borne mise en avant.
     $LEAN_MIN = 0.5;
 
-    // ── Une ligne = nom des deux bornes + poids du critère ───────────────────
+    // ── Une ligne = la borne vers laquelle penche le membre + poids du critère ───────────────────
     $renderRow = function (string $key, ?float $val, bool $hasData, ?float $pct) use ($DEFS, $LEAN_MIN, $fmtPct): void {
         $d    = $DEFS[$key];
         $lean = null;                                   // 'neg' | 'pos' | null
         if ($hasData && $val !== null && abs($val) >= $LEAN_MIN) {
             $lean = $val < 0 ? 'neg' : 'pos';
         }
-        $negH = htmlspecialchars($d['neg'], ENT_QUOTES, 'UTF-8');
-        $posH = htmlspecialchars($d['pos'], ENT_QUOTES, 'UTF-8');
         $nameH = htmlspecialchars($d['name'], ENT_QUOTES, 'UTF-8');
+        $axis  = $d['neg'] . ' ↔ ' . $d['pos'];         // l'axe complet reste lisible au survol
         if (!$hasData || $val === null) {
-            $title = $d['name'] . ' : pas encore de données';
+            $title = $d['name'] . ' (' . $axis . ') : pas encore de données';
         } elseif ($lean === null) {
-            $title = $d['name'] . ' : pas de penchant net entre « ' . $d['neg'] . ' » et « ' . $d['pos'] . ' »';
+            $title = $d['name'] . ' (' . $axis . ') : pas de penchant net';
         } else {
-            $title = $d['name'] . ' : penche vers « ' . $d[$lean] . ' »';
+            $title = $d['name'] . ' (' . $axis . ') : penche vers « ' . $d[$lean] . ' »';
         }
         ?>
                 <div class="adn-row<?= $hasData ? '' : ' adn-row--nodata' ?>" title="<?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?>">
                     <span class="adn-row-name">
                         <span class="adn-sr"><?= $nameH ?> : </span>
-                        <span class="adn-pole<?= $lean === 'neg' ? ' is-lean' : '' ?>"><?= $negH ?></span>
-                        <span class="adn-nowrap"><span class="adn-pole-sep" aria-hidden="true">↔</span> <span class="adn-pole<?= $lean === 'pos' ? ' is-lean' : '' ?>"><?= $posH ?></span></span>
-                        <?php if ($lean): ?><span class="adn-sr"> (penche vers « <?= htmlspecialchars($d[$lean], ENT_QUOTES, 'UTF-8') ?> »)</span><?php endif; ?>
+                        <?php if ($lean): ?>
+                        <?php /* Seule la borne choisie est écrite, dans la couleur de la barre de l'hélice (lavande = positif, ambre = négatif) */ ?>
+                        <span class="adn-pole is-<?= $lean ?>"><?= htmlspecialchars($d[$lean], ENT_QUOTES, 'UTF-8') ?></span>
+                        <?php elseif ($hasData && $val !== null): ?>
+                        <span class="adn-pole is-even">Équilibré</span>
+                        <?php else: ?>
+                        <span class="adn-pole is-even"><?= $nameH ?></span>
+                        <?php endif; ?>
                     </span>
                     <span class="adn-row-score"><?= $hasData && $pct !== null ? $fmtPct($pct) : 'Pas de données' ?></span>
                 </div>
