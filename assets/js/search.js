@@ -7,7 +7,7 @@ function createMovieRowHTML(movie) {
     const url = isSeries
         ? `fiche.php?id=${movie.id}&type=tv`
         : `fiche.php?id=${movie.id}`;
-    const badgeStyle = 'font-size:0.65rem;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle;';
+    const badgeStyle = 'font-size:0.65rem;border-radius:4px;padding:1px 5px;margin-right:6px;vertical-align:middle;';
     const badge = isSeries
         ? `<span style="${badgeStyle}color:#93c5fd;background:rgba(147,197,253,0.12);border:1px solid rgba(147,197,253,0.25);">SÉRIE</span>`
         : `<span style="${badgeStyle}color:#fcd34d;background:rgba(252,211,77,0.12);border:1px solid rgba(252,211,77,0.25);">FILM</span>`;
@@ -16,7 +16,7 @@ function createMovieRowHTML(movie) {
         <div class="row-poster"><img src="${movie.poster}"></div>
         <div class="row-content">
             <div class="row-header">
-                <h4 class="row-title">${movie.title}${badge}</h4>
+                <h4 class="row-title">${badge}${movie.title}</h4>
                 <span class="row-year">${movie.year ?? ''}</span>
             </div>
         </div>
