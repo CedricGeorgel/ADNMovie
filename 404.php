@@ -11,7 +11,7 @@ $currentUser = isset($_SESSION['user_id']) ? get_user_by_id($_SESSION['user_id']
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>404 - Scène coupée au montage </title>
+    <title>Scène coupée au montage (404) · ADN Movie</title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">
     <meta property="og:site_name" content="ADN Movie">

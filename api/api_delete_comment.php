@@ -6,7 +6,7 @@ require_once __DIR__ . '/../functions/core_db.php';
 require_once __DIR__ . '/../functions/auth_role_helper.php';
 
 if (!has_role('moderator')) {
-    echo json_encode(['success' => false, 'message' => 'Accès refusé.']);
+    echo json_encode(['success' => false, 'message' => 'Accès refusé']);
     exit;
 }
 

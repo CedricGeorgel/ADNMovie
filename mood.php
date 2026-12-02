@@ -14,7 +14,7 @@ $user = isset($_SESSION['user_id']) ? get_user_by_id($_SESSION['user_id']) : nul
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Ce soir j'ai envie de... </title>
+    <title>Ce soir j'ai envie de… · ADN Movie</title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">
     <meta property="og:site_name" content="ADN Movie">

@@ -61,11 +61,11 @@ window.toggleSeriesFollow = async function(seriesId) {
             btn.textContent = data.followed ? '✓ Suivi' : '+ Suivre';
         } else {
             console.error('Erreur lors du changement de statut de suivi:', data.message);
-            alert('Une erreur est survenue. Veuillez réessayer.');
+            adnToast('Une erreur est survenue. Veuillez réessayer.');
         }
     } catch (error) {
         console.error('Erreur réseau:', error);
-        alert('Erreur réseau. Veuillez vérifier votre connexion.');
+        adnToast("Connexion impossible. Vérifiez votre réseau et réessayez.");
     }
 };
 
@@ -97,11 +97,11 @@ window.markSeriesAsEnded = async function(seriesId) {
             }
         } else {
             console.error('Erreur lors du changement de statut "terminée":', data.message);
-            alert('Une erreur est survenue. Veuillez réessayer.');
+            adnToast('Une erreur est survenue. Veuillez réessayer.');
         }
     } catch (error) {
         console.error('Erreur réseau:', error);
-        alert('Erreur réseau. Veuillez vérifier votre connexion.');
+        adnToast("Connexion impossible. Vérifiez votre réseau et réessayez.");
     }
 };
 

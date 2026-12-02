@@ -51,6 +51,8 @@ function renderHeader($user = null) {
 
         $v  = file_exists(__DIR__ . '/../assets/js/ui.js')  ? filemtime(__DIR__ . '/../assets/js/ui.js')  : 1;
         $vs = file_exists(__DIR__ . '/../assets/script.js') ? filemtime(__DIR__ . '/../assets/script.js') : 1;
+        $vt = file_exists(__DIR__ . '/../assets/js/toast.js') ? filemtime(__DIR__ . '/../assets/js/toast.js') : 1;
+        echo '<script src="assets/js/toast.js?v=' . $vt . '" defer></script>';
         echo '<script src="assets/js/ui.js?v='  . $v  . '" defer></script>';
         echo '<script src="assets/script.js?v=' . $vs . '" defer></script>';
         $vsearch = file_exists(__DIR__ . '/../assets/js/search.js') ? filemtime(__DIR__ . '/../assets/js/search.js') : 1;
@@ -121,7 +123,7 @@ function renderHeader($user = null) {
         </div>
 
         <a href="user.php" class="user-pill">
-            <img src="<?= h($user['avatar']) ?>" onerror="this.src='assets/default-avatar.png';" class="header-avatar">
+            <img alt="Mon profil" src="<?= h($user['avatar']) ?>" onerror="this.src='assets/default-avatar.png';" class="header-avatar">
             <span class="header-username"><?= h($user['username']) ?></span>
         </a>
     <?php else: ?>
@@ -135,7 +137,7 @@ function renderHeader($user = null) {
             </div>
         </div>
     </header>
-    <?php if (false): // SOCIAL — chat ?>
+    <?php if (feature_enabled('dm')): // Messages privés (interrupteur : config/features.php) ?>
     <?php
     // Bulle de chat flottante
     if ($user) {
@@ -174,7 +176,7 @@ function renderHeader($user = null) {
                 <div class="chat-panel-header">
                     <button class="chat-panel-back" onclick="chatPanelBack()">←</button>
                     <div id="chatPanelThreadAvatarWrap" style="display:none;flex-shrink:0;cursor:pointer;" onclick="chatPanelAvatarClick()">
-                        <img id="chatPanelThreadAvatar" src="" onerror="this.src='assets/default-avatar.png'"
+                        <img alt="" id="chatPanelThreadAvatar" src="" onerror="this.src='assets/default-avatar.png'"
                              class="member-avatar-img" style="width:32px;height:32px;">
                     </div>
                     <span id="chatPanelThreadName" style="flex:1;"></span>
@@ -239,7 +241,7 @@ function renderHeader($user = null) {
                     const el = document.createElement('div');
                     el.className = 'chat-panel-conv';
                     el.innerHTML = `
-                        <img src="${c.avatar||'assets/default-avatar.png'}" onerror="this.src='assets/default-avatar.png'"
+                        <img alt="" src="${c.avatar||'assets/default-avatar.png'}" onerror="this.src='assets/default-avatar.png'"
                              style="width:38px;height:38px;border-radius:50%;object-fit:cover;flex-shrink:0;">
                         <div style="flex:1;min-width:0;">
                             <div class="chat-panel-conv-name">${c.username.replace(/</g,'&lt;')}</div>
@@ -379,7 +381,7 @@ function renderHeader($user = null) {
 }
 
 /**
- * Charge tous les scripts Moovie.
+ * Charge tous les scripts ADN Movie.
  */
 function renderScripts() {
     ?>

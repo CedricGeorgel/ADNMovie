@@ -15,7 +15,7 @@ $email       = LEGAL_CONTACT_EMAIL;
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Mentions légales - ADN Movie</title>
+    <title>Mentions légales · ADN Movie</title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">
     <meta property="og:site_name" content="ADN Movie">
@@ -60,7 +60,7 @@ $email       = LEGAL_CONTACT_EMAIL;
             <div class="legal-article">
                 <h2>Art. 1 — Présentation du service</h2>
                 <p>ADN Movie (accessible à l'adresse <strong>adnmovie.fr</strong>) est une plateforme de découverte et de recommandation cinématographique éditée par <strong>Cédric Georgel</strong>, particulier domicilié à Strasbourg, France.</p>
-                <p>Le service permet à ses utilisateurs de noter des films selon plusieurs critères, de générer un profil cinématographique personnel (« ADN »), de recevoir des recommandations personnalisées et de partager des sessions de visionnage avec d'autres membres.</p>
+                <p>Le service permet à ses utilisateurs de noter des films selon plusieurs critères, de générer un profil cinématographique personnel (« ADN »), de recevoir des recommandations personnalisées et de partager des séances de visionnage avec d'autres membres.</p>
                 <p>Contact : <a href="mailto:<?= h($email) ?>" class="legal-link"><?= h($email) ?></a></p>
             </div>
 
@@ -191,9 +191,9 @@ $email       = LEGAL_CONTACT_EMAIL;
                 <table class="legal-table">
                     <thead><tr><th>Donnée</th><th>Détail</th></tr></thead>
                     <tbody>
-                        <tr><td>Sessions de groupe (rooms)</td><td>Appartenance, rôle (hôte/membre), date d'adhésion</td></tr>
+                        <tr><td>Séances de groupe (rooms)</td><td>Appartenance, rôle (hôte/membre), date d'adhésion</td></tr>
                         <tr><td>Messages de chat</td><td>Contenus des messages échangés dans les rooms</td></tr>
-                        <tr><td>Votes et propositions de films</td><td>Films proposés et votes exprimés dans les sessions</td></tr>
+                        <tr><td>Votes et propositions de films</td><td>Films proposés et votes exprimés dans les séances</td></tr>
                         <tr><td>Événements</td><td>Événements de visionnage créés ou rejoints</td></tr>
                     </tbody>
                 </table>
@@ -240,7 +240,7 @@ $email       = LEGAL_CONTACT_EMAIL;
                             <td><span class="legal-tag tag-blue">6.1.b</span> Exécution du contrat</td>
                         </tr>
                         <tr>
-                            <td>Affichage des contenus sociaux (sessions, chat, votes)</td>
+                            <td>Affichage des contenus sociaux (séances, chat, votes)</td>
                             <td><span class="legal-tag tag-blue">6.1.b</span> Exécution du contrat</td>
                         </tr>
                         <tr>

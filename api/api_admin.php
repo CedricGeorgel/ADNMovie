@@ -29,7 +29,7 @@ if (empty($targetId) || empty($badgeKey)) {
 // Remplace : file_exists("bdd/users/{id}.json")
 $target = db_fetch_one('SELECT id FROM users WHERE id = ?', [$targetId]);
 if (!$target) {
-    echo json_encode(['success' => false, 'message' => 'Utilisateur introuvable.']);
+    echo json_encode(['success' => false, 'message' => 'Spécimen introuvable']);
     exit;
 }
 
@@ -61,5 +61,5 @@ if ($action === 'award_badge') {
     echo json_encode(['success' => true, 'message' => 'Badge révoqué.']);
 
 } else {
-    echo json_encode(['success' => false, 'message' => 'Action inconnue.']);
+    echo json_encode(['success' => false, 'message' => 'Action inconnue']);
 }

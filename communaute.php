@@ -166,7 +166,7 @@ $seriesDnaMatches = ($currentUserId && $seriesVotes >= 10) ? computeDnaMatches($
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Communauté — ADN Movie</title>
+    <title>Communauté · ADN Movie</title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">
     <meta property="og:site_name" content="ADN Movie">
@@ -210,7 +210,7 @@ $seriesDnaMatches = ($currentUserId && $seriesVotes >= 10) ? computeDnaMatches($
                     <?php if ($m['mutual'] && !empty($m['user'])): ?>
                         <div class="dna-card-user">
                             <a href="adn.php?id=<?= urlencode($m['user']['id']) ?>">
-                                <img src="<?= h($m['user']['avatar'] ?? 'assets/default-avatar.png') ?>"
+                                <img alt="" src="<?= h($m['user']['avatar'] ?? 'assets/default-avatar.png') ?>"
                                      onerror="this.src='assets/default-avatar.png'"
                                      class="dna-card-avatar">
                             </a>
@@ -221,7 +221,7 @@ $seriesDnaMatches = ($currentUserId && $seriesVotes >= 10) ? computeDnaMatches($
                         </div>
                     <?php else: ?>
                         <div class="dna-card-user">
-                            <img src="assets/avatar-glitch.gif" class="dna-card-avatar--anon">
+                            <img alt="" src="assets/avatar-glitch.gif" class="dna-card-avatar--anon">
                             <div class="dna-card-info">
                                 <span class="label-glitch dna-card-genome-label" data-text="GÉNOME_INCONNU">GÉNOME_INCONNU</span>
                                 <div class="dna-card-pct"><?= $m['match_pct'] ?>% de résonance génomique</div>
@@ -255,7 +255,7 @@ $seriesDnaMatches = ($currentUserId && $seriesVotes >= 10) ? computeDnaMatches($
                     <?php if ($m['mutual'] && !empty($m['user'])): ?>
                         <div class="dna-card-user">
                             <a href="adn.php?id=<?= urlencode($m['user']['id']) ?>">
-                                <img src="<?= h($m['user']['avatar'] ?? 'assets/default-avatar.png') ?>"
+                                <img alt="" src="<?= h($m['user']['avatar'] ?? 'assets/default-avatar.png') ?>"
                                      onerror="this.src='assets/default-avatar.png'"
                                      class="dna-card-avatar">
                             </a>
@@ -266,7 +266,7 @@ $seriesDnaMatches = ($currentUserId && $seriesVotes >= 10) ? computeDnaMatches($
                         </div>
                     <?php else: ?>
                         <div class="dna-card-user">
-                            <img src="assets/avatar-glitch.gif" class="dna-card-avatar--anon">
+                            <img alt="" src="assets/avatar-glitch.gif" class="dna-card-avatar--anon">
                             <div class="dna-card-info">
                                 <span class="label-glitch dna-card-genome-label" data-text="GÉNOME_INCONNU">GÉNOME_INCONNU</span>
                                 <div class="dna-card-pct"><?= $m['match_pct'] ?>% de résonance génomique</div>

@@ -14,7 +14,7 @@ require_once __DIR__ . '/../functions/rooms_logic.php';
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Non authentifié']);
+    echo json_encode(['success' => false, 'message' => 'Non connecté']);
     exit;
 }
 
@@ -28,7 +28,7 @@ if (!$roomId) {
 
 $room = get_room($roomId);
 if (!$room) {
-    echo json_encode(['success' => false, 'message' => 'Session introuvable']);
+    echo json_encode(['success' => false, 'message' => 'Séance introuvable']);
     exit;
 }
 
@@ -69,7 +69,7 @@ if ($membersWithAdn === 0) {
     echo json_encode([
         'success'  => true,
         'no_data'  => true,
-        'message'  => 'Aucun membre n\'a encore noté de films.',
+        'message'  => 'Aucun spécimen n\'a encore noté de films.',
     ]);
     exit;
 }

@@ -16,7 +16,7 @@ require_once __DIR__ . '/../functions/friends_logic.php';
 
 $userId = $_SESSION['user_id'] ?? null;
 if (!$userId) {
-    echo json_encode(['ok' => false, 'status' => 'none', 'error' => 'Non authentifié']);
+    echo json_encode(['ok' => false, 'status' => 'none', 'error' => 'Non connecté']);
     exit;
 }
 

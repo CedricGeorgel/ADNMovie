@@ -14,7 +14,7 @@ header('Content-Type: application/json');
 $userId = $_SESSION['user_id'] ?? null;
 if (!$userId) {
     http_response_code(401);
-    echo json_encode(['ok' => false, 'error' => 'unauthenticated']);
+    echo json_encode(['ok' => false, 'error' => 'Non connecté']);
     exit;
 }
 

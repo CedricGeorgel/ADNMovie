@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../config/features.php';
+require_feature('chat');
 ini_set('display_errors', 0);
 header('Content-Type: application/json');
 

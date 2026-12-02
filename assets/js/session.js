@@ -25,7 +25,7 @@ async function loadGroupAdn() {
         function filmCard(film, label, labelColor) {
             if (!film) return `<p style="font-size:0.7rem;color:var(--text-dim);font-style:italic;margin-top:6px;">Aucun film disponible.</p>`;
             return `<div style="display:flex;align-items:center;gap:10px;padding:8px;background:rgba(255,255,255,0.04);border-radius:8px;margin-top:6px;">
-                <img src="${film.poster || 'assets/no-poster.svg'}" onerror="this.src='assets/no-poster.svg'"
+                <img alt="" src="${film.poster || 'assets/no-poster.svg'}" onerror="this.src='assets/no-poster.svg'"
                      style="width:30px;height:44px;object-fit:cover;border-radius:4px;flex-shrink:0;">
                 <div>
                     <div style="font-size:0.75rem;font-weight:800;color:white;line-height:1.2;">${film.title}</div>

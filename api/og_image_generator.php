@@ -1,7 +1,7 @@
 <?php
 /**
  * /api/og_image_generator.php
- * Génère une image Open Graph 1200×630 pour un événement ADNMovie.
+ * Génère une image Open Graph 1200×630 pour un événement ADN Movie.
  * Utilise uniquement l'extension GD (native PHP).
  *
  * Paramètre GET : id (event id)

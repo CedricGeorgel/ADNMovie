@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../config/features.php';
+require_feature('comments');
 /**
  * API/API_COMMENTS.PHP
  * Retourne les commentaires d'un film en JSON (arbre côté client).

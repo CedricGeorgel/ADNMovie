@@ -9,6 +9,8 @@ require_once 'components/avatar.php';
 
 check_auth();
 
+if (!feature_enabled('dm')) { header('Location: home.php'); exit; }
+
 $currentUserId = $_SESSION['user_id'];
 $currentUser   = get_user_by_id($currentUserId);
 
@@ -33,7 +35,7 @@ $conversations = get_dm_conversations($currentUserId);
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Messages — ADN Movie</title>
+    <title>Messages · ADN Movie</title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -61,7 +63,7 @@ $conversations = get_dm_conversations($currentUserId);
                         <?php foreach ($conversations as $conv): ?>
                             <a href="chat.php?with=<?= h($conv['id']) ?>"
                                class="chat-sidebar-item <?= $activeWith === $conv['id'] ? 'active' : '' ?>">
-                                <img src="<?= h($conv['avatar'] ?? 'assets/default-avatar.png') ?>"
+                                <img alt="" src="<?= h($conv['avatar'] ?? 'assets/default-avatar.png') ?>"
                                      onerror="this.src='assets/default-avatar.png'"
                                      style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0;">
                                 <div style="flex:1;min-width:0;">
@@ -124,7 +126,7 @@ $conversations = get_dm_conversations($currentUserId);
                         <div style="flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:var(--text-dim);text-align:center;padding:40px;">
                             <div style="font-size:2rem;opacity:0.3;">💬</div>
                             <div style="font-size:0.85rem;font-weight:600;">Sélectionnez une conversation</div>
-                            <div style="font-size:0.75rem;">Choisissez un ami dans la liste pour commencer à écrire.</div>
+                            <div style="font-size:0.75rem;">Choisissez un lien dans la liste pour commencer à écrire.</div>
                         </div>
 
                     <?php endif; ?>
@@ -142,6 +144,7 @@ $conversations = get_dm_conversations($currentUserId);
         const CHAT_WITH  = <?= json_encode($activeWith) ?>;
         const CHAT_MY_ID = <?= json_encode($currentUserId) ?>;
     </script>
+    <script src="assets/js/toast.js" defer></script>
     <script src="assets/js/ui.js?v=<?= filemtime('assets/js/ui.js') ?>" defer></script>
     <script src="assets/js/chat_dm.js?v=<?= filemtime('assets/js/chat_dm.js') ?>" defer></script>
     <?php endif; ?>

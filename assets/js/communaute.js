@@ -44,7 +44,7 @@ function renderMemberCard(m) {
                 <div class="member-card-stats">
                     <span title="Liens">${SVG.amis} ${m.friend_count}</span>
                     <span title="Analyses">${SVG.analyses} ${m.rating_count}</span>
-                    <span title="Commentaires">${SVG.commentaires} ${m.comment_count}</span>
+                    <span title="Archives de pensées">${SVG.commentaires} ${m.comment_count}</span>
                     <span title="Archives">${SVG.archives} ${m.content_count}</span>
                 </div>
             </div>
@@ -166,7 +166,7 @@ function dnaRevealMutualDOM(card, user) {
     card.querySelector('.dna-card-header').innerHTML = `
         <div class="dna-card-user">
             <a href="${profileUrl}">
-                <img src="${escHtml(avatarSrc)}" onerror="this.src='assets/default-avatar.png'" class="dna-card-avatar">
+                <img alt="" src="${escHtml(avatarSrc)}" onerror="this.src='assets/default-avatar.png'" class="dna-card-avatar">
             </a>
             <div class="dna-card-info">
                 <a href="${profileUrl}" class="dna-card-username">${escHtml(user.username)}</a>

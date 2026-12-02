@@ -38,7 +38,7 @@ $response = json_decode($raw, true);
 if (!isset($response['access_token'])) {
     curl_close($ch);
     error_log('Echec token Discord : ' . $raw);
-    die("Connexion Discord impossible. Réessaie dans un instant.");
+    die("Connexion Discord impossible. Veuillez réessayer dans un instant.");
 }
 
 curl_setopt($ch, CURLOPT_URL, 'https://discord.com/api/users/@me');
@@ -67,7 +67,7 @@ try {
     $wasInactive = upsert_user($uid, $username, $email, $local_avatar_path, 'discord');
 } catch (Exception $e) {
     error_log('Erreur BDD login Discord : ' . $e->getMessage());
-    die("Connexion impossible. Réessaie dans un instant.");
+    die("Connexion impossible. Veuillez réessayer dans un instant.");
 }
 
 session_regenerate_id(true); // anti session-fixation

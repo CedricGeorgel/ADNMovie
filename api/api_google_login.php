@@ -38,7 +38,7 @@ curl_close($ch);
 
 if (!isset($tokenData['access_token'])) {
     error_log('Echec token Google : ' . json_encode($tokenData));
-    die("Connexion Google impossible. Réessaie dans un instant.");
+    die("Connexion Google impossible. Veuillez réessayer dans un instant.");
 }
 
 $ch = curl_init('https://www.googleapis.com/oauth2/v3/userinfo');
@@ -65,7 +65,7 @@ try {
     $wasInactive = upsert_user($uid, $username, $email, $local_avatar_path, 'google');
 } catch (Exception $e) {
     error_log('Erreur BDD login Google : ' . $e->getMessage());
-    die("Connexion impossible. Réessaie dans un instant.");
+    die("Connexion impossible. Veuillez réessayer dans un instant.");
 }
 
 session_regenerate_id(true); // anti session-fixation

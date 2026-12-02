@@ -12,7 +12,7 @@ function removeProposal(movieId, roomId) {
     .then(res => res.json())
     .then(data => {
         if (data.success) location.reload();
-        else alert(data.message || "Erreur.");
+        else adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.');
     });
 }
 
@@ -24,7 +24,7 @@ function joinRoomByCode() {
     const code = codeInput.value.trim().toUpperCase(); 
 
     if (!code) {
-        return alert("Veuillez saisir un code de session valide.");
+        return adnToast("Veuillez saisir un code de séance valide.");
     }
 
     fetch('api/api_room_manage.php', {
@@ -37,7 +37,7 @@ function joinRoomByCode() {
         if (data.success) {
             window.location.href = 'session.php?id=' + code;
         } else {
-            alert("Échec : " + (data.message || "Code invalide ou accès refusé."));
+            adnToast(data.message || "Code invalide ou accès refusé.");
         }
     })
     .catch(err => console.error("Erreur réseau critique:", err));
@@ -53,7 +53,7 @@ function proposeMovie(movieId, roomId) {
     .then(res => res.json())
     .then(data => {
         if(data.success) location.reload();
-        else alert(data.message);
+        else adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.');
     });
 }
 
@@ -140,7 +140,7 @@ function submitEvent() {
     .then(res => res.json())
     .then(data => {
         if(data.success) location.reload();
-        else alert(data.message);
+        else adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.');
     });
 }
 
@@ -163,7 +163,7 @@ function openManageMembersModal() {
             membersListHtml += `
                 <li style="display:flex; align-items:center; justify-content:space-between; margin-bottom:15px; padding-bottom:10px; border-bottom:1px solid var(--border);">
                     <div style="display:flex; align-items:center; gap:10px;">
-                        <img src="${avatar}" onerror="this.src='assets/default-avatar.png'" style="width:40px; height:40px; border-radius:50%; object-fit:cover;">
+                        <img alt="" src="${avatar}" onerror="this.src='assets/default-avatar.png'" style="width:40px; height:40px; border-radius:50%; object-fit:cover;">
                         <span style="font-weight:bold; color:var(--text);">${username}</span>
                     </div>
                     <div style="display:flex; gap:10px;">
@@ -179,12 +179,12 @@ function openManageMembersModal() {
     modal.innerHTML = `
         <div class="modal-content">
             <button class="modal-close" onclick="closeModal('manageMembersModal')">&times;</button>
-            <h3 style="margin-bottom: 20px;">MANAGER LA SESSION</h3>
+            <h3 style="margin-bottom: 20px;">GÉRER LA SÉANCE</h3>
 
-            ${memberNodes.length > 1 ? membersListHtml : '<p style="color:var(--text-dim); margin-bottom:20px;">Vous êtes actuellement le seul membre de cette session.</p>'}
+            ${memberNodes.length > 1 ? membersListHtml : '<p style="color:var(--text-dim); margin-bottom:20px;">Vous êtes actuellement le seul spécimen de cette séance.</p>'}
 
             <div style="margin-top: 30px; padding-top: 20px; border-top: 1px dashed var(--border);">
-                <button onclick="executeRoomAction('close')" class="btn-base" style="width:100%; background:darkred; color:white; font-weight:bold;">Clôturer définitivement la session</button>
+                <button onclick="executeRoomAction('close')" class="btn-base" style="width:100%; background:darkred; color:white; font-weight:bold;">Clôturer définitivement la séance</button>
             </div>
         </div>
     `;
@@ -197,9 +197,9 @@ function executeRoomAction(action, targetId = '') {
     let message = "";
 
     // Validation des doutes et sécurisation de l'action
-    if (action === 'kick') message = "Êtes-vous certain de vouloir exclure ce membre ?";
-    if (action === 'ban') message = "Bannir ce membre lui interdira de revenir. Confirmer ?";
-    if (action === 'close') message = "ATTENTION : Clôturer la session est irréversible. Tout le monde sera expulsé. Continuer ?";
+    if (action === 'kick') message = "Êtes-vous certain de vouloir exclure ce spécimen ?";
+    if (action === 'ban') message = "Bannir ce spécimen lui interdira de revenir. Confirmer ?";
+    if (action === 'close') message = "ATTENTION : Clôturer la séance est irréversible. Tout le monde sera expulsé. Continuer ?";
 
     if (!confirm(message)) return;
 
@@ -217,7 +217,7 @@ function executeRoomAction(action, targetId = '') {
                 location.reload(); // Rechargement brutal mais efficace
             }
         } else {
-            alert("Échec de l'opération : " + (data.message || "Raison inconnue."));
+            adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.');
         }
     })
     .catch(err => console.error("Erreur réseau critique:", err));
@@ -235,7 +235,7 @@ function toggleEventAttendance(eventId) {
     .then(res => res.json())
     .then(data => {
         if (data.success) location.reload();
-        else alert(data.message || "Erreur.");
+        else adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.');
     })
     .catch(err => console.error("Erreur toggleEventAttendance:", err));
 }
@@ -253,7 +253,7 @@ function deleteEvent(eventId, roomId) {
     .then(res => res.json())
     .then(data => {
         if (data.success) window.location.href = 'session.php?id=' + roomId;
-        else alert(data.message || "Erreur.");
+        else adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.');
     })
     .catch(err => console.error("Erreur deleteEvent:", err));
 }
@@ -312,7 +312,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         const director = m.director ? ` · ${m.director}` : '';
                         return `
                         <div class="search-result-item" data-id="${id}" style="display:flex; align-items:center; gap:12px; padding:10px; cursor:pointer; border-bottom:1px solid rgba(255,255,255,0.05);">
-                            <img src="${poster}" onerror="this.src='assets/no-poster.svg'" style="width:35px; height:50px; object-fit:cover; border-radius:4px;">
+                            <img alt="" src="${poster}" onerror="this.src='assets/no-poster.svg'" style="width:35px; height:50px; object-fit:cover; border-radius:4px;">
                             <div class="res-info">
                                 <div style="font-weight:800; font-size:0.8rem; color:white;">${title}</div>
                                 <div style="font-size:0.65rem; color:var(--text-dim);">${year}${director}</div>

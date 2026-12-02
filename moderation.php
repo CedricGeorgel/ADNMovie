@@ -73,7 +73,7 @@ db_execute(
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Modération</title>
+    <title>Modération · ADN Movie</title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">
     <meta property="og:site_name" content="ADN Movie">
@@ -164,7 +164,7 @@ db_execute(
                                 <td data-label="Utilisateur">
                                     <a href="user.php?id=<?= h($c['user_id']) ?>"
                                        style="display:flex;align-items:center;gap:8px;color:var(--pastel-blue);text-decoration:none;">
-                                        <img src="<?= h($c['avatar']) ?>" style="width:28px;height:28px;border-radius:50%;object-fit:cover;" onerror="this.src='assets/default-avatar.png'">
+                                        <img alt="" src="<?= h($c['avatar']) ?>" style="width:28px;height:28px;border-radius:50%;object-fit:cover;" onerror="this.src='assets/default-avatar.png'">
                                         <span style="font-weight:700;"><?= h($c['username']) ?></span>
                                     </a>
                                     <?php if ($c['is_flagged']): ?>
@@ -248,7 +248,7 @@ db_execute(
                                 <td data-label="Signalé par">
                                     <a href="adn.php?id=<?= h($sig['reporter_id'] ?? '') ?>"
                                        style="display:flex;align-items:center;gap:8px;color:var(--pastel-blue);text-decoration:none;">
-                                        <img src="<?= h($sig['reporter_avatar'] ?? 'assets/default-avatar.png') ?>"
+                                        <img alt="" src="<?= h($sig['reporter_avatar'] ?? 'assets/default-avatar.png') ?>"
                                              style="width:26px;height:26px;border-radius:50%;object-fit:cover;"
                                              onerror="this.src='assets/default-avatar.png'">
                                         <span style="font-weight:700;"><?= h($sig['reporter'] ?? '—') ?></span>
@@ -326,7 +326,7 @@ db_execute(
                                 <td data-label="Utilisateur">
                                     <a href="user.php?id=<?= h($fu['id']) ?>"
                                        style="display:flex;align-items:center;gap:10px;color:var(--pastel-blue);text-decoration:none;">
-                                        <img src="<?= h($fu['avatar']) ?>" style="width:32px;height:32px;border-radius:50%;object-fit:cover;" onerror="this.src='assets/default-avatar.png'">
+                                        <img alt="" src="<?= h($fu['avatar']) ?>" style="width:32px;height:32px;border-radius:50%;object-fit:cover;" onerror="this.src='assets/default-avatar.png'">
                                         <span style="font-weight:700;"><?= h($fu['username']) ?></span>
                                     </a>
                                 </td>
@@ -457,6 +457,7 @@ db_execute(
 const _staffCurrentUserId = '<?= h($_SESSION['user_id']) ?>';
 </script>
 <script src="/assets/js/moderation.js?v=1" defer></script>
+<script src="assets/js/toast.js" defer></script>
 <script src="assets/js/ui.js" defer></script>
 </body>
 </html>

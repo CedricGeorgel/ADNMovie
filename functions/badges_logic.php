@@ -24,21 +24,21 @@ function get_badge_library() {
         // ── SESSIONS & MULTIJOUEUR ────────────────────────────────────────────────────
         'HOST_CLUSTER' => [
             'label' => 'Hôte du Cluster', 'color' => '#a7c7e7', 'icon' => 'fa-network-wired',
-            'description' => "Organisme parasite dominant. Vous avez créé des nids de visionnage pour y attirer d'autres congénères.\n2 sessions de visionnage créées."
+            'description' => "Organisme parasite dominant. Vous avez créé des nids de visionnage pour y attirer d'autres congénères.\n2 séances de visionnage créées."
         ],
         'SOCIAL_UNIT' => [
             'label' => 'Unité Sociale', 'color' => '#9dffb0', 'icon' => 'fa-people-group',
-            'description' => "Instinct grégaire surdéveloppé. Le sujet s'épanouit au contact répété d'autres colonies.\n10 sessions rejointes."
+            'description' => "Instinct grégaire surdéveloppé. Le sujet s'épanouit au contact répété d'autres colonies.\n10 séances rejointes."
         ],
         'STOWAWAY' => [
             'label' => 'Passager Clandestin', 'color' => '#ff4d4d', 'icon' => 'fa-user-ninja',
-            'description' => "Organisme passif. Vous survivez dans le groupe sans produire d'énergie créative ni de retour synaptique.\nRejoindre une session sans voter malgré des propositions actives."
+            'description' => "Organisme passif. Vous survivez dans le groupe sans produire d'énergie créative ni de retour synaptique.\nRejoindre une séance sans voter malgré des propositions actives."
         ],
 
         // ── ALGORITHME & COMPORTEMENT ─────────────────────────────────────────────────
         'CONSENSUS' => [
             'label' => 'Influenceur', 'color' => '#7fffd4', 'icon' => 'fa-users-rays',
-            'description' => "Vos données ont influencé les sessions de visionnage du cluster. Leader d'opinion détecté.\nAvoir noté un film proposé lors d'une session."
+            'description' => "Vos données ont influencé les séances de visionnage du cluster. Leader d'opinion détecté.\nAvoir noté un film proposé lors d'une séance."
         ],
         'POLARIZED' => [
             'label' => 'Anticonformiste', 'color' => '#ffa500', 'icon' => 'fa-meteor',

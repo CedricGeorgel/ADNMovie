@@ -21,7 +21,7 @@ function renderAvatar($user, $userId) {
          data-avatar="<?= $avatar ?>"
          onclick="window.location.href='<?= $targetUrl ?>'"
          style="cursor: pointer;">
-        <img src="<?= $avatar ?>" onerror="this.src='assets/default-avatar.png';" class="member-avatar-img">
+        <img alt="" src="<?= $avatar ?>" onerror="this.src='assets/default-avatar.png';" class="member-avatar-img">
     </div>
     <?php
 }

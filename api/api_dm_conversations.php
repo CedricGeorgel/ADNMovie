@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../config/features.php';
+require_feature('dm');
 /**
  * API/API_DM_CONVERSATIONS.PHP
  * GET → retourne les conversations DM de l'utilisateur connecté.

@@ -19,7 +19,7 @@ require_once __DIR__ . '/../functions/core_db.php';
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Non authentifié']); exit;
+    echo json_encode(['success' => false, 'message' => 'Non connecté']); exit;
 }
 
 $userId = $_SESSION['user_id'];
@@ -46,7 +46,7 @@ $contentId = isset($_POST['id']) ? (int)$_POST['id'] : 0;
 if ($contentId) {
     $existing = db_fetch_one('SELECT id, user_id FROM user_content WHERE id = ?', [$contentId]);
     if (!$existing || $existing['user_id'] !== $userId) {
-        echo json_encode(['success' => false, 'message' => 'Non autorisé']); exit;
+        echo json_encode(['success' => false, 'message' => 'Accès refusé']); exit;
     }
 
     db_execute(

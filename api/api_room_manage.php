@@ -25,7 +25,7 @@ function touch_room_activity(string $roomId): void {
 }
 
 if ($action === 'create') {
-    $name = $_POST['name'] ?? 'Ma Session';
+    $name = $_POST['name'] ?? 'Ma Séance';
 
     $isPublic = !empty($_POST['is_public']) && $_POST['is_public'] === '1';
     $roomId = create_room($name, $userId, $isPublic);

@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../config/features.php';
+require_feature('dm');
 /**
  * API_DM_POST.PHP
  * Envoie un message direct à un ami.
@@ -17,7 +19,7 @@ require_once __DIR__ . '/../functions/moderation.php';
 
 $userId = $_SESSION['user_id'] ?? null;
 if (!$userId) {
-    echo json_encode(['success' => false, 'error' => 'Non authentifié']);
+    echo json_encode(['success' => false, 'error' => 'Non connecté']);
     exit;
 }
 

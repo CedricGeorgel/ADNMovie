@@ -74,7 +74,7 @@ window.toggleCriteriaChip = function(key) {
     } else {
         const activeCount = document.querySelectorAll('.criteria-chip--active').length;
         if (activeCount >= 3) {
-            alert("Vous ne pouvez sélectionner que 3 axes d'analyse.");
+            adnToast("Vous ne pouvez sélectionner que 3 axes d'analyse.");
             return;
         }
         chip.classList.add('criteria-chip--active');
@@ -107,7 +107,7 @@ function submitRateForm() {
     const payload = new URLSearchParams();
     const movieIdInput = document.querySelector('input[name="movie_id"]');
     if (!movieIdInput || !movieIdInput.value) {
-        alert("Erreur locale : Impossible de lire l'ID du film.");
+        adnToast("Impossible de lire l'ID du film.");
         return;
     }
 
@@ -131,7 +131,7 @@ function submitRateForm() {
     if (contentKind === 'tv_full') {
         const seriesId = window.__seriesLocalId || 0;
         if (!seriesId) {
-            alert('Erreur : ID série introuvable.');
+            adnToast("ID série introuvable.");
             return;
         }
         payload.append('series_id', seriesId);
@@ -144,7 +144,7 @@ function submitRateForm() {
         const episodeNumber = window.__episodeNumber        || 0;
         const totalEpisodes = window.__episodeTotalEpisodes || 0;
         if (!seriesId || !seasonNumber || !episodeNumber) {
-            alert('Erreur : identifiants épisode introuvables.');
+            adnToast("Identifiants de l'épisode introuvables.");
             return;
         }
         payload.append('series_id',      seriesId);
@@ -186,7 +186,7 @@ function submitRateForm() {
     .then(r => r.json())
     .then(data => {
         if (!data.success) {
-            alert("Refus du serveur : " + (data.message || "Cause inconnue"));
+            adnToast(data.message || 'Action refusée.');
             return;
         }
         if (typeof showMutationView === 'function') {
@@ -213,7 +213,7 @@ function toggleStatus(type, movieId) {
     .then(res => res.json())
     .then(data => {
         if (data.success) location.reload();
-        else alert(data.message);
+        else adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.');
     });
 }
 
@@ -225,10 +225,10 @@ function openCreateRoomModal() {
     modal.innerHTML = `
         <div class="modal-content">
             <button class="modal-close" onclick="closeModal('createRoomModal')">&times;</button>
-            <h3>CRÉER UNE SESSION</h3>
+            <h3>CRÉER UNE SÉANCE</h3>
             <form id="createRoomForm" style="margin-top:20px;" onsubmit="submitCreateRoom(); return false;">
                 <div class="slider-group">
-                    <label class="slider-labels">NOM DE LA SESSION</label>
+                    <label class="slider-labels">NOM DE LA SÉANCE</label>
                     <input type="text" name="room_name" placeholder="ex: Soirée Pizza" class="input-room-create">
                 </div>
                 <div style="display:flex;gap:10px;margin-top:16px;">
@@ -242,7 +242,7 @@ function openCreateRoomModal() {
                     </label>
                 </div>
                 <div class="modal-actions" style="margin-top:20px;">
-                    <button type="submit" class="btn-base active">Lancer la session</button>
+                    <button type="submit" class="btn-base active">Lancer la séance</button>
                 </div>
             </form>
         </div>`;
@@ -252,7 +252,7 @@ function openCreateRoomModal() {
 function submitCreateRoom() {
     const nameInput = document.querySelector('input[name="room_name"]');
     const name = nameInput ? nameInput.value.trim() : "";
-    if (!name) return alert("Donne un nom à ta session !");
+    if (!name) return adnToast("Donnez un nom à votre séance.");
 
     const visibilityEl = document.querySelector('input[name="room_visibility"]:checked');
     const isPublic = visibilityEl ? visibilityEl.value : '0';
@@ -267,7 +267,7 @@ function submitCreateRoom() {
         if (data.success) {
             window.location.href = 'session.php?id=' + data.room_id;
         } else {
-            alert(data.message || "Erreur lors de la création.");
+            adnToast(data.message || "Impossible de créer la séance.");
         }
     });
 }
@@ -281,7 +281,7 @@ function confirmAnonymization() {
         .then(res => res.json())
         .then(data => {
             if (data.success) window.location.href = 'index.php';
-            else alert("Erreur : " + data.message);
+            else adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.');
         })
         .catch(err => console.error("Erreur API:", err));
     }
@@ -299,9 +299,9 @@ function copyAdnLink(userId) {
             btn.classList.add(isGlitched ? 'copied-glitch' : 'copied');
             setTimeout(() => btn.classList.remove('copied', 'copied-glitch'), 2200);
         } else if (isGlitched) {
-            alert("ALERTE : Séquence instable copiée. L'archive semble corrompue...");
+            adnToast("ALERTE : Séquence instable copiée. L'archive semble corrompue...", 'info');
         } else {
-            alert("Lien ADN copié !");
+            adnToast("Lien ADN copié !", 'success');
         }
     }).catch(() => {
         prompt("Copiez ce lien manuellement :", url);
@@ -362,7 +362,7 @@ function _renderCommentNode(node, depth) {
         <div style="flex-shrink:0;">
             <a href="adn.php?id=${encodeURIComponent(node.user_id)}"
                style="display:block;width:32px;height:32px;border-radius:50%;overflow:hidden;">
-                <img src="${avatar}" onerror="this.src='assets/default-avatar.png'"
+                <img alt="" src="${avatar}" onerror="this.src='assets/default-avatar.png'"
                      style="width:100%;height:100%;object-fit:cover;">
             </a>
         </div>
@@ -444,7 +444,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (parentEl) parentEl.value = '';
                         cancelReply();
                         loadComments();
-                    } else { alert(data.message); }
+                    } else { adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.'); }
                 } catch(err) { console.error('Erreur post commentaire :', err); }
             });
         }
@@ -524,7 +524,7 @@ window.purgeFilm = function(id) {
         .then(r => r.json())
         .then(d => {
             if (d.success) window.location.href = 'home.php';
-            else alert(d.message);
+            else adnToast(d.message || 'Une erreur est survenue. Veuillez réessayer.');
         });
     }
 };
@@ -545,7 +545,7 @@ window.deleteComment = function(commentId) {
         if (data.success) {
             location.reload();
         } else {
-            alert(data.message || "Erreur lors de la suppression.");
+            adnToast(data.message || "Impossible de supprimer.");
         }
     })
     .catch(err => console.error("Échec de la purge :", err));
@@ -685,7 +685,7 @@ function formatChatText(text) {
         const href   = `fiche.php?id=${numId}${isTv ? '&type=tv' : ''}`;
         const title  = decodeURIComponent(encTitle);
         const poster = decodeURIComponent(encPoster);
-        const img    = poster ? `<img src="${poster}" style="width:26px;height:38px;object-fit:cover;border-radius:4px;flex-shrink:0;">` : '';
+        const img    = poster ? `<img alt="" src="${poster}" style="width:26px;height:38px;object-fit:cover;border-radius:4px;flex-shrink:0;">` : '';
         const yr     = year ? ` <span style="color:var(--text-dim);font-weight:400;">(${year})</span>` : '';
         return `<a href="${href}" style="display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;padding:4px 10px 4px 4px;text-decoration:none;color:var(--text-main);font-weight:700;font-size:0.82rem;vertical-align:middle;">${img}<span>${title}${yr}</span></a>`;
     });
@@ -763,7 +763,7 @@ window.buildChatBubble = function(msg, isMe, opts) {
     const avatarLink = document.createElement('a');
     avatarLink.href = `${avatarPage}?id=${encodeURIComponent(msg.user_id || '')}`;
     avatarLink.style.cssText = 'flex-shrink:0;width:30px;height:30px;border-radius:50%;overflow:hidden;display:block;align-self:flex-end;';
-    avatarLink.innerHTML = `<img src="${safeAvatar}" onerror="this.src='assets/default-avatar.png'" style="width:100%;height:100%;object-fit:cover;">`;
+    avatarLink.innerHTML = `<img alt="" src="${safeAvatar}" onerror="this.src='assets/default-avatar.png'" style="width:100%;height:100%;object-fit:cover;">`;
 
     // Meta (pseudo + heure)
     const meta = document.createElement('span');

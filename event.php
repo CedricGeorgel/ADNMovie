@@ -34,7 +34,7 @@ if ($isCrawler) {
             header('Content-Type: text/html; charset=UTF-8');
             echo '<!DOCTYPE html><html lang="fr"><head>';
             echo '<meta charset="UTF-8">';
-            echo '<title>' . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . ' | ADN Movie</title>';
+            echo '<title>' . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . ' · ADN Movie</title>';
             echo '<meta property="og:site_name" content="ADN Movie">';
             echo '<meta property="og:type"        content="website">';
             echo '<meta property="og:url"         content="' . htmlspecialchars($pageUrl, ENT_QUOTES, 'UTF-8') . '">';
@@ -115,7 +115,7 @@ if (!empty($event['location'])) {
 }
 $ogImageUrl = $baseUrl . '/api/og_image_generator.php?id=' . urlencode($eventId);
 $ogPageUrl  = $baseUrl . '/event.php?id=' . urlencode($eventId);
-$pageTitle  = htmlspecialchars($ogTitle, ENT_QUOTES, 'UTF-8') . ' | ADN Movie';
+$pageTitle  = htmlspecialchars($ogTitle, ENT_QUOTES, 'UTF-8') . ' · ADN Movie';
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -153,13 +153,13 @@ $pageTitle  = htmlspecialchars($ogTitle, ENT_QUOTES, 'UTF-8') . ' | ADN Movie';
     <div class="container">
         <?php renderHeader($currentUser); ?>
         <main style="margin-top:30px;">
-            <a href="session.php?id=<?= h($event['room_id']) ?>" class="back-link">← Retour à la session</a>
+            <a href="session.php?id=<?= h($event['room_id']) ?>" class="back-link">← Retour à la séance</a>
             <div class="user-dashboard-split">
                 <div class="dash-column" style="flex:2;">
                     <div class="event-hero">
                         <div class="event-hero-bg" style="background-image:url('<?= h($event['movie_poster'] ?? '') ?>');"></div>
                         <div class="event-hero-content">
-                            <img src="<?= h($event['movie_poster'] ?? '') ?>" class="event-hero-poster">
+                            <img alt="" src="<?= h($event['movie_poster'] ?? '') ?>" class="event-hero-poster">
                             <div class="event-hero-text">
                                 <span class="session-badge">Projection</span>
                                 <h1><?= h($event['movie_title'] ?? 'Séance') ?></h1>
@@ -200,7 +200,7 @@ $pageTitle  = htmlspecialchars($ogTitle, ENT_QUOTES, 'UTF-8') . ' | ADN Movie';
                         <h4>Participants (<?= count($attendees) ?>)</h4>
                         <div class="attendee-grid">
                             <?php foreach ($attendees as $att): ?>
-                                <img src="<?= h($att['avatar']) ?>" class="attendee-avatar" title="<?= h($att['username']) ?>" onerror="this.src='assets/default-avatar.png';">
+                                <img alt="<?= h($att['username']) ?>" src="<?= h($att['avatar']) ?>" class="attendee-avatar" title="<?= h($att['username']) ?>" onerror="this.src='assets/default-avatar.png';">
                             <?php endforeach; ?>
                         </div>
                     </div>
@@ -235,6 +235,7 @@ $pageTitle  = htmlspecialchars($ogTitle, ENT_QUOTES, 'UTF-8') . ' | ADN Movie';
     </div>
 
     <?php renderFooter(); ?>
+    <script src="assets/js/toast.js"></script>
     <script src="assets/js/ui.js"></script>
     <script src="assets/js/sessions.js"></script>
     <?php if ($locType === 'address'): ?>

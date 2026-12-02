@@ -83,7 +83,7 @@ if (!$userId) {
 }
 
 $user = get_user_by_id($userId);
-if (!$user || !empty($user['is_anonymized'])) { http_response_code(404); die('Profil introuvable.'); }
+if (!$user || !empty($user['is_anonymized'])) { http_response_code(404); die('Séquence introuvable.'); }
 
 // Accès réservé au propriétaire du profil (les admins peuvent voir tous les profils)
 if (!$currentUserId) { header('Location: login.php'); exit; }
@@ -257,7 +257,7 @@ function sc_bottom(string $pct, string $stability, string $trait, string $phrase
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Carte — <?= $username ?> · MOOVIE</title>
+    <title>Carte — <?= $username ?> · ADN Movie</title>
     <meta name="viewport" content="width=device-width,initial-scale=1.0">
     <link rel="icon" href="/assets/Icons/Logo2.ico">
     <link rel="stylesheet" href="assets/style.css?v=<?= filemtime('assets/style.css') ?>">
@@ -291,7 +291,7 @@ function sc_bottom(string $pct, string $stability, string $trait, string $phrase
 
         <!-- Header -->
         <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
-            <img src="<?= $avatarUri ?: 'assets/default-avatar.png' ?>" loading="eager"
+            <img alt="" src="<?= $avatarUri ?: 'assets/default-avatar.png' ?>" loading="eager"
                  style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:1px solid #1e1e1e;flex-shrink:0;">
             <div style="flex:1;min-width:0;">
                 <p style="margin:0 0 2px;font-size:0.85rem;font-weight:bold;letter-spacing:1px;color:#e0e0e0;
@@ -337,7 +337,7 @@ function sc_bottom(string $pct, string $stability, string $trait, string $phrase
 
         <!-- Header -->
         <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
-            <img src="<?= $avatarUri ?: 'assets/default-avatar.png' ?>" loading="eager"
+            <img alt="" src="<?= $avatarUri ?: 'assets/default-avatar.png' ?>" loading="eager"
                  style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid #1e1e1e;flex-shrink:0;">
             <div style="flex:1;min-width:0;">
                 <p style="margin:0 0 2px;font-size:0.82rem;font-weight:bold;letter-spacing:1px;color:#e0e0e0;
@@ -380,7 +380,7 @@ function sc_bottom(string $pct, string $stability, string $trait, string $phrase
 
         <!-- Header -->
         <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
-            <img src="<?= $avatarUri ?: 'assets/default-avatar.png' ?>" loading="eager"
+            <img alt="" src="<?= $avatarUri ?: 'assets/default-avatar.png' ?>" loading="eager"
                  style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid #1e1e1e;flex-shrink:0;">
             <div style="flex:1;min-width:0;">
                 <p style="margin:0 0 2px;font-size:0.8rem;font-weight:bold;letter-spacing:1px;color:#e0e0e0;
@@ -455,9 +455,9 @@ function sc_bottom(string $pct, string $stability, string $trait, string $phrase
 
 <script>
 const DL_NAME = {
-    story:   'moovie-story-<?= rawurlencode($username) ?>.png',
-    square:  'moovie-carre-<?= rawurlencode($username) ?>.png',
-    discord: 'moovie-discord-<?= rawurlencode($username) ?>.png',
+    story:   'adn-movie-story-<?= rawurlencode($username) ?>.png',
+    square:  'adn-movie-carre-<?= rawurlencode($username) ?>.png',
+    discord: 'adn-movie-discord-<?= rawurlencode($username) ?>.png',
 };
 const IFRAME_BASE_URL = <?= json_encode(SITE_URL . '/share-card-frame.php?id=' . rawurlencode($userId)) ?>;
 </script>

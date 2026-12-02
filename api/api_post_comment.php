@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../config/features.php';
+require_feature('comments');
 require_once 'auth_helpers.php';
 start_persistent_session();
 header('Content-Type: application/json');
@@ -7,7 +9,7 @@ require_once __DIR__ . '/../functions/utils.php';
 require_once __DIR__ . '/../functions/moderation.php';
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Session expirée.']);
+    echo json_encode(['success' => false, 'message' => 'Session expirée. Veuillez vous reconnecter.']);
     exit;
 }
 
@@ -23,7 +25,7 @@ $wasCensored     = $censorResult['was_censored'];
 $originalContent = $wasCensored ? $censorResult['original'] : null;
 
 if ($movieId === '' || empty($content)) {
-    echo json_encode(['success' => false, 'message' => 'Données invalides.']);
+    echo json_encode(['success' => false, 'message' => 'Données invalides']);
     exit;
 }
 

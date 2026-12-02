@@ -149,7 +149,7 @@ if ($contentType === 'movie') {
     }
 
     $backdropImage = $movie['poster'];
-    $pageTitle     = h($movie['title']) . ' - MOOVIE';
+    $pageTitle     = h($movie['title']) . ' · ADN Movie';
 
 } elseif ($contentType === 'tv') {
     $content = fetch_tmdb_series($tmdbId);
@@ -242,7 +242,7 @@ if ($userId && isset($seriesLocalId)) {
     }
 
     $backdropImage = $content['poster'];
-    $pageTitle     = h($content['title']) . ' - MOOVIE';
+    $pageTitle     = h($content['title']) . ' · ADN Movie';
 
 } elseif ($contentType === 'season') {
     $content = fetch_tmdb_season($tmdbId, $season);
@@ -276,7 +276,7 @@ if ($userId && isset($seriesLocalId)) {
     }
 
     $backdropImage = $content['poster'];
-    $pageTitle     = 'Saison ' . $season . ($seriesTitle ? ' — ' . h($seriesTitle) : '') . ' - MOOVIE';
+    $pageTitle     = 'Saison ' . $season . ($seriesTitle ? ' — ' . h($seriesTitle) : '') . ' · ADN Movie';
 
 } elseif ($contentType === 'episode') {
     $content = fetch_tmdb_episode($tmdbId, $season, $episode);
@@ -312,7 +312,7 @@ if ($userId && isset($seriesLocalId)) {
     }
 
     $backdropImage = $content['still'];
-    $pageTitle     = h($content['name']) . ' — S' . str_pad($season, 2, '0', STR_PAD_LEFT) . 'E' . str_pad($episode, 2, '0', STR_PAD_LEFT) . ' - MOOVIE';
+    $pageTitle     = h($content['name']) . ' — S' . str_pad($season, 2, '0', STR_PAD_LEFT) . 'E' . str_pad($episode, 2, '0', STR_PAD_LEFT) . ' · ADN Movie';
 }
 
 // ── SEO ───────────────────────────────────────────────────────────────────────
@@ -484,7 +484,7 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                 </div>
                 <?php endif; ?>
 
-                <?php renderCommentSection('M-' . $movieId, $currentUser, $userId); ?>
+                <?php if (feature_enabled('comments')) renderCommentSection('M-' . $movieId, $currentUser, $userId); ?>
 
                 <?php
                 $refMovieDna = array_column(
@@ -782,7 +782,7 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                             <?php if ($sRated): ?>
                                 <span style="position:absolute; top:6px; right:6px; font-size:0.6rem; background:#4CAF8222; color:#4CAF82; border:1px solid #4CAF8255; border-radius:20px; padding:1px 5px;">✓</span>
                             <?php endif; ?>
-                            <img src="<?= h($s['poster_path']) ?>"
+                            <img alt="" src="<?= h($s['poster_path']) ?>"
                                  alt="<?= h($s['name']) ?>"
                                  style="width:80px; border-radius:8px; aspect-ratio:2/3; object-fit:cover;"
                                  onerror="this.src='assets/no-poster.jpg'">
@@ -808,7 +808,7 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                 </div>
                 <?php endif; ?>
 
-                <?php renderCommentSection('TV-' . $tmdbId, $currentUser, $userId); ?>
+                <?php if (feature_enabled('comments')) renderCommentSection('TV-' . $tmdbId, $currentUser, $userId); ?>
 
                 <?php
                 $seriesLocalIdForDna = isset($seriesLocalRow['id']) ? (int)$seriesLocalRow['id'] : 0;
@@ -858,7 +858,7 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
 
             <aside class="movie-sidebar">
                 <div class="poster-main">
-                    <img src="<?= h($content['poster']) ?>"
+                    <img alt="<?= h($content['title'] ?? '') ?>" src="<?= h($content['poster']) ?>"
                          alt="<?= h($content['name']) ?>"
                          onerror="this.src='assets/no-poster.jpg'">
                 </div>
@@ -910,7 +910,7 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                            style="display:flex; gap:14px; align-items:flex-start; text-decoration:none; color:var(--text-main); background:var(--card-bg, rgba(255,255,255,0.04)); border-radius:10px; padding:12px; transition:background 0.2s;"
                            onmouseover="this.style.background='rgba(255,255,255,0.08)'"
                            onmouseout="this.style.background='var(--card-bg, rgba(255,255,255,0.04))'">
-                            <img src="<?= h($ep['still_path']) ?>"
+                            <img alt="" src="<?= h($ep['still_path']) ?>"
                                  alt="Épisode <?= (int)$ep['episode_number'] ?>"
                                  style="width:120px; border-radius:8px; aspect-ratio:16/9; object-fit:cover; flex-shrink:0;"
                                  onerror="this.src='assets/no-poster.jpg'">
@@ -938,7 +938,7 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                 </div>
                 <?php endif; ?>
 
-                <?php renderCommentSection('S-' . $tmdbId . '-' . $season, $currentUser, $userId); ?>
+                <?php if (feature_enabled('comments')) renderCommentSection('S-' . $tmdbId . '-' . $season, $currentUser, $userId); ?>
 
                 <div style="margin-top:30px; opacity:0.3;">
                     <?php renderTMDBAttribution(); ?>
@@ -979,7 +979,7 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
 
             <aside class="movie-sidebar">
                 <div class="poster-main">
-                    <img src="<?= h($content['still']) ?>"
+                    <img alt="" src="<?= h($content['still']) ?>"
                          alt="<?= h($content['name']) ?>"
                          style="border-radius:10px; width:100%; aspect-ratio:16/9; object-fit:cover;"
                          onerror="this.src='assets/no-poster.jpg'">
@@ -1097,7 +1097,7 @@ $canonicalUrl  = 'https://adnmovie.fr/fiche.php?id=' . $tmdbId
                 </div>
                 <?php endif; ?>
 
-                <?php renderCommentSection('E-' . $tmdbId . '-' . $season . '-' . $episode, $currentUser, $userId); ?>
+                <?php if (feature_enabled('comments')) renderCommentSection('E-' . $tmdbId . '-' . $season . '-' . $episode, $currentUser, $userId); ?>
 
                 <div style="margin-top:30px; opacity:0.3;">
                     <?php renderTMDBAttribution(); ?>

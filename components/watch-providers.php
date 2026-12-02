@@ -55,7 +55,7 @@ function _fetch_and_cache_youtube_id(int $tmdbId, string $title, int $year = 0, 
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_TIMEOUT        => 5,
-        CURLOPT_USERAGENT      => 'Moovie-App/2.0',
+        CURLOPT_USERAGENT      => 'ADNMovie-App/2.0',
         CURLOPT_HTTPHEADER     => ['Referer: https://adnmovie.fr/'],
     ]);
     $response = curl_exec($ch);
@@ -235,7 +235,7 @@ function _fetch_providers_from_tmdb(int $tmdbId): array {
 
     $url = "https://api.themoviedb.org/3/movie/{$tmdbId}/watch/providers?api_key=" . TMDB_API_KEY;
     $ch  = curl_init($url);
-    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 8, CURLOPT_USERAGENT => 'Moovie-App/2.0']);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 8, CURLOPT_USERAGENT => 'ADNMovie-App/2.0']);
     $response = curl_exec($ch);
     $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     curl_close($ch);

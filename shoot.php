@@ -444,13 +444,13 @@ function formatCommunityScore(float $score): string {
     <main>
 
         <section class="shoot-hero">
-            <p>Le meilleur match ADN parmi les séries de tes abonnements et que tu n'as pas encore vus.</p>
+            <p>Le meilleur match ADN parmi les séries de vos abonnements et que vous n'avez pas encore vues.</p>
         </section>
 
         <?php if (!$hasPlatforms): ?>
             <div class="shoot-no-platforms">
-                <p>Tu n'as pas encore renseigné tes abonnements.</p>
-                <p><a href="user.php">Configure tes plateformes</a> pour voir les recommandations disponibles sur tes abos.</p>
+                <p>Vous n'avez pas encore renseigné vos abonnements.</p>
+                <p><a href="user.php">Configurez vos plateformes</a> pour voir les recommandations disponibles sur vos abonnements.</p>
             </div>
 
         <?php elseif (!$topMovie && !$topSeries): ?>

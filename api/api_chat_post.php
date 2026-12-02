@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../config/features.php';
+require_feature('chat');
 require_once 'auth_helpers.php';
 start_persistent_session();
 header('Content-Type: application/json');

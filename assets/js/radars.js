@@ -72,7 +72,7 @@ function initRadars() {
             }
 
             datasets.push({
-                label:                isUserPage ? 'Mon ADN' : 'Moyenne Moovie',
+                label:                isUserPage ? 'Mon ADN' : 'Moyenne ADN Movie',
                 data:                 isUserPage ? mappedDataCommu : dataCommu,
                 originalData:         origDataCommu,
                 fill:                 true,
@@ -267,7 +267,7 @@ function exportRadarToJPG(canvasId) {
     ctx.fillRect(0, 0, tmp.width, tmp.height);
     ctx.drawImage(canvas, 0, 0);
     const link    = document.createElement('a');
-    link.download = `moovie-adn-${canvasId}.jpg`;
+    link.download = `adn-movie-${canvasId}.jpg`;
     link.href     = tmp.toDataURL('image/jpeg', 0.9);
     link.click();
 }

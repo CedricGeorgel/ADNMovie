@@ -151,7 +151,7 @@ $classics = db_fetch_all(
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Bibliothèque</title>
+    <title>Découvrir · ADN Movie</title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">
     <meta property="og:site_name" content="ADN Movie">
@@ -171,7 +171,7 @@ $classics = db_fetch_all(
     } else {
         echo '<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
               <script src="assets/js/radars.js" defer></script>
-              <script src="assets/js/ui.js" defer></script>';
+              <script src="assets/js/toast.js" defer></script><script src="assets/js/ui.js" defer></script>';
     } 
     ?>
     <meta name="theme-color" content="#050505">

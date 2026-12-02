@@ -14,7 +14,7 @@ require_once __DIR__ . '/../functions/auth_role_helper.php';
 header('Content-Type: application/json');
 
 if (!has_role('moderator')) {
-    echo json_encode(['success' => false, 'message' => 'Accès refusé.']);
+    echo json_encode(['success' => false, 'message' => 'Accès refusé']);
     exit;
 }
 
@@ -64,5 +64,5 @@ if ($action === 'add') {
     echo json_encode(['success' => true, 'words' => load_words($jsonPath)]);
 
 } else {
-    echo json_encode(['success' => false, 'message' => 'Action inconnue.']);
+    echo json_encode(['success' => false, 'message' => 'Action inconnue']);
 }

@@ -44,7 +44,7 @@ function enforce_same_origin(): void {
  * Les erreurs techniques (PDO, Error PHP) sont masquées ; les exceptions
  * « métier » lancées volontairement (new Exception('Accès refusé')) restent visibles.
  */
-function api_error_message(Throwable $e, string $fallback = 'Erreur serveur, réessaie dans un instant.'): string {
+function api_error_message(Throwable $e, string $fallback = 'Une erreur est survenue. Veuillez réessayer dans un instant.'): string {
     error_log(get_class($e) . ' : ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine());
     if ($e instanceof PDOException || $e instanceof Error || $e instanceof ErrorException) {
         return $fallback;
@@ -231,7 +231,7 @@ function upsert_avatar_from_url(string $uid, ?string $remoteUrl): string {
     curl_setopt_array($ch, [
         CURLOPT_FILE           => $fp,
         CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_USERAGENT      => 'MoovieApp/2.0',
+        CURLOPT_USERAGENT      => 'ADNMovie-App/2.0',
         CURLOPT_TIMEOUT        => 10,
         CURLOPT_SSL_VERIFYPEER => true,
     ]);

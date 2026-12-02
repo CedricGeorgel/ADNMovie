@@ -97,7 +97,7 @@ function renderRadarChart($data_commu, $data_user = null, $polarization = 0, $id
             <div class="bipolar-legend">
                 <span class="bipolar-legend-item">
                     <span class="bipolar-legend-dot bipolar-legend-dot--commu"></span>
-                    Moyenne Moovie
+                    Moyenne ADN Movie
                 </span>
                 <?php if ($data_user): ?>
                 <span class="bipolar-legend-item">

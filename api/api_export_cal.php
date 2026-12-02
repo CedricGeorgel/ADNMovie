@@ -43,7 +43,7 @@ $eventUrl = $roomId
 
 // Description — \n littéral pour ICS, \n réel pour Google Calendar
 $descLines = [
-    'Séance ciné organisée via ADNmovie.',
+    'Séance ciné organisée via ADN Movie.',
     'Film : ' . $movieTitle,
 ];
 if ($synopsis) {
@@ -73,7 +73,7 @@ if ($type === 'google') {
     header('Content-Disposition: attachment; filename="adnmovie_seance.ics"');
     echo "BEGIN:VCALENDAR\r\n";
     echo "VERSION:2.0\r\n";
-    echo "PRODID:-//ADNmovie//NONSGML v1.0//EN\r\n";
+    echo "PRODID:-//ADN Movie//NONSGML v1.0//EN\r\n";
     echo "BEGIN:VEVENT\r\n";
     echo "UID:"         . $eventId . "@adnmovie.fr\r\n";
     echo "DTSTAMP:"     . date('Ymd\THis\Z') . "\r\n";

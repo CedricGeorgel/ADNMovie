@@ -165,7 +165,7 @@ class CommentAutocomplete {
                 label = item.username;
                 sub   = '';
                 icon  = item.avatar
-                    ? `<img src="${this._esc(item.avatar)}" onerror="this.src='assets/default-avatar.png'"
+                    ? `<img alt="" src="${this._esc(item.avatar)}" onerror="this.src='assets/default-avatar.png'"
                             style="width:24px;height:24px;border-radius:50%;object-fit:cover;flex-shrink:0;">`
                     : `<span style="font-size:0.6rem;font-weight:800;color:${triggerColor};flex-shrink:0;">@</span>`;
             }
