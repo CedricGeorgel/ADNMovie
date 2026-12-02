@@ -29,7 +29,7 @@ if ($action === 'update_management') {
 
     $allowedFields = ['status', 'priority', 'type'];
     if (!$id || !in_array($field, $allowedFields)) {
-        echo json_encode(['success' => false, 'message' => 'Paramètres invalides.']);
+        echo json_encode(['success' => false, 'message' => 'Paramètres invalides']);
         exit;
     }
 
@@ -45,7 +45,7 @@ if ($action === 'edit_text') {
     $desc  = trim($body['description'] ?? '');
 
     if (!$id || empty($title)) {
-        echo json_encode(['success' => false, 'message' => 'Données invalides.']);
+        echo json_encode(['success' => false, 'message' => 'Données invalides']);
         exit;
     }
 

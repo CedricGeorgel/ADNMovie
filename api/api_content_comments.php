@@ -83,7 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 }
 
 // ── POST ──────────────────────────────────────────────────────────────────────
-if (!$userId) { echo json_encode(['success' => false, 'message' => 'Non authentifié']); exit; }
+if (!$userId) { echo json_encode(['success' => false, 'message' => 'Non connecté']); exit; }
 
 $action = $_POST['action'] ?? '';
 
@@ -130,7 +130,7 @@ if ($action === 'delete') {
     $isAdmin     = in_array($currentUser['role'] ?? '', ['admin', 'superadmin', 'moderator']);
 
     if ($com['user_id'] !== $userId && !$isAdmin) {
-        echo json_encode(['success' => false, 'message' => 'Non autorisé']); exit;
+        echo json_encode(['success' => false, 'message' => 'Accès refusé']); exit;
     }
 
     db_execute('DELETE FROM content_comments WHERE id = ?', [$commentId]);

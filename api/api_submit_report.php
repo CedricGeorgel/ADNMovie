@@ -15,7 +15,7 @@ require_once __DIR__ . '/../functions/core_db.php';
 require_once __DIR__ . '/../functions/notifications_logic.php';
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Session expirée.']);
+    echo json_encode(['success' => false, 'message' => 'Session expirée. Veuillez vous reconnecter.']);
     exit;
 }
 
@@ -25,7 +25,7 @@ $title  = trim($_POST['title']  ?? '');
 $desc   = trim($_POST['description'] ?? '');
 
 if (!in_array($type, ['bug', 'feature'], true) || empty($title)) {
-    echo json_encode(['success' => false, 'message' => 'Paramètres invalides.']);
+    echo json_encode(['success' => false, 'message' => 'Paramètres invalides']);
     exit;
 }
 

@@ -12,7 +12,7 @@ require_once __DIR__ . '/../functions/auth_role_helper.php';
 header('Content-Type: application/json');
 
 if (!has_role('moderator')) {
-    echo json_encode(['success' => false, 'message' => 'Accès refusé.']);
+    echo json_encode(['success' => false, 'message' => 'Accès refusé']);
     exit;
 }
 
@@ -31,7 +31,7 @@ if ($targetId === $_SESSION['user_id']) {
 
 $target = db_fetch_one('SELECT id FROM users WHERE id = ?', [$targetId]);
 if (!$target) {
-    echo json_encode(['success' => false, 'message' => 'Utilisateur introuvable.']);
+    echo json_encode(['success' => false, 'message' => 'Spécimen introuvable']);
     exit;
 }
 

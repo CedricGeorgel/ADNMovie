@@ -20,7 +20,7 @@ $target = trim($body['target'] ?? 'all');
 
 if (!$title || !$text) {
     http_response_code(400);
-    echo json_encode(['ok' => false, 'error' => 'title and body required']);
+    echo json_encode(['ok' => false, 'error' => 'Titre et contenu requis']);
     exit;
 }
 

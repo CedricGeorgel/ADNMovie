@@ -12,7 +12,7 @@ require_once __DIR__ . '/../functions/auth_role_helper.php';
 header('Content-Type: application/json');
 
 if (!has_role('admin')) {
-    echo json_encode(['success' => false, 'message' => 'Accès refusé.']);
+    echo json_encode(['success' => false, 'message' => 'Accès refusé']);
     exit;
 }
 
@@ -21,13 +21,13 @@ $newRole  = $_POST['role']      ?? '';
 
 $allowedRoles = ['user', 'vip', 'moderator', 'admin'];
 if (!$targetId || !in_array($newRole, $allowedRoles, true)) {
-    echo json_encode(['success' => false, 'message' => 'Paramètres invalides.']);
+    echo json_encode(['success' => false, 'message' => 'Paramètres invalides']);
     exit;
 }
 
 $target = db_fetch_one('SELECT id, role FROM users WHERE id = ?', [$targetId]);
 if (!$target) {
-    echo json_encode(['success' => false, 'message' => 'Utilisateur introuvable.']);
+    echo json_encode(['success' => false, 'message' => 'Spécimen introuvable']);
     exit;
 }
 

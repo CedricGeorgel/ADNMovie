@@ -27,14 +27,14 @@ $criteria = ['complexite','previsibilite','intensite','malaise',
 $myRows = db_fetch_all('SELECT criterio, avg_score, vote_count FROM user_dna WHERE user_id = ?', [$userId]);
 if (empty($myRows)) {
     echo '<p style="font-family:monospace;font-size:0.75rem;color:#ff0055;text-align:center;padding:40px 0;">'
-       . '&gt; ADN INSUFFISANT — Analyse davantage de films pour calibrer ton génome.</p>';
+       . '&gt; ADN INSUFFISANT — Analysez davantage de films pour calibrer votre génome.</p>';
     exit;
 }
 
 $maxVotes = max(array_column($myRows, 'vote_count'));
 if ($maxVotes < 10) {
     echo '<p style="font-family:monospace;font-size:0.75rem;color:#ff0055;text-align:center;padding:40px 0;">'
-       . '&gt; ADN INSUFFISANT — Analyse davantage de films pour calibrer ton génome.</p>';
+       . '&gt; ADN INSUFFISANT — Analysez davantage de films pour calibrer votre génome.</p>';
     exit;
 }
 

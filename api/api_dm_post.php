@@ -17,7 +17,7 @@ require_once __DIR__ . '/../functions/moderation.php';
 
 $userId = $_SESSION['user_id'] ?? null;
 if (!$userId) {
-    echo json_encode(['success' => false, 'error' => 'Non authentifié']);
+    echo json_encode(['success' => false, 'error' => 'Non connecté']);
     exit;
 }
 

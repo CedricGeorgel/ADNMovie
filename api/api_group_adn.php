@@ -14,7 +14,7 @@ require_once __DIR__ . '/../functions/rooms_logic.php';
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Non authentifié']);
+    echo json_encode(['success' => false, 'message' => 'Non connecté']);
     exit;
 }
 

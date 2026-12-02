@@ -16,7 +16,7 @@ require_once __DIR__ . '/../functions/utils.php';
 
 $userId = $_SESSION['user_id'] ?? null;
 if (!$userId) {
-    echo json_encode(['success' => false, 'messages' => [], 'error' => 'Non authentifié']);
+    echo json_encode(['success' => false, 'messages' => [], 'error' => 'Non connecté']);
     exit;
 }
 

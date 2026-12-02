@@ -13,7 +13,7 @@ require_once __DIR__ . '/../functions/auth_role_helper.php';
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id']) || !has_role('admin')) {
-    echo json_encode(['success' => false, 'message' => 'Non autorisé']);
+    echo json_encode(['success' => false, 'message' => 'Accès refusé']);
     exit;
 }
 

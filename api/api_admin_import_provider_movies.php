@@ -15,7 +15,7 @@ require_role('admin');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
-    echo json_encode(['ok' => false, 'error' => 'POST only']);
+    echo json_encode(['ok' => false, 'error' => 'Méthode non autorisée']);
     exit;
 }
 
