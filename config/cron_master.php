@@ -517,6 +517,9 @@ try {
     if (!defined('TMDB_API_KEY') || empty(TMDB_API_KEY)) throw new Exception("Clé TMDB_API_KEY manquante.");
 
     require_once __DIR__ . '/../functions/api_tmdb.php';
+    // upsert_series_metadata() vit dans utils.php, que le cron ne chargeait pas.
+    // La session est déjà active ici : start_persistent_session() (appelée par utils.php) est sans effet.
+    require_once __DIR__ . '/../functions/utils.php';
 
     // Providers à scanner (FR) — page 1 de chacun (séries les plus populaires en premier)
     $providers = [
