@@ -136,7 +136,7 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
                             <p style="font-size:0.65rem;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);margin-bottom:10px;font-weight:800;">Accréditation</p>
                             <div class="admin-btns-row" style="display:flex;gap:10px;align-items:center;">
                                 <select id="targetRole" class="admin-select" style="flex:1;margin:0;">
-                                    <option value="admin">Administrateur</option>
+                                    <?php if (has_role('superadmin')): ?><option value="admin">Administrateur</option><?php endif; ?>
                                     <option value="moderator">Modérateur</option>
                                     <option value="user">Spécimen (user)</option>
                                     <option value="vip">VIP</option>
