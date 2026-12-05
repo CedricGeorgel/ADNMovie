@@ -44,6 +44,17 @@ function create_room(string $name, string $hostId, bool $isPublic = false): stri
  * Ajoute un utilisateur à une room (s'il n'est pas banni).
  * * @return bool  false si l'user est banni ou déjà membre
  */
+/**
+ * Vrai si le spécimen est membre non banni de la séance (accès au chat).
+ */
+function chat_user_is_member(?string $userId, string $roomId): bool {
+    if (!$userId || $roomId === '') return false;
+    return (bool)db_fetch_one(
+        'SELECT 1 FROM room_members WHERE room_id = ? AND user_id = ? AND is_banned = 0',
+        [$roomId, $userId]
+    );
+}
+
 function add_user_to_room(string $roomId, string $userId): bool {
     // Vérifie si banni ou déjà présent
     $member = db_fetch_one(

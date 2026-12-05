@@ -7,11 +7,20 @@ header('Content-Type: application/json');
 require_once __DIR__ . '/../functions/utils.php';
 require_once __DIR__ . '/../functions/core_db.php';
 require_once __DIR__ . '/../functions/formatting.php';
+require_once __DIR__ . '/../functions/rooms_logic.php';
 
 $roomId = $_GET['room_id'] ?? null;
 $lastId = (int)($_GET['last_id'] ?? 0);
 
 if (!$roomId) {
+    echo json_encode(['success' => false, 'messages' => []]);
+    exit;
+}
+
+// Lecture réservée aux membres (non bannis) de la séance — session.php inscrit
+// automatiquement qui ouvre la page, un membre légitime l'est donc toujours.
+if (!chat_user_is_member($_SESSION['user_id'] ?? null, (string)$roomId)) {
+    http_response_code(403);
     echo json_encode(['success' => false, 'messages' => []]);
     exit;
 }
