@@ -42,7 +42,7 @@ $recos       = [];
 $seriesRecos = [];
 
 if ($showRecos) {
-    // Les deux s'appuient sur TOUS les contenus notés (films + séries) : voir _reco_neighbours()
+    // Les deux s'appuient sur TOUS les contenus notés (films + séries) : voir reco_neighbours()
     $recos       = getRecommendations($userId, RECO_LIMIT);
     $seriesRecos = getSeriesRecommendations($userId, RECO_LIMIT);
 }
@@ -203,25 +203,15 @@ $seriesRefreshState = $showRecos ? get_refresh_state($userId, 'series') : ['can_
                     <?php foreach ($recos as $reco):
                         $mObj = get_movie_smart((int)$reco['id']);
                         if (!$mObj) continue;
-                        $scoreDisplay = null;
-                        if ($reco['score'] > 0) {
-                            $normalized   = min(99, max(50, round(50 + ($reco['score'] * 49))));
-                            $scoreDisplay = $normalized . '% MATCH';
-                        }
+                        $scoreDisplay = $reco['score'] > 0 ? reco_match_percent((float)$reco['score']) . '% MATCH' : null;
                     ?>
                     <div class="reco-item-wrapper" style="display:flex; flex-direction:column; gap:8px;">
                         <?php renderMovieCard($mObj, [
                             'extra_label'    => $scoreDisplay,
                             'is_reco'        => true,
-                            'is_exploration' => $reco['is_exploration'] ?? false,
                             'show_meta'      => true,
                             'glitch'         => ($filmDnaSource === 'series'),
                         ]); ?>
-                        <?php if (!empty($reco['reason'])): ?>
-                        <p style="font-size:0.65rem; color:var(--text-dim); font-style:italic; line-height:1.4; padding:0 5px;">
-                            <?= $reco['is_exploration'] ? '🔭' : '🧬' ?> <?= h($reco['reason']) ?>
-                        </p>
-                        <?php endif; ?>
                     </div>
                     <?php endforeach; ?>
                 </div>
@@ -263,11 +253,7 @@ $seriesRefreshState = $showRecos ? get_refresh_state($userId, 'series') : ['can_
                 <?php else: ?>
                 <div class="movie-grid">
                     <?php foreach ($seriesRecos as $reco):
-                        $scoreDisplay = null;
-                        if ($reco['score'] > 0) {
-                            $normalized   = min(99, max(50, round(50 + ($reco['score'] * 49))));
-                            $scoreDisplay = $normalized . '% MATCH';
-                        }
+                        $scoreDisplay = $reco['score'] > 0 ? reco_match_percent((float)$reco['score']) . '% MATCH' : null;
                     ?>
                     <div class="reco-item-wrapper" style="display:flex; flex-direction:column; gap:8px;">
                         <?php renderMovieCard([
@@ -280,15 +266,9 @@ $seriesRefreshState = $showRecos ? get_refresh_state($userId, 'series') : ['can_
                             'extra_label'    => $scoreDisplay,
                             'content_type'   => 'tv',
                             'is_reco'        => true,
-                            'is_exploration' => $reco['is_exploration'] ?? false,
                             'show_meta'      => true,
                             'glitch'         => ($seriesDnaSource === 'film'),
                         ]); ?>
-                        <?php if (!empty($reco['reason'])): ?>
-                        <p style="font-size:0.65rem; color:var(--text-dim); font-style:italic; line-height:1.4; padding:0 5px;">
-                            <?= ($reco['is_exploration'] ?? false) ? '🔭' : '🧬' ?> <?= h($reco['reason']) ?>
-                        </p>
-                        <?php endif; ?>
                     </div>
                     <?php endforeach; ?>
                 </div>

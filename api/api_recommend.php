@@ -12,7 +12,11 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 $userId  = $_SESSION['user_id'];
-$results = getRecommendations($userId, RECO_LIMIT);
+// Ni raison ni drapeau d'exploration côté client : l'exploration reste invisible
+$results = array_map(
+    fn($r) => array_diff_key($r, ['is_exploration' => true, 'reason' => true]),
+    getRecommendations($userId, RECO_LIMIT)
+);
 
 echo json_encode([
     'success'         => true,

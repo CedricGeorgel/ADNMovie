@@ -154,12 +154,14 @@ function renderFooter() {
                 <span class="footer-copy">© <?= date('Y') ?> Projet passionné</span>
 
                 <div class="footer-minimal">
+                    <?php /* Masqués pour l'instant : textes générés par IA, à relire (legal.php reste en place).
                     <a class="footer-no_hover" href="legal.php?tab=cgu">CGU</a>
                     <span style="color:var(--border);margin:0 6px;">·</span>
                     <a class="footer-no_hover" href="legal.php?tab=confidentialite">Confidentialité</a>
                     <span style="color:var(--border);margin:0 6px;">·</span>
                     <a class="footer-no_hover" href="legal.php?tab=cookies">Cookies</a>
                     <span style="color:var(--border);margin:0 6px;">·</span>
+                    */ ?>
                     <a class="footer-no_hover" href="report.php">Envoyer un ticket</a>
                 </div>
             </div>
