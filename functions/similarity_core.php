@@ -233,13 +233,34 @@ const RECO_WEIGHTS_POWER     = 2.0;  // importance = |corrélation|^2 : les crit
 // ── Catalogue : ce qu'un humain recommanderait (sorti, long métrage, connu, bien noté) ──────────────
 // Avant : 90 propositions sur 90 venaient de l'ADN estimé par l'Oracle, dont 12 pas encore sorties,
 // 28 d'avant 1980 et des courts-métrages de 1900. La ressemblance ne disait rien de la qualité.
+const RECO_HIDDEN_FAME     = true;  // critère caché « notoriété » ajouté à l'ADN côté moteur (jamais affiché)
+const RECO_FAME_KEY        = 'notoriete';
 const RECO_MIN_RUNTIME     = 60;    // minutes : en dessous, court-métrage (durée inconnue = 0 → accepté)
 const RECO_MIN_TMDB_VOTES  = 20;    // votes TMDB : en dessous (si connu), trop confidentiel pour être recommandé
 const RECO_FAME_FULL       = 3000;  // votes TMDB à partir desquels un film est « connu » (notoriété maximale)
-const RECO_FAME_UNKNOWN    = 0.75;  // notoriété inconnue (audience pas encore remplie) ≈ 140 votes : ni favorisé ni
-                                    // écrasé face aux films déjà renseignés, le temps que TEMP/backfill_audience.php passe
+const RECO_FAME_FLOOR      = 0.7;   // facteur notoriété fixe ADOUCI (0,7 → 1) : simple garde-fou contre le confidentiel.
+                                    // L'appétence de chacun pour le connu / le confidentiel est apprise par l'axe caché.
+const RECO_FAME_UNKNOWN    = 0.85;  // notoriété inconnue : milieu de l'échelle adoucie
 const RECO_QUALITY_UNKNOWN = 0.8;   // qualité inconnue
 const RECO_SAGA_BONUS      = 0.25;  // suite / préquel d'un film noté : ± 0.25 × son appréciation relative
+
+/**
+ * Critère caché « notoriété » sur l'échelle de l'ADN (−10 confidentiel … +10 blockbuster), depuis les votes TMDB
+ * (logarithme). Échelle propre à chaque type : une série très suivie a bien moins de votes qu'un film.
+ * Films : 10 votes ≈ −9, 2 000 ≈ 0, 1 million ≈ +10. Séries : 10 votes ≈ −5, 200 ≈ 0, 30 000 ≈ +9.
+ * null si inconnu (le critère est alors simplement absent de la comparaison).
+ */
+function reco_hidden_fame(array $c): ?float {
+    if (!isset($c['tmdb_votes']) || $c['tmdb_votes'] === null) return null;
+    $center = ($c['type'] ?? 'movie') === 'tv' ? 2.3 : 3.3;
+    return max(-10.0, min(10.0, (log10(1 + max(0, (int)$c['tmdb_votes'])) - $center) * 4.0));
+}
+
+/** Ajoute le critère caché à l'ADN (moteur uniquement : le radar et les fiches n'en savent rien). */
+function reco_with_hidden_fame(array $item): array {
+    if (RECO_HIDDEN_FAME && ($f = reco_hidden_fame($item)) !== null) $item['dna'][RECO_FAME_KEY] = $f;
+    return $item;
+}
 
 /** Sorti ? Date connue ≤ aujourd'hui, sinon année ≤ année en cours. Sans date ni année : non (souvent un projet). */
 function reco_is_released(array $c, ?string $today = null): bool {
@@ -260,8 +281,8 @@ function reco_is_eligible(array $c, ?string $today = null): bool {
 /**
  * Qualité × notoriété dans ]0..1], appliquée aux candidats (jamais aux contenus notés).
  * Qualité : note TMDB (repli : appréciation de l'Oracle, qui en dérive). 5,5/10 → 0,55 ; 8/10 → 1.
- * Notoriété : nombre de votes TMDB, échelle logarithmique. 10 votes → 0,54 ; 100 → 0,72 ; 3000+ → 1.
- * Entre deux films qui résonnent pareil, on propose d'abord le classique reconnu.
+ * Notoriété (garde-fou adouci) : votes TMDB, échelle logarithmique. 10 votes → 0,79 ; 100 → 0,87 ; 3000+ → 1.
+ * L'appétence personnelle pour le connu ou le confidentiel passe par le critère caché (reco_hidden_fame).
  */
 function reco_audience_factor(array $c): float {
     $avg = $c['tmdb_avg'] ?? null;
@@ -272,7 +293,7 @@ function reco_audience_factor(array $c): float {
 
     $votes = $c['tmdb_votes'] ?? null;
     $fame  = $votes === null ? RECO_FAME_UNKNOWN
-           : 0.35 + 0.65 * min(1.0, log(1 + max(0, (int)$votes)) / log(1 + RECO_FAME_FULL));
+           : RECO_FAME_FLOOR + (1 - RECO_FAME_FLOOR) * min(1.0, log(1 + max(0, (int)$votes)) / log(1 + RECO_FAME_FULL));
     return $quality * $fame;
 }
 
