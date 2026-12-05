@@ -455,8 +455,8 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
         const f = filter.toLowerCase();
         list.innerHTML = users.filter(u => u.username.toLowerCase().includes(f)).map(u => `
             <li style="display:flex; align-items:center; gap:12px; padding:10px; background:var(--card-bg); border-radius:8px; border:1px solid var(--border);">
-                <a href="adn.php?id=${encodeURIComponent(u.id)}" target="_blank" rel="noopener" title="Voir le profil public" aria-label="Voir le profil public de ${u.username}" style="line-height:0;"><img alt="" src="${u.avatar || 'assets/default-avatar.png'}" style="width:35px;height:35px;border-radius:50%;object-fit:cover;"></a>
-                <div style="flex:1;"><strong>${u.username}</strong><br><small style="font-family:monospace;opacity:0.5;">${u.id}</small></div>
+                <a href="adn.php?id=${encodeURIComponent(u.id)}" target="_blank" rel="noopener" title="Voir le profil public" aria-label="Voir le profil public de ${escAdmin(u.username)}" style="line-height:0;"><img alt="" src="${escAdmin(u.avatar || 'assets/default-avatar.png')}" style="width:35px;height:35px;border-radius:50%;object-fit:cover;"></a>
+                <div style="flex:1;"><strong>${escAdmin(u.username)}</strong><br><small style="font-family:monospace;opacity:0.5;">${escAdmin(u.id)}</small></div>
                 <div style="text-align:right;"><span style="color:var(--pastel-blue);font-weight:900;">${activity[u.id] || 0}</span><br><small>votes</small></div>
             </li>`).join('');
     }

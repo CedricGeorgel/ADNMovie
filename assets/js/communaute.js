@@ -38,7 +38,7 @@ function renderMemberCard(m) {
     <div class="member-card" data-id="${m.id}" style="position:relative;overflow:hidden;">
         ${bannerBg}
         <a href="adn.php?id=${encodeURIComponent(m.id)}" class="member-card-link" style="position:relative;">
-            <img src="${avatar}" onerror="this.src='assets/default-avatar.png'" class="member-card-avatar" alt="${m.username}">
+            <img src="${escHtml(avatar)}" onerror="this.src='assets/default-avatar.png'" class="member-card-avatar" alt="${escHtml(m.username)}">
             <div class="member-card-body">
                 <div class="member-card-name">${escHtml(m.username)}</div>
                 <div class="member-card-stats">
@@ -66,7 +66,7 @@ function renderFriendBtn(targetId, status) {
 }
 
 function escHtml(str) {
-    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
 // ── Chargement ────────────────────────────────────────────────────────────────
