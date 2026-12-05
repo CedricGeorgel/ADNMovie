@@ -817,21 +817,6 @@ hr.section-divider { border: none; border-top: 1px dashed var(--border); margin:
     opacity: 0.5;
 }
 
-/* Loader ADN (spinner bâtons) */
-@keyframes reco-dna-spin {
-    0%   { transform: rotate(0deg);   opacity: 1; }
-    50%  { transform: rotate(180deg); opacity: 0.3; }
-    100% { transform: rotate(360deg); opacity: 1; }
-}
-.reco-loader-dna {
-    width: 32px;
-    height: 32px;
-    border: 2px solid var(--border);
-    border-top-color: var(--pastel-blue);
-    border-radius: 50%;
-    animation: reco-dna-spin 1.2s linear infinite;
-}
-
 /* ==========================================================================
    9. PAGE: ROOMS & LOBBY
    ========================================================================== */
