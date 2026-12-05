@@ -205,7 +205,7 @@ $main = reco_rank_scored($sc, 6, $no);
 $top2 = array_slice($main, 0, 2);
 $b    = reco_pick_serie_b($sc, $top2);
 echo '  → liste : ' . implode(', ', array_column($main, 'key')) . ' ; série B : ' . ($b['key'] ?? '—') . "\n";
-check('la niche résonne mieux que tout, mais la notoriété la fait passer derrière', $sc && array_search('j-horreur', array_column($sc, 'key')) > 0);
+check('notoriété adoucie : une niche qui résonne fort reste dans la liste', in_array('j-horreur', array_column($main, 'key')));
 $taken = array_values(array_filter($sc, fn($c) => $c['key'] !== 'j-horreur'));   // les classiques retenus sans elle
 $b2 = reco_pick_serie_b($sc, array_slice($taken, 0, 1));
 check('la série B récupère la niche quand les classiques l\'ont évincée', ($b2['key'] ?? '') === 'j-horreur',
@@ -229,6 +229,34 @@ $s1 = 42; $s2 = 42;
 $r1 = function (int $a, int $b) use (&$s1): int { $s1 = ($s1 * 1103515245 + 12345) & 0x7fffffff; return $a + $s1 % ($b - $a + 1); };
 $r2 = function (int $a, int $b) use (&$s2): int { $s2 = ($s2 * 1103515245 + 12345) & 0x7fffffff; return $a + $s2 % ($b - $a + 1); };
 check('même graine → même ordre (stable au rechargement)', reco_shuffle($cards, $r1) === reco_shuffle($cards, $r2));
+
+echo "\nCritère caché « notoriété »\n";
+$fm = fn($votes, $type = 'movie') => reco_hidden_fame(['tmdb_votes' => $votes, 'type' => $type]);
+check('échelle films : 10 votes ≈ −9, 2 000 ≈ 0, 1 million ≈ +10', $fm(10) < -8 && abs($fm(2000)) < 0.5 && $fm(1000000) > 9.5,
+      round($fm(10), 1) . ' / ' . round($fm(2000), 1) . ' / ' . round($fm(1000000), 1));
+check('échelle séries : 200 votes ≈ 0 (une série suivie a moins de votes qu\'un film)', abs($fm(200, 'tv')) < 0.5 && $fm(30000, 'tv') > 8);
+check('votes inconnus → critère absent', reco_hidden_fame(['tmdb_votes' => null]) === null);
+
+// Deux spécimens, mêmes ADN « visibles », goûts opposés sur la notoriété
+$mkf = fn($key, $dna, $votes, $like = null) => reco_with_hidden_fame($mk($key, ['Drame'], $dna, ['tmdb_votes' => $votes, 'tmdb_avg' => 7.0]) + ($like !== null ? ['like' => $like] : []));
+$v = [[2, 0, 6, 5, 3, 2, 1, 4], [3,-1, 5, 6, 2, 3, 0, 4], [2, 1, 6, 4, 3, 2, 1, 5], [1, 0, 7, 5, 4, 1, 2, 4], [2,-1, 6, 5, 3, 2, 1, 3], [3, 0, 5, 6, 2, 2, 0, 4]];
+$nicheLover = reco_relative_likes([
+  $mkf('n1', $v[0], 60, 9), $mkf('n2', $v[1], 120, 9), $mkf('n3', $v[2], 80, 8),
+  $mkf('b1', $v[3], 900000, 2), $mkf('b2', $v[4], 500000, 1), $mkf('b3', $v[5], 700000, 3),
+]);
+$blockLover = array_map(fn($x) => ['like' => 10 - $x['like']] + $x, $nicheLover);
+$blockLover = reco_relative_likes($blockLover);
+$confid = $mkf('confid', [2, 0, 6, 5, 3, 2, 1, 4], 150);
+$bb     = $mkf('bb',     [2, 0, 6, 5, 3, 2, 1, 4], 800000);
+$on = reco_options_from_neighbours($nicheLover);
+$ob = reco_options_from_neighbours($blockLover);
+check('appris : le fan de confidentiel préfère les films peu connus', ($on['taste_model'][RECO_FAME_KEY]['r'] ?? 0) < 0, round($on['taste_model'][RECO_FAME_KEY]['r'] ?? 0, 2));
+check('appris : le fan de blockbusters préfère les films connus', ($ob['taste_model'][RECO_FAME_KEY]['r'] ?? 0) > 0, round($ob['taste_model'][RECO_FAME_KEY]['r'] ?? 0, 2));
+$rn = array_column(reco_rank([$confid, $bb], $nicheLover, 6, $on), 'key');
+$rb = array_column(reco_rank([$confid, $bb], $blockLover, 6, $ob), 'key');
+echo '  → fan de confidentiel : ' . implode(', ', $rn) . ' ; fan de blockbusters : ' . implode(', ', $rb) . "\n";
+check('à ADN identique, le fan de confidentiel reçoit d\'abord le film peu connu', ($rn[0] ?? '') === 'confid');
+check('… et le fan de blockbusters, le blockbuster', ($rb[0] ?? '') === 'bb');
 
 // Perf : 5000 candidats × 200 voisins
 $big = []; mt_srand(1);

@@ -74,10 +74,11 @@ function p_at_rel(array $pairs, float $median, int $n = 6): float {
 
 // ── Variantes ─────────────────────────────────────────────────────────────────
 // « en ligne avant » = moteur déployé juste avant le goût appris (note absolue, radar affiché ^2).
-// « actuel » = goût appris + direction + sagas + qualité × notoriété (comme en production).
+// « actuel » = goût appris + direction + sagas + qualité × notoriété + axe caché « notoriété » (comme en production).
 $variants = [
     'en ligne avant (absolu, radar^2)'  => ['absolute' => true, 'w_genre' => 0.0, 'profile_power' => 2.0, 'audience' => false],
     'actuel'                            => ['sagas_on' => true,  'audience' => true],
+    'actuel sans axe caché (notoriété)' => ['sagas_on' => true,  'audience' => true, 'no_fame_axis' => true],
     'actuel sans qualité/notoriété'     => ['sagas_on' => true,  'audience' => false],
     'actuel sans sagas'                 => ['sagas_on' => false, 'audience' => true],
     'goût seul (ni sagas ni audience)'  => ['sagas_on' => false, 'audience' => false],
@@ -116,13 +117,19 @@ foreach ($byUser as $uid => $items) {
             $profile = $fullProfile;
         }
         $userOpt = reco_options_from_neighbours($relOthers);   // goût appris SANS le contenu testé
+        // Même chose sans le critère caché « notoriété » (pour mesurer ce qu'il apporte)
+        $strip    = function (array $x) { unset($x['dna'][RECO_FAME_KEY]); return $x; };
+        $relNoFame = array_map($strip, $relOthers);
+        $itemNoFame = $strip($item);
+        $optNoFame  = reco_options_from_neighbours($relNoFame);
         foreach ($variants as $name => $v) {
             if (!empty($v['absolute'])) {
                 $p = reco_predict($item, $others, $v + ['profile' => $profile, 'direction_weight' => 0.0]);
             } else {
-                $o = $userOpt;
+                $noFame = !empty($v['no_fame_axis']);
+                $o = $noFame ? $optNoFame : $userOpt;
                 if (empty($v['sagas_on'])) $o['sagas'] = [];
-                $p = reco_predict($item, $relOthers, $v + $o);
+                $p = reco_predict($noFame ? $itemNoFame : $item, $noFame ? $relNoFame : $relOthers, $v + $o);
                 if ($p && $p['score'] > 0 && $v['audience']) $p['score'] *= reco_audience_factor($item);
             }
             $pairs[$name][] = [$p['score'] ?? 0.0, $item['like']];

@@ -30,7 +30,8 @@ function reco_pool_index(): array {
     static $idx = null;
     if ($idx === null) {
         $idx = [];
-        foreach (sim_load_pool() as $item) $idx[$item['key']] = $item;
+        // + critère caché « notoriété » (goût appris : préfère-t-il le confidentiel ou le blockbuster ?)
+        foreach (sim_load_pool() as $item) $idx[$item['key']] = reco_with_hidden_fame($item);
     }
     return $idx;
 }

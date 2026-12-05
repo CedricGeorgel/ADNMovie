@@ -66,7 +66,8 @@ if ($type === 'resonances') {
 if ($type === 'gout') {
     $out = export_csv_start("adnmovie_gout_tous_{$date}.csv");
     $header = ['user_id', 'nb_notes', 'mediane', 'point_neutre'];
-    foreach (CRITERIA as $c) { $header[] = 'importance_' . $c; $header[] = 'sens_' . $c; }
+    $crits = array_merge(CRITERIA, [RECO_FAME_KEY]);   // + critère caché « notoriété »
+    foreach ($crits as $c) { $header[] = 'importance_' . $c; $header[] = 'sens_' . $c; }
     export_put($out, $header);
     foreach ($users as $uid) {
         $nb = reco_neighbours((string)$uid);
@@ -76,7 +77,7 @@ if ($type === 'gout') {
         $median = $m % 2 ? $likes[intdiv($m, 2)] : ($likes[$m / 2 - 1] + $likes[$m / 2]) / 2;
         $opt = reco_user_options((string)$uid, $nb);
         $line = [$uid, $m, export_num($median), export_num(min($median, 5.0))];
-        foreach (CRITERIA as $c) {
+        foreach ($crits as $c) {
             $line[] = export_num($opt['weights'][$c] ?? null);
             $line[] = export_num($opt['taste_model'][$c]['r'] ?? null);
         }
