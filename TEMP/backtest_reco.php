@@ -82,6 +82,7 @@ $variants = [
     'actuel sans genres'                => ['sagas_on' => true,  'audience' => true, 'w_genre' => 0.0],
     'actuel, genres 0.27'               => ['sagas_on' => true,  'audience' => true, 'w_genre' => 0.27],
     'axe caché SANS plafond'            => ['sagas_on' => true,  'audience' => true, 'fame_uncapped' => true],
+    'sans exigence de contraste'        => ['sagas_on' => true,  'audience' => true, 'no_contrast' => true],
     'actuel sans qualité/notoriété'     => ['sagas_on' => true,  'audience' => false],
     'actuel sans sagas'                 => ['sagas_on' => false, 'audience' => true],
     'goût seul (ni sagas ni audience)'  => ['sagas_on' => false, 'audience' => false],
@@ -126,12 +127,13 @@ foreach ($byUser as $uid => $items) {
         $itemNoFame = $strip($item);
         $optNoFame  = reco_options_from_neighbours($relNoFame);
         $optUncap   = reco_options_from_neighbours($relOthers, false);
+        $optNoContr = reco_options_from_neighbours($relOthers, true, false);
         foreach ($variants as $name => $v) {
             if (!empty($v['absolute'])) {
                 $p = reco_predict($item, $others, $v + ['profile' => $profile, 'direction_weight' => 0.0]);
             } else {
                 $noFame = !empty($v['no_fame_axis']);
-                $o = $noFame ? $optNoFame : (!empty($v['fame_uncapped']) ? $optUncap : $userOpt);
+                $o = $noFame ? $optNoFame : (!empty($v['fame_uncapped']) ? $optUncap : (!empty($v['no_contrast']) ? $optNoContr : $userOpt));
                 if (empty($v['sagas_on'])) $o['sagas'] = [];
                 $p = reco_predict($noFame ? $itemNoFame : $item, $noFame ? $relNoFame : $relOthers, $v + $o);
                 if ($p && $p['score'] > 0 && $v['audience']) $p['score'] *= reco_audience_factor($item);
@@ -166,6 +168,9 @@ if ($onlyUser !== null) {
     $neighbours = reco_neighbours($uid);
     $opt = reco_user_options($uid, $neighbours);
     echo "\n── Spécimen {$uid} : " . count($neighbours) . " contenus notés ──\n";
+    $cf = $opt['confidence'];
+    printf("Confiance dans le goût appris : %.2f (%d notes, %d « moins aimés » sous sa médiane %s ; il en faut %d)\n",
+        $cf['alpha'], $cf['n'], $cf['low'], $cf['median'], RECO_CONTRAST_MIN);
     echo "Goût appris (importance des critères, 1 = moyenne) et sens :\n";
     if (!$opt['weights']) echo "  rien à apprendre (notes trop peu nombreuses ou trop uniformes) : tous les critères à égalité\n";
     foreach ($opt['weights'] as $c => $w) {

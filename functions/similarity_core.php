@@ -319,10 +319,12 @@ function reco_saga_map(array $neighbours): array {
  * Sans ce plafond, il dominait chez certains (importance 2,15 chez un fan d'anime → comédies obscures des années 50 ;
  * classiques très connus détestés → films pour enfants confidentiels) : il doit départager, pas décider.
  */
-function reco_options_from_neighbours(array $neighbours, bool $capFame = true): array {
-    $opt = ['weights'     => reco_learn_weights($neighbours),
-            'taste_model' => reco_taste_model($neighbours),
-            'sagas'       => reco_saga_map($neighbours)];
+function reco_options_from_neighbours(array $neighbours, bool $capFame = true, bool $contrast = true): array {
+    $conf = reco_learning_confidence($neighbours, $contrast);
+    $opt = ['weights'     => reco_learn_weights($neighbours, null, $conf['alpha']),
+            'taste_model' => reco_taste_model($neighbours, $conf['alpha']),
+            'sagas'       => reco_saga_map($neighbours),
+            'confidence'  => $conf];
     if ($capFame) {
         if (isset($opt['weights'][RECO_FAME_KEY])) $opt['weights'][RECO_FAME_KEY] = min($opt['weights'][RECO_FAME_KEY], 1.0);
         if (isset($opt['taste_model'][RECO_FAME_KEY])) {
@@ -335,20 +337,50 @@ function reco_options_from_neighbours(array $neighbours, bool $capFame = true): 
     return $opt;
 }
 
+const RECO_CONTRAST_PRIOR = 4;     // confiance = m / (m + 4), m = nombre de « moins aimés » (sous SA médiane)
+const RECO_CONTRAST_MIN   = 3;     // en dessous de 3 « moins aimés », aucune règle : 2 films ne font pas un goût
+
+/**
+ * Peut-on apprendre de ses notes ? Il faut du NOMBRE (n notes) mais aussi du CONTRASTE : des contenus nettement
+ * moins aimés que les autres. Treize 10 et un 8 / un −6 ne disent pas « ce qui fait monter ses notes » : le goût
+ * appris recopiait ces deux films (« moins de stylisation = mieux »).
+ * « Moins aimé » = noté au moins d sous SA médiane (d = max(1, ½ écart-type)) : relatif au spécimen, si bien qu'un
+ * 6 compte comme « moins aimé » chez qui met surtout des 8-10, et un 3 chez qui note autour de 5.
+ *   confiance = min( n / (n + RECO_WEIGHTS_PRIOR_N), m / (m + RECO_CONTRAST_PRIOR) ), et 0 si m < RECO_CONTRAST_MIN
+ * 0 = rien à apprendre (tous les critères à égalité, pas de direction) ; ~0,8 = goût bien établi.
+ *
+ * @param array $neighbours voisins avec 'like'
+ * @return array ['alpha' => confiance, 'n', 'low' => moins aimés, 'median']
+ */
+function reco_learning_confidence(array $neighbours, bool $contrast = true): array {
+    $n = count($neighbours);
+    if ($n === 0) return ['alpha' => 0.0, 'n' => 0, 'low' => 0, 'median' => null];
+    $likes = array_map(fn($x) => (float)$x['like'], $neighbours);
+    sort($likes);
+    $median = $n % 2 ? $likes[intdiv($n, 2)] : ($likes[$n / 2 - 1] + $likes[$n / 2]) / 2;
+    $mean   = array_sum($likes) / $n;
+    $sd     = sqrt(array_sum(array_map(fn($x) => ($x - $mean) ** 2, $likes)) / $n);
+    $low    = count(array_filter($likes, fn($l) => $l <= $median - max(1.0, 0.5 * $sd)));
+    $alpha  = $n / ($n + RECO_WEIGHTS_PRIOR_N);
+    if ($contrast) $alpha = $low < RECO_CONTRAST_MIN ? 0.0 : min($alpha, $low / ($low + RECO_CONTRAST_PRIOR));
+    return ['alpha' => $alpha, 'n' => $n, 'low' => $low, 'median' => $median];
+}
+
 /**
  * Direction du goût : pour chaque critère, dans quel SENS il fait monter les notes du spécimen
  * (corrélation signée entre l'ADN communautaire de ses contenus et ses appréciations relatives),
- * réduite quand il y a peu de notes. Ex. : prévisibilité −0,41 → « moins c'est prévisible, plus il aime ».
+ * réduite selon la confiance (reco_learning_confidence : nombre ET contraste des notes).
+ * Ex. : prévisibilité −0,41 → « moins c'est prévisible, plus il aime ».
  *
  * @return array [criterio => ['r' => corrélation réduite, 'mean' => moyenne de ses contenus, 'sd' => dispersion]]
  */
-function reco_taste_model(array $neighbours): array {
+function reco_taste_model(array $neighbours, ?float $alpha = null): array {
     $byCrit = [];
     foreach ($neighbours as $n) {
         if (!isset($n['w'])) continue;
         foreach ($n['dna'] ?? [] as $c => $v) $byCrit[$c][] = [(float)$v, (float)$n['w']];
     }
-    $alpha = count($neighbours) / (count($neighbours) + RECO_WEIGHTS_PRIOR_N);
+    $alpha = $alpha ?? reco_learning_confidence($neighbours)['alpha'];
     $model = [];
     foreach ($byCrit as $c => $pairs) {
         $m = count($pairs);
@@ -401,12 +433,12 @@ function reco_relative_likes(array $neighbours): array {
 /**
  * Goût appris : importance de chaque critère pour CE spécimen, d'après le lien entre l'ADN des contenus
  * qu'il a notés et ses appréciations relatives (|corrélation|). Ramené à une moyenne de 1, et tiré vers
- * « tous égaux » quand il y a peu de notes (RECO_WEIGHTS_PRIOR_N).
+ * « tous égaux » selon la confiance (reco_learning_confidence : peu de notes ou peu de contraste → égaux).
  *
  * @param array $neighbours voisins avec 'dna' et 'w' (reco_relative_likes)
  * @return array [criterio => poids], vide si rien à apprendre (alors : tous égaux)
  */
-function reco_learn_weights(array $neighbours, ?float $power = null): array {
+function reco_learn_weights(array $neighbours, ?float $power = null, ?float $alpha = null): array {
     $power = $power ?? RECO_WEIGHTS_POWER;
     $byCrit = [];
     foreach ($neighbours as $n) {
@@ -426,7 +458,7 @@ function reco_learn_weights(array $neighbours, ?float $power = null): array {
     if (!$raw || max($raw) <= 0) return [];
 
     $mean  = array_sum($raw) / count($raw);
-    $alpha = count($neighbours) / (count($neighbours) + RECO_WEIGHTS_PRIOR_N);
+    $alpha = $alpha ?? reco_learning_confidence($neighbours)['alpha'];
     $out = [];
     foreach ($raw as $c => $r) $out[$c] = max(RECO_WEIGHT_MIN, $alpha * ($r / $mean) + (1 - $alpha));
     $norm = array_sum($out) / count($out);
