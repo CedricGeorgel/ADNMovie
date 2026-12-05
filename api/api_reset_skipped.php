@@ -34,9 +34,15 @@ switch ($type) {
             "SELECT COUNT(*) AS n FROM recommendation_feedback WHERE user_id = ? AND movie_id > 0 AND outcome = 'skipped'",
             [$userId]
         )['n'] ?? 0);
+        // Rendus à nouveau proposables, puis recalcul des résonances (avant : réactivés EN PLUS
+        // des 6 résonances en cours → plus de 6 cartes, ordre incohérent)
         db_execute(
-            "UPDATE recommendation_feedback SET outcome = 'pending', outcome_at = NULL, is_active = 1
+            "UPDATE recommendation_feedback SET outcome = 'pending', outcome_at = NULL, is_active = 0
              WHERE user_id = ? AND movie_id > 0 AND outcome = 'skipped'",
+            [$userId]
+        );
+        db_execute(
+            "UPDATE recommendation_feedback SET is_active = 0 WHERE user_id = ? AND movie_id > 0 AND is_active = 1",
             [$userId]
         );
         echo json_encode(['success' => true, 'reset' => $count]);
@@ -48,9 +54,15 @@ switch ($type) {
             "SELECT COUNT(*) AS n FROM recommendation_feedback WHERE user_id = ? AND movie_id < 0 AND outcome = 'skipped'",
             [$userId]
         )['n'] ?? 0);
+        // Rendus à nouveau proposables, puis recalcul des résonances (avant : réactivés EN PLUS
+        // des 6 résonances en cours → plus de 6 cartes, ordre incohérent)
         db_execute(
-            "UPDATE recommendation_feedback SET outcome = 'pending', outcome_at = NULL, is_active = 1
+            "UPDATE recommendation_feedback SET outcome = 'pending', outcome_at = NULL, is_active = 0
              WHERE user_id = ? AND movie_id < 0 AND outcome = 'skipped'",
+            [$userId]
+        );
+        db_execute(
+            "UPDATE recommendation_feedback SET is_active = 0 WHERE user_id = ? AND movie_id < 0 AND is_active = 1",
             [$userId]
         );
         echo json_encode(['success' => true, 'reset' => $count]);

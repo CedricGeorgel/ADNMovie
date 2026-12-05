@@ -11,10 +11,7 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
-$userId = $_SESSION['user_id'];
-$recos = RECO_LIMIT ? getRecommendations($userId, RECO_LIMIT) : [];
- // sécurisé : entre 1 et 50
-
+$userId  = $_SESSION['user_id'];
 $results = getRecommendations($userId, RECO_LIMIT);
 
 echo json_encode([

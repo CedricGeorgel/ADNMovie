@@ -76,7 +76,7 @@ function sim_genre_similarity(array $a, array $b): ?float {
  * Distance RMS passée dans une gaussienne, pondérée par la confiance du candidat.
  * Retourne [0..1] ; null si pas assez de critères communs.
  */
-function sim_dna_similarity(array $ref, array $cand, array $candSamples = []): ?float {
+function sim_dna_similarity(array $ref, array $cand, array $candSamples = [], float $sigma = SIM_DNA_SIGMA): ?float {
     $sumSq = 0.0;
     $n     = 0;
     $confSum = 0.0;
@@ -91,7 +91,7 @@ function sim_dna_similarity(array $ref, array $cand, array $candSamples = []): ?
     if ($n < SIM_MIN_CRITERIA) return null;
 
     $rms       = sqrt($sumSq / $n);
-    $proximity = exp(-($rms * $rms) / (2 * SIM_DNA_SIGMA * SIM_DNA_SIGMA));
+    $proximity = exp(-($rms * $rms) / (2 * $sigma * $sigma));
 
     // Un ADN issu d'un seul vote est bruité : on atténue (jusqu'à -35%) sans l'exclure
     $confidence = $confSum / $n;
@@ -189,75 +189,118 @@ function sim_rank(array $ref, array $candidates, int $limit = 12): array {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// AFFINITÉS UTILISATEUR (recommandations personnalisées)
+// RECOMMANDATIONS PERSONNELLES — « voisins notés »
 // ─────────────────────────────────────────────────────────────────────────────
-// L'ADN seul voit « l'ambiance » ; il ignore que l'utilisateur a adoré les 3 premiers
-// Nolan, qu'il fuit l'horreur, ou qu'il a aimé « Harry Potter 1 » et n'a pas vu la suite.
+// Un contenu est recommandé s'il RESSEMBLE (ADN complet + genres + réalisateur) à des contenus que le
+// membre a notés ET aimés. Avant, on comparait le contenu au profil moyen du membre critère par critère :
+// chaque critère saturait à 0, donc un film opposé sur le malaise ne perdait qu'1/8 du score et un seul
+// critère en commun (« la stylisation ») suffisait à faire remonter Shrek chez un fan d'horreur.
+// Ici l'écart est mesuré sur le vecteur complet (RMS), et il faut être proche de films réellement aimés.
 
-const AFFINITY_GENRE_MAX  = 0.12;  // ±12 % max sur le score selon l'appétence pour les genres
-const AFFINITY_PEOPLE_MAX = 0.10;  // ±10 % max : réalisateur / créateur apprécié ou fui
-const AFFINITY_SAGA_MAX   = 0.30;  // +30 % max : suite d'une saga aimée (le plus fort des signaux)
+const RECO_W_DNA       = 0.65;  // proximité ADN (vecteur complet)
+const RECO_W_GENRE     = 0.27;  // genres communs
+const RECO_W_PEOPLE    = 0.08;  // même réalisateur / créateur
+const RECO_K           = 8;     // nombre de voisins notés consultés
+const RECO_CLOSE_N     = 3;     // il faut plusieurs voisins proches, pas une coïncidence isolée
+const RECO_MIN_SCORE   = 0.20;  // en dessous : pas recommandé (mieux vaut moins de cartes que des cartes fausses)
+const RECO_CROSS_TYPE  = 0.85;  // un film comparé à une série notée compte un peu moins
+const RECO_DNA_SIGMA   = 2.5;   // plus exigeant que « Dans le même genre » (3.0) : il faut vraiment ressembler
+const RECO_SHARPNESS   = 4;     // poids d'un voisin = proximité^4 : les plus proches décident du goût
 
 /**
- * Construit le profil d'affinités depuis les notes de l'utilisateur.
- * Chaque note pèse like_score/10 ∈ [-1,+1] ; la moyenne est lissée par un a priori
- * (peu de votes → affinité faible), donc un seul film aimé ne pèse pas comme dix.
- *
- * @param array $rows [['like' => int, 'genres' => mixed, 'people' => ?string,
- *                      'collection_id' => ?int, 'collection_name' => ?string], ...]
+ * Proximité de deux contenus dans [0..1] (0 si leurs ADN ne sont pas comparables).
+ * $cand est le contenu évalué (sa confiance ADN atténue la proximité), $other un contenu noté.
  */
-function affinity_build(array $rows): array {
-    $g = $p = $c = [];       // [clé => [somme, n]]
-    $names = [];
-    foreach ($rows as $r) {
-        $w = max(-10, min(10, (int)$r['like'])) / 10.0;
-        foreach (sim_normalize_genres($r['genres'] ?? []) as $slug) {
-            $g[$slug][0] = ($g[$slug][0] ?? 0) + $w; $g[$slug][1] = ($g[$slug][1] ?? 0) + 1;
-        }
-        $pp = sim_normalize_people($r['people'] ?? null);
-        if ($pp !== '') {
-            $p[$pp][0] = ($p[$pp][0] ?? 0) + $w; $p[$pp][1] = ($p[$pp][1] ?? 0) + 1;
-        }
-        $cid = (int)($r['collection_id'] ?? 0);
-        if ($cid > 0) {
-            $c[$cid][0] = ($c[$cid][0] ?? 0) + $w; $c[$cid][1] = ($c[$cid][1] ?? 0) + 1;
-            if (!empty($r['collection_name'])) $names[$cid] = $r['collection_name'];
-        }
+function reco_item_similarity(array $cand, array $other, array $opt = []): float {
+    $wGenre = $opt['w_genre'] ?? RECO_W_GENRE;
+
+    $dna = sim_dna_similarity($other['dna'] ?? [], $cand['dna'] ?? [], $cand['samples'] ?? [], $opt['sigma'] ?? RECO_DNA_SIGMA);
+    if ($dna === null) return 0.0;
+
+    $total = $dna * RECO_W_DNA;
+    $wSum  = RECO_W_DNA;
+
+    if ($wGenre > 0) {
+        $genre = sim_genre_similarity($cand['genres'] ?? [], $other['genres'] ?? []);
+        if ($genre !== null) { $total += $genre * $wGenre; $wSum += $wGenre; }
     }
-    $shrink = fn(array $m, float $prior) => array_map(fn($x) => $x[0] / ($x[1] + $prior), $m);
-    return [
-        'genres'      => $shrink($g, 3.0),
-        'people'      => $shrink($p, 1.5),
-        'collections' => $shrink($c, 0.5),
-        'names'       => $names,
-    ];
+
+    $p1 = sim_normalize_people($cand['people'] ?? null);
+    $p2 = sim_normalize_people($other['people'] ?? null);
+    if ($p1 !== '' && $p2 !== '') { $total += ($p1 === $p2 ? 1.0 : 0.0) * RECO_W_PEOPLE; $wSum += RECO_W_PEOPLE; }
+
+    $sim = $total / $wSum;
+    if (($cand['type'] ?? '') !== ($other['type'] ?? '')) $sim *= RECO_CROSS_TYPE;
+    return $sim;
 }
 
 /**
- * Bonus/malus multiplicatif pour un candidat (0 = neutre).
- * @return array ['boost' => float, 'saga' => float, 'saga_name' => ?string]
+ * Prédit l'appréciation d'un contenu par le membre à partir de ses contenus notés.
+ *
+ *   goût      = moyenne des appréciations (like/10 ∈ [-1,+1]) des K voisins les plus proches,
+ *               pondérée par proximité^RECO_SHARPNESS → « les contenus de ce type, il les aime ou pas ? »
+ *               (la puissance sépare deux sous-genres voisins : surnaturel aimé / gore détesté)
+ *   proximité = moyenne des RECO_CLOSE_N meilleures proximités → « ressemble-t-il vraiment à ce qu'il a vu ? »
+ *   score     = goût × proximité ∈ [-1, +1]
+ *
+ * Un contenu éloigné de tout ce que le membre a vu a donc un score proche de 0, même si ses voisins
+ * lointains sont aimés : c'est ce qui empêche Shrek de sortir chez un fan d'horreur.
+ *
+ * @param array $neighbours [['dna','samples','genres','people','type','like' => -10..10, ...], ...]
+ * @return array|null ['score', 'taste', 'closeness', 'anchor' => index du voisin aimé le plus proche, ou null]
  */
-function affinity_boost(array $cand, array $aff): array {
-    $clamp = fn(float $v) => max(-1.0, min(1.0, $v));
+function reco_predict(array $cand, array $neighbours, array $opt = []): ?array {
+    $k      = $opt['k']         ?? RECO_K;
+    $closeN = $opt['close_n']   ?? RECO_CLOSE_N;
+    $sharp  = $opt['sharpness'] ?? RECO_SHARPNESS;
 
-    $vals = [];
-    foreach (sim_normalize_genres($cand['genres'] ?? []) as $slug) {
-        if (isset($aff['genres'][$slug])) $vals[] = $aff['genres'][$slug];
+    $sims = [];
+    foreach ($neighbours as $i => $n) {
+        $s = reco_item_similarity($cand, $n, $opt);
+        if ($s > 0) $sims[$i] = $s;
     }
-    $genre = $vals ? $clamp(array_sum($vals) / count($vals) * 1.5) * AFFINITY_GENRE_MAX : 0.0;
+    if (!$sims) return null;
+    arsort($sims);
+    $top = array_slice($sims, 0, $k, true);
 
-    $people = 0.0;
-    $pp = sim_normalize_people($cand['people'] ?? null);
-    if ($pp !== '' && isset($aff['people'][$pp])) {
-        $people = $clamp($aff['people'][$pp] * 1.5) * AFFINITY_PEOPLE_MAX;
+    $sum = 0.0; $sumW = 0.0; $anchor = null;
+    foreach ($top as $i => $s) {
+        $w  = max(-10, min(10, (float)$neighbours[$i]['like'])) / 10.0;
+        $ws = $s ** $sharp;
+        $sum  += $ws;
+        $sumW += $ws * $w;
+        if ($anchor === null && $w >= 0.3) $anchor = $i;   // $top est trié : premier voisin franchement aimé
     }
+    $taste     = $sum > 0 ? $sumW / $sum : 0.0;
+    $closeness = array_sum(array_slice($top, 0, $closeN)) / $closeN;
 
-    $saga = 0.0; $sagaName = null;
-    $cid = (int)($cand['collection_id'] ?? 0);
-    if ($cid > 0 && isset($aff['collections'][$cid])) {
-        $saga = $clamp($aff['collections'][$cid] * 1.5) * AFFINITY_SAGA_MAX;
-        $sagaName = $aff['names'][$cid] ?? null;
+    return ['score' => $taste * $closeness, 'taste' => $taste, 'closeness' => $closeness, 'anchor' => $anchor];
+}
+
+/**
+ * Classe les candidats pour un membre : seuil minimum, max SIM_PER_COLLECTION_CAP par saga.
+ * @return array candidats triés, enrichis de 'reco' (sortie de reco_predict)
+ */
+function reco_rank(array $candidates, array $neighbours, int $limit, array $opt = []): array {
+    $minScore = $opt['min_score'] ?? RECO_MIN_SCORE;
+    $scored = [];
+    foreach ($candidates as $c) {
+        $p = reco_predict($c, $neighbours, $opt);
+        if ($p === null || $p['score'] < $minScore) continue;
+        $c['reco'] = $p;
+        $scored[] = $c;
     }
+    usort($scored, fn($a, $b) => $b['reco']['score'] <=> $a['reco']['score']);
 
-    return ['boost' => $genre + $people + $saga, 'saga' => $saga, 'saga_name' => $sagaName];
+    $out = []; $perCollection = [];
+    foreach ($scored as $c) {
+        $cid = (int)($c['collection_id'] ?? 0);
+        if ($cid > 0) {
+            if (($perCollection[$cid] ?? 0) >= SIM_PER_COLLECTION_CAP) continue;
+            $perCollection[$cid] = ($perCollection[$cid] ?? 0) + 1;
+        }
+        $out[] = $c;
+        if (count($out) >= $limit) break;
+    }
+    return $out;
 }

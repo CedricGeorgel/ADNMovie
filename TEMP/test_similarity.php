@@ -1,0 +1,107 @@
+<?php
+// Tests CLI du moteur pur (aucune BDD) : php TEMP/test_similarity.php
+require __DIR__ . '/../functions/similarity_core.php';
+
+$fails = 0;
+function check(string $name, bool $cond, string $info = ''): void {
+    global $fails; if (!$cond) $fails++;
+    echo ($cond ? '  ok   ' : '  FAIL ') . $name . ($info ? "  [$info]" : '') . "\n";
+}
+$crit = ['complexite','previsibilite','intensite','malaise','stylisation','dynamique','depaysement','coherence'];
+$dna = fn(array $v) => array_combine($crit, $v);
+$mk = fn($key, $genres, $v, $o = []) => $o + ['key'=>$key,'type'=>'movie','genres'=>$genres,'dna'=>$dna($v),
+        'samples'=>array_fill_keys($crit, 8),'people'=>null,'year'=>2005,'votes'=>30,'collection_id'=>0];
+
+$hp1 = ['type'=>'movie','genres'=>['Aventure','Fantastique','Familial'],'people'=>'Chris Columbus','year'=>2001,
+        'collection_id'=>1241,'dna'=>$dna([2,6,3,-3,5,4,8,-2])];
+
+echo "Ranking « Dans le même genre » (réf. Harry Potter 1)\n";
+$cands = [
+  $mk('hp2',    ['Aventure','Fantastique'], [2,6,3,-3,5,4,8,-2], ['collection_id'=>1241,'people'=>'Chris Columbus']),
+  $mk('narnia', ['Aventure','Fantastique','Familial'], [1,5,2,-3,5,4,8,-1], ['year'=>2005]),
+  $mk('lotr',   ['Aventure','Fantastique'], [3,3,5,0,6,5,9,-3], ['year'=>2001,'collection_id'=>119]),
+  $mk('lotr2',  ['Aventure','Fantastique'], [3,3,5,0,6,5,9,-3], ['year'=>2002,'collection_id'=>119]),
+  $mk('lotr3',  ['Aventure','Fantastique'], [3,3,5,0,6,5,9,-3], ['year'=>2003,'collection_id'=>119]),
+  $mk('horror', ['Horreur','Thriller'],     [2,6,3,-3,5,4,8,-2]),          // ADN quasi identique, mauvais genre
+  $mk('drama',  ['Drame'],                  [-8,-6,7,8,-5,-7,-9,9]),         // aux antipodes
+  $mk('sparse', ['Aventure','Fantastique'], [2,6,3,-3,5,4,8,-2], ['samples'=>array_fill_keys($crit,1),'votes'=>1]),
+];
+$ranked = sim_rank($hp1, $cands, 12);
+$keys = array_column($ranked, 'key');
+echo '  → ' . implode(', ', array_map(fn($c) => $c['key'].' '.round($c['sim_score'],2), $ranked)) . "\n";
+
+check('la saga de référence est exclue du carrousel générique', !in_array('hp2', $keys));
+check('Narnia (même univers/genres/ADN) est #1', ($keys[0] ?? '') === 'narnia');
+check('film à ADN identique mais genre opposé est derrière les fantasy', array_search('horror',$keys) === false || array_search('horror',$keys) > array_search('narnia',$keys));
+check('contenu aux antipodes écarté (seuil)', !in_array('drama', $keys));
+check('plafond par saga (max 2 Seigneur des Anneaux)', count(array_filter($keys, fn($k) => str_starts_with($k,'lotr'))) <= SIM_PER_COLLECTION_CAP);
+$s1 = sim_score($hp1, $cands[7])['score']; $s2 = sim_score($hp1, $mk('full',['Aventure','Fantastique'],[2,6,3,-3,5,4,8,-2]))['score'];
+check('ADN d\'un seul vote atténué vs ADN solide', $s1 < $s2, round($s1,3).' < '.round($s2,3));
+
+echo "\nCritères manquants\n";
+$partial = $mk('p', ['Aventure'], [2,6,3,-3,5,4,8,-2]); $partial['dna'] = array_slice($partial['dna'], 0, 5, true);
+check('comparaison sur critères communs (pas de 0 implicite)', sim_dna_similarity($hp1['dna'], $partial['dna'], array_fill_keys($crit, 8)) > 0.9);
+check('moins de 4 critères communs → pas de score', sim_dna_similarity($hp1['dna'], array_slice($partial['dna'],0,3,true)) === null);
+
+echo "\nGenres\n";
+check('normalisation séries TMDB', sim_normalize_genres(['Sci-Fi & Fantasy']) === ['science-fiction','fantastique']);
+check('JSON string accepté', sim_normalize_genres('["Drame","Action"]') === ['drame','action']);
+check('genres vides → null (poids redistribué)', sim_genre_similarity([], ['drame']) === null);
+
+echo "\nRecommandations personnelles (voisins notés)\n";
+// Spécimen qui n'a noté que de l'horreur, et l'a aimée
+$n = fn($key, $g, $v, $like, $o = []) => $mk($key, $g, $v, $o) + ['like' => $like];
+$horrorFan = [
+  $n('halloween',  ['Horreur','Thriller'], [-4, 5, 3, 6, 2, 5, 0, 1], 8, ['people'=>'John Carpenter']),
+  $n('scream',     ['Horreur','Mystère'],  [-2, 3, 3, 5, 3, 6, 0, 1], 7),
+  $n('conjuring',  ['Horreur'],            [-1, 4, 5, 7, 4, 4, 1, 2], 9),
+  $n('hereditary', ['Horreur','Drame'],    [ 4,-3, 6, 9, 6, 1, 0, 3], 6),
+  $n('texas',      ['Horreur'],            [-5, 5, 2, 8, 1, 6, 0, 2], 6),
+];
+$cand = [
+  'shrek'      => $mk('shrek',  ['Animation','Comédie','Fantastique','Familial'], [-7, 7, 2,-6, 6, 4, 7,-6], ['votes'=>40,'samples'=>array_fill_keys($crit, 25)]),
+  'shrek_style'=> $mk('shrek2', ['Animation','Familial'], [-3, 4, 2,-3, 7, 5, 4,-2]),   // proche par la stylisation seule
+  'slasher'    => $mk('friday', ['Horreur'], [-4, 5, 2, 7, 1, 6, 0, 1]),
+  'insidious'  => $mk('insid',  ['Horreur','Thriller'], [-1, 3, 5, 7, 4, 4, 1, 2]),
+  'drame'      => $mk('drame',  ['Drame'], [ 1, 0, 7, 2,-2,-3,-4, 8]),
+];
+$r = reco_rank($cand, $horrorFan, 6);
+$keys = array_column($r, 'key');
+echo '  → ' . implode(', ', array_map(fn($c) => $c['key'].' '.round($c['reco']['score'],2), $r)) . "\n";
+check('Shrek jamais recommandé à un fan d\'horreur', !in_array('shrek', $keys) && !in_array('shrek2', $keys), 'shrek='.round(reco_predict($cand['shrek'], $horrorFan)['score'],2).' shrek2='.round(reco_predict($cand['shrek_style'], $horrorFan)['score'],2).' seuil='.RECO_MIN_SCORE);
+check('les films d\'horreur sortent en tête', array_slice($keys, 0, 2) == ['insid','friday'] || array_slice($keys, 0, 2) == ['friday','insid']);
+check('drame social écarté', !in_array('drame', $keys));
+$p = reco_predict($cand['slasher'], $horrorFan);
+check('raison = un film aimé proche', in_array($horrorFan[$p['anchor']]['key'], ['halloween','texas','scream']), $horrorFan[$p['anchor']]['key'] ?? '-');
+
+// Même ADN, mais le spécimen a détesté ces films → rien à recommander dans cette zone
+$hater = array_map(fn($x) => ['like' => -7] + $x, $horrorFan);
+check('voisins détestés → score négatif', reco_predict($cand['slasher'], $hater)['score'] < 0);
+check('voisins détestés → pas recommandé', reco_rank([$cand['slasher']], $hater, 6) === []);
+
+// Goût mixte : il aime le surnaturel, déteste le gore
+$mixed = [
+  $n('conjuring', ['Horreur'], [-1, 4, 5, 7, 4, 4, 1, 2], 9),
+  $n('insid0',    ['Horreur'], [-1, 3, 5, 6, 4, 4, 1, 2], 8),
+  $n('annabelle', ['Horreur'], [-2, 5, 4, 7, 3, 4, 1, 2], 7),
+  $n('texas',     ['Horreur'], [-5, 6, 1, 9, 0, 7,-1, 3], -8),
+  $n('saw',       ['Horreur'], [-3, 4, 1, 9,-1, 7,-1, 3], -6),
+  $n('hostel',    ['Horreur'], [-5, 6, 0, 9, 0, 6, 0, 3], -7),
+];
+$sup  = reco_predict($cand['insidious'], $mixed)['score'];
+$gore = reco_predict($mk('gore', ['Horreur'], [-4, 6, 1, 9, 0, 7, 0, 3]), $mixed)['score'];
+check('il distingue surnaturel aimé et gore détesté', $sup > 0.2 && $gore < 0, round($sup,2).' / '.round($gore,2));
+
+// Un seul film voisin proche (coïncidence) ne suffit pas
+$lone = [$n('one', ['Horreur'], [-4, 5, 3, 6, 2, 5, 0, 1], 10)];
+check('un seul voisin ne fait pas une recommandation forte', reco_predict($cand['slasher'], $lone)['score'] < 0.4);
+
+// Perf : 5000 candidats × 200 voisins
+$big = []; mt_srand(1);
+for ($i = 0; $i < 200; $i++) $big[] = $n("n$i", ['Horreur','Drame','Comédie'][$i%3] ? [['Horreur','Drame','Comédie'][$i%3]] : [], array_map(fn() => mt_rand(-10,10), $crit), mt_rand(-10,10));
+$cands = []; for ($i = 0; $i < 5000; $i++) $cands[] = $mk("c$i", [['Horreur','Drame','Comédie','Action'][$i%4]], array_map(fn() => mt_rand(-10,10), $crit));
+$t = microtime(true); reco_rank($cands, $big, 6); $dt = microtime(true) - $t;
+check('5000 × 200 en moins de 4 s', $dt < 4, round($dt, 2) . ' s');
+
+echo "\n" . ($fails ? "{$fails} ÉCHEC(S)\n" : "Tout est vert\n");
+exit($fails ? 1 : 0);
