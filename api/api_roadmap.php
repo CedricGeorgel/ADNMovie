@@ -2,7 +2,6 @@
 error_reporting(E_ALL);
 ini_set('display_errors', 0);
 ini_set('log_errors', 1);
-error_log("api_roadmap called, POST: " . json_encode($_POST));
 require_once 'auth_helpers.php';
 start_persistent_session();
 require_once __DIR__ . '/../config/settings.php';
