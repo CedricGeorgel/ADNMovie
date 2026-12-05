@@ -258,6 +258,23 @@ echo '  → fan de confidentiel : ' . implode(', ', $rn) . ' ; fan de blockbuste
 check('à ADN identique, le fan de confidentiel reçoit d\'abord le film peu connu', ($rn[0] ?? '') === 'confid');
 check('… et le fan de blockbusters, le blockbuster', ($rb[0] ?? '') === 'bb');
 
+// Cas réel (…7041) : fan d'anime peu connus, la notoriété est son critère le plus « discriminant »
+$animeFan = reco_relative_likes([
+  $mkf('violet',  [ 0, 2, 6, 0, 6,-1, 5, 4], 140, 10), $mkf('abyss', [ 3, 0, 7, 5, 5, 4, 7, 0], 90, 10),
+  $mkf('euph',    [ 1, 1, 3, 0, 7, 1, 6, 1], 25, 10),  $mkf('liz',   [ 1, 1, 4, 0, 7, 0, 5, 1], 60, 10),
+  $mkf('bttf',    [ 1, 3, 3,-2, 4, 6, 6,-1], 22000, 8), $mkf('mono', [ 1, 2, 7,-1, 9,-7, 8, 1], 9000, -5),
+  $mkf('chateau', [ 1, 1, 1, 0, 8, 0, 8,-1], 9500, 0),
+]);
+$raw = reco_options_from_neighbours($animeFan, false);
+$cap = reco_options_from_neighbours($animeFan);
+check('plafond : la notoriété ne pèse jamais plus qu\'un critère moyen', ($cap['weights'][RECO_FAME_KEY] ?? 0) <= 1.0,
+      'sans plafond ' . round($raw['weights'][RECO_FAME_KEY] ?? 0, 2) . ' → ' . round($cap['weights'][RECO_FAME_KEY] ?? 0, 2));
+$anime   = $mkf('anime-proche', [ 1, 1, 5, 0, 7, 0, 6, 2], 400);         // ADN de ses anime, un peu plus connu
+$comedie = $mkf('comedie-1956', [-1, 5, 5,-5, 3, 1, 3, 4], 30);           // ADN hors sujet, très confidentiel
+$rc = array_column(reco_rank([$comedie, $anime], $animeFan, 6, $cap), 'key');
+echo '  → fan d\'anime, avec plafond : ' . implode(', ', $rc) . "\n";
+check('avec plafond, l\'anime proche passe devant la comédie obscure hors sujet', ($rc[0] ?? '') === 'anime-proche');
+
 // Perf : 5000 candidats × 200 voisins
 $big = []; mt_srand(1);
 for ($i = 0; $i < 200; $i++) $big[] = $n("n$i", ['Horreur','Drame','Comédie'][$i%3] ? [['Horreur','Drame','Comédie'][$i%3]] : [], array_map(fn() => mt_rand(-10,10), $crit), mt_rand(-10,10));

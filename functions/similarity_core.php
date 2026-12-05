@@ -311,11 +311,26 @@ function reco_saga_map(array $neighbours): array {
     return array_map(fn($ws) => array_sum($ws) / count($ws), $acc);
 }
 
-/** Réglages personnels tirés des seuls contenus notés : critères qui comptent, direction du goût, sagas. */
-function reco_options_from_neighbours(array $neighbours): array {
-    return ['weights'     => reco_learn_weights($neighbours),
+/**
+ * Réglages personnels tirés des seuls contenus notés : critères qui comptent, direction du goût, sagas.
+ * $capFame : le critère caché « notoriété » ne pèse jamais plus qu'un critère moyen, ni en importance ni en sens.
+ * Sans ce plafond, il dominait chez certains (importance 2,15 chez un fan d'anime → comédies obscures des années 50 ;
+ * classiques très connus détestés → films pour enfants confidentiels) : il doit départager, pas décider.
+ */
+function reco_options_from_neighbours(array $neighbours, bool $capFame = true): array {
+    $opt = ['weights'     => reco_learn_weights($neighbours),
             'taste_model' => reco_taste_model($neighbours),
             'sagas'       => reco_saga_map($neighbours)];
+    if ($capFame) {
+        if (isset($opt['weights'][RECO_FAME_KEY])) $opt['weights'][RECO_FAME_KEY] = min($opt['weights'][RECO_FAME_KEY], 1.0);
+        if (isset($opt['taste_model'][RECO_FAME_KEY])) {
+            $visible = array_filter($opt['taste_model'], fn($k) => $k !== RECO_FAME_KEY, ARRAY_FILTER_USE_KEY);
+            $meanR   = $visible ? array_sum(array_map(fn($p) => abs($p['r']), $visible)) / count($visible) : 0.0;
+            $r       = $opt['taste_model'][RECO_FAME_KEY]['r'];
+            $opt['taste_model'][RECO_FAME_KEY]['r'] = max(-$meanR, min($meanR, $r));
+        }
+    }
+    return $opt;
 }
 
 /**
