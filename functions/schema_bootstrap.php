@@ -13,9 +13,10 @@
  *
  * v4 : recalcul unique de l'ADN des membres (voir adn_recalc_once), avec sauvegarde.
  * v5 : table cw_dismissed (« Continuer à regarder » : lectures que le membre a terminées à la main).
+ * v6 : nouveau moteur de résonances (voisins notés) → on oublie les résonances calculées par l'ancien.
  */
 
-const SCHEMA_BOOTSTRAP_VERSION = 5;
+const SCHEMA_BOOTSTRAP_VERSION = 6;
 
 function schema_bootstrap_once(): void {
     static $done = false;
@@ -181,6 +182,10 @@ function schema_bootstrap_once(): void {
             error_log("schema_bootstrap [collation {$t}] : " . $e->getMessage());
         }
     }
+
+    // ── v6 : résonances recalculées par le nouveau moteur à la prochaine visite ──
+    // (les « pending » actives venaient de l'ancien algo : Shrek chez un fan d'horreur, cartes en double…)
+    $run('reco_reset_v6', "UPDATE recommendation_feedback SET is_active = 0 WHERE is_active = 1 AND outcome = 'pending'");
 
     // ── watch_progress : films en season/episode 0/0 + index unique garanti ──
     // (MySQL autorise plusieurs NULL dans un UNIQUE KEY → doublons). Nettoyage unique :

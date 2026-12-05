@@ -21,9 +21,8 @@ $seriesVotes = (int)($seriesAdn['count'] ?? 0);
 $minRequired = 5;
 $showRecos   = ($filmVotes >= $minRequired || $seriesVotes >= $minRequired);
 
-// Résolution de la source ADN pour chaque type
-// Films : ADN film si >= 5, sinon fallback sur ADN série
-// Séries : ADN série si >= 5, sinon fallback sur ADN film
+// Type majoritairement noté, pour l'avertissement « basé sur votre profil films/séries »
+// (les résonances utilisent toujours tous les contenus notés)
 $filmDnaSource   = ($filmVotes   >= $minRequired) ? 'film'   : 'series';
 $seriesDnaSource = ($seriesVotes >= $minRequired) ? 'series' : 'film';
 
@@ -43,15 +42,9 @@ $recos       = [];
 $seriesRecos = [];
 
 if ($showRecos) {
-    $filmOverrideDna = ($filmDnaSource === 'series')
-        ? buildDnaFromTable($userId, 'user_series_dna') : null;
-
-    $seriesUserDna = ($seriesDnaSource === 'series')
-        ? buildDnaFromTable($userId, 'user_series_dna')
-        : buildDnaFromTable($userId, 'user_dna');
-
-    $recos       = getRecommendations($userId, RECO_LIMIT, $filmOverrideDna);
-    $seriesRecos = getSeriesRecommendations($userId, $seriesUserDna, RECO_LIMIT);
+    // Les deux s'appuient sur TOUS les contenus notés (films + séries) : voir _reco_neighbours()
+    $recos       = getRecommendations($userId, RECO_LIMIT);
+    $seriesRecos = getSeriesRecommendations($userId, RECO_LIMIT);
 }
 
 // Combien manque-t-il pour débloquer (le plus proche des deux)
