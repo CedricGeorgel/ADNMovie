@@ -220,12 +220,15 @@ const RECO_SHARPNESS   = 4;     // poids d'un voisin = proximité^4 : les plus p
 const RECO_PROFILE_SPREAD = 2.0; // tolérance minimale (points) autour de chaque moyenne du radar
 const RECO_PROFILE_POWER  = 0.0; // accord avec le radar AFFICHÉ : désactivé (0). Le radar est bâti sur 2-3 critères décrits par
                                  // film : il écrasait des coups de cœur (Mononoké 52e/63). Remplacé par la direction du goût.
-const RECO_DIRECTION_WEIGHT = 0.15; // score = ressemblance aux contenus aimés + 0.15 × direction du goût (reco_taste_direction)
+const RECO_DIRECTION_WEIGHT = 0.30; // poids de la direction du goût (reco_taste_direction). Backtest serveur du 05/12/2026
+                                    // (9 spécimens, 188 notes, mesures relatives) : 0 → 0.15 → 0.30 progresse à chaque
+                                    // fois (AUC coups de cœur/ratés 0.600 → 0.648 → 0.655 ; moteur d'avant 0.616)
 const RECO_PROFILE_PRIOR_VAR = 16.0; // variance « normale » d'un critère (écart-type 4) …
 const RECO_PROFILE_PRIOR_N   = 5;    // … qui compte pour 5 films : un critère décrit sur 7 films n'est pas une certitude
 const RECO_WEIGHTS_PRIOR_N   = 15;   // goût appris : sous ~15 notes, on reste proche de « tous les critères à égalité »
 const RECO_WEIGHT_MIN        = 0.15; // un critère indifférent garde un poids minimal (jamais totalement ignoré)
 const RECO_WEIGHTS_POWER     = 2.0;  // importance = |corrélation|^2 : les critères décisifs dominent nettement
+                                    // (^1, ^2, ^3 à égalité aux 9 spécimens, à 0.01 près : ^2 est le compromis)
 
 /**
  * Direction du goût : pour chaque critère, dans quel SENS il fait monter les notes du spécimen
