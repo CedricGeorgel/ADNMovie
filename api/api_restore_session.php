@@ -39,6 +39,7 @@ if (!$row) {
     exit;
 }
 
+session_regenerate_id(true); // anti session-fixation, comme api_login / api_google_login
 $_SESSION['user_id'] = $row['user_id'];
 
 $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
