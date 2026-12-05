@@ -90,13 +90,7 @@ function logout() {
     session_destroy();
 
     if (isset($_COOKIE[session_name()])) {
-        setcookie(session_name(), '', [
-            'expires'  => time() - 3600,
-            'path'     => '/',
-            'secure'   => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
-            'httponly' => true,
-            'samesite' => 'Lax',
-        ]);
+        setcookie(session_name(), '', auth_cookie_options(time() - 3600));
     }
     
     header('Location: /index.php');

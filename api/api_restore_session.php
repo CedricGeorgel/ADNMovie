@@ -42,18 +42,11 @@ if (!$row) {
 session_regenerate_id(true); // anti session-fixation, comme api_login / api_google_login
 $_SESSION['user_id'] = $row['user_id'];
 
-$secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
-setcookie(session_name(), session_id(), [
-    'expires'  => time() + SESSION_LIFETIME,
-    'path'     => '/',
-    'secure'   => $secure,
-    'httponly' => true,
-    'samesite' => 'Lax',
-]);
+setcookie(session_name(), session_id(), auth_cookie_options(time() + SESSION_LIFETIME));
 
 // Repose aussi le cookie remember_token si expiration < 15 jours
 $remaining = strtotime($row['expires_at']) - time();
-if ($remaining < 60 * 60 * 24 * 15) {
+if ($remaining < REMEMBER_RENEW_BELOW) {
     set_remember_token($row['user_id']);
 }
 
