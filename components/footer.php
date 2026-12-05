@@ -28,10 +28,13 @@ function renderFooter() {
     <script>
     (function () {
         var ctx = null, lastSave = 0, nextBannerShown = false, mouseOverModal = false;
+        // Dernière position connue du lecteur ; doneSent = lecture déjà enregistrée comme terminée (95 %)
+        var lastProgress = 0, lastDuration = 0, doneSent = false, DONE_RATIO = 0.95;
 
         window.openVidsrcModal = function (url, context) {
             ctx = context;
             lastSave = 0;
+            lastProgress = 0; lastDuration = 0; doneSent = false;
             nextBannerShown = false;
             window.__nextEpisode = null;
             var banner = document.getElementById('vidsrc-next-banner');
@@ -70,6 +73,8 @@ function renderFooter() {
             document.getElementById('vidsrc-next-btn').addEventListener('click', function () {
                 var ne = window.__nextEpisode;
                 if (!ne || !ctx) return;
+                // On passe à la suite : l'épisode en cours est considéré comme terminé
+                if (!doneSent && lastDuration > 0) { doneSent = true; saveProgress(lastProgress, lastDuration, 1); }
                 closeModal();
                 window.location.href = 'serie/' + ctx.tmdb_id + '/saison/' + ne[0] + '/episode/' + ne[1] + '?autoplay=1';
             });
@@ -79,6 +84,11 @@ function renderFooter() {
         });
 
         function closeModal() {
+            // Dernière position à la fermeture (la sauvegarde périodique peut avoir 30 s de retard)
+            if (ctx && !doneSent && lastProgress > 60 && lastDuration > 0) {
+                doneSent = lastProgress / lastDuration >= DONE_RATIO;
+                saveProgress(lastProgress, lastDuration, doneSent ? 1 : 0);
+            }
             document.getElementById('vidsrc-modal').style.display = 'none';
             document.getElementById('vidsrc-next-banner').style.display = 'none';
             document.getElementById('vidsrc-frame').src = '';
@@ -91,6 +101,7 @@ function renderFooter() {
             fetch('/api/api_watch_progress.php', {
                 method:  'POST',
                 headers: { 'Content-Type': 'application/json' },
+                keepalive: true, // part même si la page se ferme juste après
                 body:    JSON.stringify({
                     type:     ctx.type,
                     tmdb_id:  ctx.tmdb_id,
@@ -111,11 +122,16 @@ function renderFooter() {
             var status   = d.player_status   || '';
             var progress = d.player_progress || 0;
             var duration = d.player_duration || 0;
+            if (progress > 0 && duration > 0) { lastProgress = progress; lastDuration = duration; }
 
             if (status === 'completed') {
                 saveProgress(progress, duration, 1);
             } else if (status === 'playing') {
-                if (progress > 60) {
+                if (!doneSent && duration > 0 && progress / duration >= DONE_RATIO) {
+                    // 95 % : on n'attend pas la fin du générique, tout de suite terminé
+                    doneSent = true; lastSave = Date.now();
+                    saveProgress(progress, duration, 1);
+                } else if (progress > 60) {
                     var now = Date.now();
                     if (now - lastSave > 30000) {
                         lastSave = now;
