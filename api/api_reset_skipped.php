@@ -11,23 +11,9 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 $userId = $_SESSION['user_id'];
-$type   = $_POST['type'] ?? ''; // shoot_movies | shoot_series | algo_movies | algo_series
-
-$skipKey = 'shoot_skip_' . $userId;
+$type   = $_POST['type'] ?? ''; // algo_movies | algo_series
 
 switch ($type) {
-    case 'shoot_movies':
-        $count = count($_SESSION[$skipKey]['movies'] ?? []);
-        $_SESSION[$skipKey]['movies'] = [];
-        echo json_encode(['success' => true, 'reset' => $count]);
-        break;
-
-    case 'shoot_series':
-        $count = count($_SESSION[$skipKey]['series'] ?? []);
-        $_SESSION[$skipKey]['series'] = [];
-        echo json_encode(['success' => true, 'reset' => $count]);
-        break;
-
     case 'algo_movies':
         // recommendation_feedback : movie_id > 0 = films
         $count = (int)(db_fetch_one(

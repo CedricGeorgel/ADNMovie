@@ -11,7 +11,6 @@ function nav_menu_items(): array {
         //$menu['communaute']      = ['label' => 'Communauté',     'url' => 'communaute.php'];
         //$menu['rooms']           = ['label' => 'Séances',        'url' => 'rooms.php'];
         $menu['recommendations'] = ['label' => 'Séquençage ADN', 'url' => 'recommendations.php', 'pages' => ['recommendations.php']];
-        $menu['shoot']           = ['label' => 'Shoot',          'url' => 'shoot.php',           'pages' => ['shoot.php']];
         //$menu['mood']            = ['label' => 'Ce soir...',     'url' => 'mood.php'];
     }
 

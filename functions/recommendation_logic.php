@@ -3,10 +3,13 @@
  * RECOMMENDATION_LOGIC.PHP — « Résonances » films et séries (page recommendations.php).
  *
  * Moteur : voisins notés (voir reco_predict() dans similarity_core.php). Un contenu est proposé s'il
- * ressemble à des contenus que le spécimen a notés ET aimés ; un contenu loin de tout ce qu'il a vu
- * n'est pas proposé. Une partie des cartes est de l'exploration (« cheval de Troie », reco_explore()) :
- * genre jamais noté, ADN proche de ce qu'il aime. Elle n'est JAMAIS signalée au spécimen (ni badge,
- * ni raison) : seule la colonne is_exploration la trace. Même moteur pour shoot.php.
+ * ressemble à des contenus que le spécimen a notés ET aimés, ET s'il est en accord avec tout son ADN
+ * (radar, reco_profile_fit). Une partie des cartes est de l'exploration (« cheval de Troie »,
+ * reco_explore()) : genre jamais noté, ADN proche de ce qu'il aime. Elle n'est JAMAIS signalée au
+ * spécimen (ni badge, ni raison) : seule la colonne is_exploration la trace.
+ *
+ * Mode « Uniquement depuis mes abonnements » : même calcul restreint aux contenus disponibles sur ses
+ * plateformes (getRecommendationsOnPlatforms), calculé à la volée et non mémorisé.
  *
  * Les résonances sont mémorisées dans recommendation_feedback (movie_id > 0 = film, < 0 = −tmdb série)
  * et ne sont recalculées qu'au recalibrage, après une note, un « pas intéressé », etc.
@@ -58,6 +61,46 @@ function reco_match_percent(float $score): int {
     return (int)min(99, max(50, round(50 + $score * 49)));
 }
 
+/**
+ * Radar du spécimen (ADN films, sinon séries) pour reco_profile_fit : [criterio => ['avg', 'var']].
+ * Vide s'il n'a pas assez de critères : l'accord au profil est alors neutre.
+ */
+function reco_profile(string $userId): array {
+    static $cache = [];
+    if (isset($cache[$userId])) return $cache[$userId];
+    foreach (['user_dna', 'user_series_dna'] as $table) {
+        $rows = db_fetch_all("SELECT criterio, avg_score, variance FROM {$table} WHERE user_id = ?", [$userId]);
+        if (count($rows) >= SIM_MIN_CRITERIA) {
+            $profile = [];
+            foreach ($rows as $r) $profile[$r['criterio']] = ['avg' => (float)$r['avg_score'], 'var' => (float)$r['variance']];
+            return $cache[$userId] = $profile;
+        }
+    }
+    return $cache[$userId] = [];
+}
+
+/** Abonnements du spécimen (ids de providers TMDB). */
+function reco_user_platforms(string $userId): array {
+    $u = db_fetch_one('SELECT user_platforms FROM users WHERE id = ?', [$userId]);
+    return array_values(array_unique(array_map('intval', json_decode($u['user_platforms'] ?? '[]', true) ?: [])));
+}
+
+/** Clés du pool ('movie:<tmdb>', 'tv:<id local>') disponibles en streaming (flatrate) sur ces plateformes. */
+function reco_platform_keys(array $platformIds): array {
+    if (!$platformIds) return [];
+    $wanted = array_flip($platformIds);
+    $keys = [];
+    foreach ([['movie', 'SELECT tmdb_id AS k, providers_data FROM movies'], ['tv', 'SELECT id AS k, providers_data FROM series']] as [$type, $sql]) {
+        foreach (db_fetch_all($sql . " WHERE providers_data IS NOT NULL AND providers_data <> '[]'") as $r) {
+            $data = json_decode((string)$r['providers_data'], true) ?: [];
+            foreach ($data['flatrate'] ?? [] as $p) {
+                if (isset($wanted[(int)($p['provider_id'] ?? 0)])) { $keys[$type . ':' . (int)$r['k']] = true; break; }
+            }
+        }
+    }
+    return $keys;
+}
+
 /** Nombre de cartes d'exploration : taux d'exploration du spécimen (users.exploration_rate), au moins 1. */
 function _reco_explore_slots(string $userId, int $limit): int {
     $rate = (float)(db_fetch_one('SELECT exploration_rate FROM users WHERE id = ?', [$userId])['exploration_rate'] ?? 0.15);
@@ -65,11 +108,13 @@ function _reco_explore_slots(string $userId, int $limit): int {
 }
 
 /**
- * Calcule et mémorise les résonances d'un type ('movie' | 'tv').
+ * Sélectionne les résonances d'un type ('movie' | 'tv'), sans rien écrire.
  * Peut en renvoyer moins que $limit : mieux vaut 3 justes que 6 dont 3 fausses.
  * Les cartes d'exploration sont glissées en 3e / 5e position, sans aucun signe distinctif.
+ *
+ * @param array|null $onlyKeys si fourni, ne garde que ces clés du pool (ex. contenus sur les abonnements)
  */
-function _reco_compute_and_persist(string $userId, string $type, int $limit): array {
+function _reco_select(string $userId, string $type, int $limit, ?array $onlyKeys = null): array {
     $neighbours = reco_neighbours($userId);
     if (empty($neighbours)) return [];
 
@@ -89,12 +134,13 @@ function _reco_compute_and_persist(string $userId, string $type, int $limit): ar
         $exclSkip = array_flip($skipped);   // tmdb
         $keep = fn($c) => $c['type'] === 'tv' && !isset($exclSeen[$c['local_id']]) && !isset($exclSkip[$c['id']]);
     }
-    $candidates = array_filter(reco_pool_index(), $keep);
+    $candidates = array_filter(reco_pool_index(), fn($c) => $keep($c) && ($onlyKeys === null || isset($onlyKeys[$c['key']])));
 
     // Résonances classiques + exploration (qui ne reprend pas les classiques retenues)
+    $opt     = ['profile' => reco_profile($userId)];
     $slots   = _reco_explore_slots($userId, $limit);
-    $main    = reco_rank($candidates, $neighbours, $limit);
-    $explore = reco_explore($candidates, $neighbours, $slots, array_slice($main, 0, $limit - $slots));
+    $main    = reco_rank($candidates, $neighbours, $limit, $opt);
+    $explore = reco_explore($candidates, $neighbours, $slots, array_slice($main, 0, $limit - $slots), $opt);
     $ordered = array_slice($main, 0, $limit - count($explore));
     foreach ($explore as $i => $e) {
         $e['is_exploration'] = true;
@@ -116,8 +162,13 @@ function _reco_compute_and_persist(string $userId, string $type, int $limit): ar
             'reason'         => $anchor ? ($isExplo ? 'Exploration depuis « ' : 'Proche de « ') . $anchor['title'] . ' »' : '',
         ];
     }
+    return $final;
+}
 
-    // Persistance : remplace les résonances actives de ce type
+/** Calcule et mémorise les résonances d'un type (remplace les résonances actives de ce type). */
+function _reco_compute_and_persist(string $userId, string $type, int $limit): array {
+    $final = _reco_select($userId, $type, $limit);
+
     $sign = $type === 'movie' ? 'movie_id > 0' : 'movie_id < 0';
     db_execute("UPDATE recommendation_feedback SET is_active = 0 WHERE user_id = ? AND {$sign} AND is_active = 1", [$userId]);
     foreach ($final as $pos => $reco) {
@@ -134,6 +185,18 @@ function _reco_compute_and_persist(string $userId, string $type, int $limit): ar
         );
     }
     return $final;
+}
+
+/**
+ * Résonances restreintes aux contenus disponibles sur les abonnements du spécimen ('movie' | 'tv').
+ * Calculées à la volée, non mémorisées (la liste principale mémorisée reste intacte).
+ */
+function getRecommendationsOnPlatforms(string $userId, string $type, int $limit = RECO_LIMIT): array {
+    $platforms = reco_user_platforms($userId);
+    if (!$platforms) return [];
+    static $keys = [];
+    $keys[$userId] ??= reco_platform_keys($platforms);
+    return _reco_select($userId, $type, $limit, $keys[$userId]);
 }
 
 /** Résonances films : mémorisées si présentes, sinon calculées. */

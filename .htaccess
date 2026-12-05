@@ -54,6 +54,11 @@ RewriteRule ^serie/([0-9]+)/?$                                  fiche.php?id=$1&
 RewriteRule ^serie/([0-9]+)/saison/([0-9]+)/?$                  fiche.php?id=$1&type=tv&season=$2             [L,QSA]
 RewriteRule ^serie/([0-9]+)/saison/([0-9]+)/episode/([0-9]+)/?$ fiche.php?id=$1&type=tv&season=$2&episode=$3  [L,QSA]
 
+# 4c. Ancienne page Shoot (supprimée) → résonances (filtre « Uniquement depuis mes abonnements »)
+RewriteCond %{HTTP:X-Forwarded-Proto} =https
+RewriteRule ^shoot(\.php)?/?$ https://%{HTTP_HOST}/recommendations [R=301,L]
+RewriteRule ^shoot(\.php)?/?$ /recommendations [R=301,L]
+
 # 5. Redirection pour enlever le .php visible (SAUF pour les requêtes POST / API)
 #    - /api/ est exclu : ce sont des appels fetch() du JS, un joli URL ne sert à rien et une
 #      redirection en http:// depuis une page https:// est bloquée (contenu mixte).

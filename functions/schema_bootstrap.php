@@ -14,9 +14,11 @@
  * v4 : recalcul unique de l'ADN des membres (voir adn_recalc_once), avec sauvegarde.
  * v5 : table cw_dismissed (« Continuer à regarder » : lectures que le membre a terminées à la main).
  * v6 : nouveau moteur de résonances (voisins notés) → on oublie les résonances calculées par l'ancien.
+ * v7 : recommendation_feedback.outcome accepte 'rated' (écrit par api_rate.php depuis toujours) ; et comme
+ *      tout le bootstrap rejoue, la remise à zéro v6 recalcule les résonances avec l'accord au radar.
  */
 
-const SCHEMA_BOOTSTRAP_VERSION = 6;
+const SCHEMA_BOOTSTRAP_VERSION = 7;
 
 function schema_bootstrap_once(): void {
     static $done = false;
@@ -186,6 +188,26 @@ function schema_bootstrap_once(): void {
     // ── v6 : résonances recalculées par le nouveau moteur à la prochaine visite ──
     // (les « pending » actives venaient de l'ancien algo : Shrek chez un fan d'horreur, cartes en double…)
     $run('reco_reset_v6', "UPDATE recommendation_feedback SET is_active = 0 WHERE is_active = 1 AND outcome = 'pending'");
+
+    // ── v7 : outcome = 'rated' (film recommandé puis noté) ──────────────────────
+    // api_rate.php écrivait 'rated', absent de l'ENUM : selon le mode SQL, la valeur devenait '' (vide).
+    // On ajoute 'rated' en CONSERVANT les valeurs existantes, puis on récupère ces lignes vides
+    // (seul api_rate.php produisait une valeur hors liste).
+    try {
+        $colType = (string)$pdo->query(
+            "SELECT COLUMN_TYPE FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'recommendation_feedback' AND COLUMN_NAME = 'outcome'"
+        )->fetchColumn();
+        if ($colType !== '' && stripos($colType, "'rated'") === false && preg_match_all("/'((?:[^']|'')*)'/", $colType, $m)) {
+            $values = array_merge($m[1], ['rated']);
+            $enum   = implode(',', array_map(fn($v) => $pdo->quote(str_replace("''", "'", $v)), $values));
+            $pdo->exec("ALTER TABLE recommendation_feedback MODIFY outcome ENUM({$enum}) NULL DEFAULT 'pending'");
+        }
+        $pdo->exec("UPDATE recommendation_feedback SET outcome = 'rated' WHERE outcome = ''");
+    } catch (Throwable $e) {
+        $ok = false;
+        error_log('schema_bootstrap [recommendation_feedback.outcome rated] : ' . $e->getMessage());
+    }
 
     // ── watch_progress : films en season/episode 0/0 + index unique garanti ──
     // (MySQL autorise plusieurs NULL dans un UNIQUE KEY → doublons). Nettoyage unique :
