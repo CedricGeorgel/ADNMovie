@@ -50,3 +50,4 @@ TEMP/nuit_tmdb.want
 TEMP/nuit_tmdb.stop
 TEMP/backfill_audience.log
 TEMP/backfill_audience.pid
+TEMP/backfill_audience.lock

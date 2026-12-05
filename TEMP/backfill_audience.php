@@ -19,6 +19,10 @@ require_once __DIR__ . '/../functions/api_tmdb.php';
 require_once __DIR__ . '/../functions/similarity_logic.php';
 
 set_time_limit(0);
+
+// Une seule copie à la fois (verrou tenu tant que le script tourne, libéré même en cas de plantage)
+$lock = fopen(__DIR__ . '/backfill_audience.lock', 'c');
+if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) exit("Un rattrapage est déjà en cours : rien à faire.\n");
 $limit = (int)(getopt('', ['limit:'])['limit'] ?? 0);
 
 if (!sim_has_audience_columns()) {

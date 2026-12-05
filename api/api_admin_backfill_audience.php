@@ -16,17 +16,20 @@ header('Content-Type: text/html; charset=utf-8');
 const BA_SCRIPT = __DIR__ . '/../TEMP/backfill_audience.php';
 const BA_LOG    = __DIR__ . '/../TEMP/backfill_audience.log';
 const BA_PID    = __DIR__ . '/../TEMP/backfill_audience.pid';
+const BA_LOCK   = __DIR__ . '/../TEMP/backfill_audience.lock';
 
 function ba_exec_ok(): bool {
     if (!function_exists('exec')) return false;
     return !in_array('exec', array_map('trim', explode(',', (string)ini_get('disable_functions'))), true);
 }
+/** En cours si le verrou du script est tenu (fiable même quand « ps » est indisponible). */
 function ba_running(): bool {
-    $pid = is_file(BA_PID) ? (int)trim((string)file_get_contents(BA_PID)) : 0;
-    if ($pid <= 0) return false;
-    $out = [];
-    @exec('ps -p ' . $pid . ' -o command= 2>/dev/null', $out);
-    return isset($out[0]) && str_contains($out[0], 'backfill_audience.php');
+    $fh = @fopen(BA_LOCK, 'c');
+    if (!$fh) return false;
+    $free = flock($fh, LOCK_EX | LOCK_NB);
+    if ($free) flock($fh, LOCK_UN);
+    fclose($fh);
+    return !$free;
 }
 /** Binaire PHP en ligne de commande (PHP_BINARY est php-fpm côté web). */
 function ba_php_bin(): ?string {
@@ -35,7 +38,7 @@ function ba_php_bin(): ?string {
     array_push($cands, PHP_BINDIR . '/php', '/usr/local/bin/php', '/usr/bin/php', 'php');
     foreach (array_unique($cands) as $bin) {
         $out = [];
-        @exec(escapeshellarg($bin) . ' -r ' . escapeshellarg('echo PHP_SAPI;') . ' 2>/dev/null', $out);
+        @exec(escapeshellarg($bin) . ' -r ' . escapeshellarg('echo PHP_SAPI;') . ' < /dev/null 2>/dev/null', $out);
         if (($out[0] ?? '') === 'cli') return $bin;
     }
     return null;
@@ -54,7 +57,7 @@ if (!ba_exec_ok()) {
         $msg = "PHP en ligne de commande introuvable sur le serveur.";
     } else {
         $cmd = 'cd ' . escapeshellarg(dirname(__DIR__)) . ' && nohup ' . escapeshellarg($php) . ' TEMP/backfill_audience.php'
-             . ' >> ' . escapeshellarg(BA_LOG) . ' 2>&1 & echo $!';
+             . ' < /dev/null >> ' . escapeshellarg(BA_LOG) . ' 2>&1 & echo $!';
         $out = [];
         @exec($cmd, $out);
         $pid = (int)($out[0] ?? 0);
