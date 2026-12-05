@@ -2783,6 +2783,10 @@ main.main-untitled { padding-top: 32px; }
     color: var(--pastel-blue); background: rgba(167,199,231,0.12); border: 1px solid rgba(167,199,231,0.25);
 }
 
+/* Série à jour, épisode suivant pas encore sorti : carte grisée (rien à lancer pour l'instant) */
+.cw-card--waiting .poster-wrapper img { filter: grayscale(1) brightness(.7); }
+.cw-card--waiting .movie-details { opacity: .55; }
+
 /* Croix « terminer cette lecture » : coin supérieur droit, visible au survol (toujours sur écran tactile) */
 .cw-end {
     position: absolute; top: 6px; right: 6px; z-index: 6;

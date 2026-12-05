@@ -229,8 +229,9 @@ $classics = db_fetch_all(
                             $clickAttr = 'onclick="location.href=\'' . $fiche . '\'"';
                         }
                     ?>
-                    <div class="movie-card cw-card<?= $isNewEpisode ? ' card-new-episode' : '' ?>"
+                    <div class="movie-card cw-card<?= $isNewEpisode ? ' card-new-episode' : '' ?><?= $isWaiting ? ' cw-card--waiting' : '' ?>"
                          style="<?= $cardStyle ?>"
+                         <?= $isWaiting ? 'title="Le prochain épisode n\'est pas encore sorti"' : '' ?>
                          data-url="<?= h($vsUrl) ?>" data-ctx="<?= $vsCtx ?>"
                          <?= $clickAttr ?>>
                         <div class="poster-wrapper" style="position:relative;width:100%;aspect-ratio:2/3;overflow:hidden;border-radius:12px 12px 0 0;background:#111;">
