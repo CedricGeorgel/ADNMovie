@@ -184,6 +184,52 @@ $pl = reco_predict($lotr1, $sagaFan, $so); $pt = reco_predict($twin, $sagaFan, $
 check('suite d\'un film aimé : bonus (La Communauté pour qui a aimé Les Deux Tours)', $pl['saga'] > 0.1 && $pl['score'] > $pt['score'], round($pl['score'], 2) . ' > ' . round($pt['score'], 2));
 check('suite d\'un film détesté : malus', $ps['saga'] < 0, round($ps['saga'], 2));
 
+echo "\nSérie B et mélange des cartes\n";
+// Fan d'horreur de niche : le film qui résonne le plus est peu connu ; des drames populaires le doublent
+$nicheFan = reco_relative_likes([
+  $n('incant',  ['Horreur'], [ 1,-3, 5, 9, 4, 3, 2, 1], 9),
+  $n('sadness', ['Horreur'], [ 0,-2, 6, 9, 3, 6, 1, 1], 8),
+  $n('bakemono',['Horreur'], [ 1,-1, 4, 8, 5, 3, 2, 0], 6),
+  $n('wolf',    ['Horreur'], [ 0,-2, 5, 9, 3, 7, 1, 1], 8),
+  $n('drama',   ['Drame'],   [ 2, 1, 6, 4, 1, 2,-2, 6], 6),
+]);
+$no = reco_options_from_neighbours($nicheFan);
+$cands = [
+  $mk('j-horreur', ['Horreur'], [ 1,-3, 5, 9, 4, 4, 2, 1], ['tmdb_avg' => 6.4, 'tmdb_votes' => 90]),   // niche, résonne fort
+  $mk('drame1',    ['Drame'],   [ 2, 0, 6, 5, 1, 3,-1, 5], ['tmdb_avg' => 8.0, 'tmdb_votes' => 9000]),
+  $mk('drame2',    ['Drame'],   [ 2, 1, 6, 5, 2, 2,-1, 5], ['tmdb_avg' => 7.9, 'tmdb_votes' => 7000]),
+  $mk('thriller',  ['Thriller'],[ 1,-1, 5, 7, 2, 4, 0, 3], ['tmdb_avg' => 7.6, 'tmdb_votes' => 5000]),
+];
+$sc   = reco_score_candidates($cands, $nicheFan, $no);
+$main = reco_rank_scored($sc, 6, $no);
+$top2 = array_slice($main, 0, 2);
+$b    = reco_pick_serie_b($sc, $top2);
+echo '  → liste : ' . implode(', ', array_column($main, 'key')) . ' ; série B : ' . ($b['key'] ?? '—') . "\n";
+check('la niche résonne mieux que tout, mais la notoriété la fait passer derrière', $sc && array_search('j-horreur', array_column($sc, 'key')) > 0);
+$taken = array_values(array_filter($sc, fn($c) => $c['key'] !== 'j-horreur'));   // les classiques retenus sans elle
+$b2 = reco_pick_serie_b($sc, array_slice($taken, 0, 1));
+check('la série B récupère la niche quand les classiques l\'ont évincée', ($b2['key'] ?? '') === 'j-horreur',
+      ($b2['key'] ?? '—') . ', qualité × notoriété ' . round($b2['reco']['audience'] ?? 0, 2) . ', résonance brute ' . round($b2['reco']['raw'] ?? 0, 2));
+check('pas de série B si rien de modeste ne résonne assez', reco_pick_serie_b($sc, [['key' => 'x', 'collection_id' => 0, 'reco' => ['raw' => 99, 'score' => 99]]]) === null);
+
+$cards = ['A', 'B', 'C', 'D', 'x1', 'x2'];
+$posSeen = []; $firstSeen = [];
+for ($k = 1; $k <= 60; $k++) {
+    $seed = $k * 7919;
+    $r = function (int $min, int $max) use (&$seed): int { $seed = ($seed * 1103515245 + 12345) & 0x7fffffff; return $min + $seed % ($max - $min + 1); };
+    $out = reco_shuffle($cards, $r);
+    if (count($out) !== 6 || array_diff($cards, $out)) { check('mélange sans perte ni doublon', false); break; }
+    foreach ($out as $pos => $v) if ($v[0] === 'x') $posSeen[$pos] = true;
+    $firstSeen[$out[0]] = true;
+}
+ksort($posSeen);
+check('les cartes spéciales tombent à toutes les positions', count($posSeen) === 6, 'positions vues : ' . implode(',', array_map(fn($p) => $p + 1, array_keys($posSeen))));
+check('la 1re carte n\'est pas toujours la meilleure (rien à déduire de l\'ordre)', count($firstSeen) >= 4, count($firstSeen) . ' cartes différentes en tête');
+$s1 = 42; $s2 = 42;
+$r1 = function (int $a, int $b) use (&$s1): int { $s1 = ($s1 * 1103515245 + 12345) & 0x7fffffff; return $a + $s1 % ($b - $a + 1); };
+$r2 = function (int $a, int $b) use (&$s2): int { $s2 = ($s2 * 1103515245 + 12345) & 0x7fffffff; return $a + $s2 % ($b - $a + 1); };
+check('même graine → même ordre (stable au rechargement)', reco_shuffle($cards, $r1) === reco_shuffle($cards, $r2));
+
 // Perf : 5000 candidats × 200 voisins
 $big = []; mt_srand(1);
 for ($i = 0; $i < 200; $i++) $big[] = $n("n$i", ['Horreur','Drame','Comédie'][$i%3] ? [['Horreur','Drame','Comédie'][$i%3]] : [], array_map(fn() => mt_rand(-10,10), $crit), mt_rand(-10,10));

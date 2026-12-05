@@ -516,21 +516,35 @@ function reco_predict(array $cand, array $neighbours, array $opt = []): ?array {
  * @return array candidats triés, enrichis de 'reco' (sortie de reco_predict)
  */
 function reco_rank(array $candidates, array $neighbours, int $limit, array $opt = []): array {
+    return reco_rank_scored(reco_score_candidates($candidates, $neighbours, $opt), $limit, $opt);
+}
+
+/**
+ * Premier temps du classement : score de chaque candidat recommandable (un seul passage sur le catalogue).
+ * 'reco' reçoit en plus : 'raw' (résonance avant qualité × notoriété), 'audience', 'base' (sans bonus de saga).
+ */
+function reco_score_candidates(array $candidates, array $neighbours, array $opt = []): array {
     $audience = $opt['audience'] ?? true;
     $scored = [];
     foreach ($candidates as $c) {
         if ($audience && !reco_is_eligible($c, $opt['today'] ?? null)) continue;
         $p = reco_predict($c, $neighbours, $opt);
         if ($p === null || $p['score'] <= 0) continue;
-        $factor = $audience ? ($p['audience'] = reco_audience_factor($c)) : 1.0;
-        $p['score'] *= $factor;
-        $p['base']   = ($p['score'] / $factor) - $p['saga'];   // résonance seule (sans bonus de saga), avant audience
-        $p['base']  *= $factor;
-        if ($p['score'] < ($opt['min_score'] ?? 0.0)) continue;
+        $factor = $audience ? reco_audience_factor($c) : 1.0;
+        $p['raw']      = $p['score'];
+        $p['audience'] = $factor;
+        $p['base']     = ($p['raw'] - $p['saga']) * $factor;   // résonance seule (sans bonus de saga)
+        $p['score']    = $p['raw'] * $factor;
         $c['reco'] = $p;
         $scored[] = $c;
     }
     usort($scored, fn($a, $b) => $b['reco']['score'] <=> $a['reco']['score']);
+    return $scored;
+}
+
+/** Second temps : plancher relatif, plafond par saga, $limit premiers. */
+function reco_rank_scored(array $scored, int $limit, array $opt = []): array {
+    $scored = array_values(array_filter($scored, fn($c) => $c['reco']['score'] >= ($opt['min_score'] ?? 0.0)));
     if ($scored) {
         // Plancher relatif calculé SANS le bonus de saga : une suite très attendue ne doit pas évincer le reste
         $floor  = max(array_map(fn($c) => $c['reco']['base'], $scored)) * ($opt['rel_floor'] ?? RECO_REL_FLOOR);
@@ -548,6 +562,54 @@ function reco_rank(array $candidates, array $neighbours, int $limit, array $opt 
         if (count($out) >= $limit) break;
     }
     return $out;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SÉRIE B — un film peu connu ou moins bien noté, mais qui résonne fort (jamais signalé)
+// ─────────────────────────────────────────────────────────────────────────────
+// La pondération qualité × notoriété écarte les niches : le fan d'horreur asiatique n'avait plus aucun film
+// d'horreur. Une place sur six revient au meilleur film « modeste » par la seule résonance.
+
+const RECO_B_MAX_AUDIENCE = 0.7;   // « série B » : qualité × notoriété sous 0,7 (sinon il est déjà dans la liste)
+const RECO_B_MIN_RATIO    = 0.8;   // sa résonance brute doit valoir au moins 80 % de la meilleure de la liste
+
+/**
+ * Meilleure « série B » parmi les candidats déjà scorés (reco_score_candidates), hors contenus retenus.
+ * @return array|null le candidat (avec 'reco') ou null si aucun ne résonne assez
+ */
+function reco_pick_serie_b(array $scored, array $taken): ?array {
+    if (!$taken) return null;
+    $takenKeys = array_flip(array_column($taken, 'key'));
+    // Résonance brute SANS bonus de saga (sinon une suite très attendue fixe la barre trop haut)
+    $pure      = fn($c) => ($c['reco']['raw'] ?? $c['reco']['score']) - ($c['reco']['saga'] ?? 0.0);
+    $bestRaw   = max(array_map($pure, $taken));
+    $perCollection = [];
+    foreach ($taken as $t) {
+        $cid = (int)($t['collection_id'] ?? 0);
+        if ($cid > 0) $perCollection[$cid] = ($perCollection[$cid] ?? 0) + 1;
+    }
+    $pick = null;
+    foreach ($scored as $c) {
+        if (isset($takenKeys[$c['key'] ?? ''])) continue;
+        if (($c['reco']['audience'] ?? 1.0) >= RECO_B_MAX_AUDIENCE) continue;
+        if ($pure($c) < $bestRaw * RECO_B_MIN_RATIO) continue;
+        $cid = (int)($c['collection_id'] ?? 0);
+        if ($cid > 0 && ($perCollection[$cid] ?? 0) >= SIM_PER_COLLECTION_CAP) continue;
+        if ($pick === null || $pure($c) > $pure($pick)) $pick = $c;
+    }
+    return $pick;
+}
+
+/**
+ * Mélange les cartes (Fisher-Yates). Toutes les cartes, pas seulement les spéciales : si les classiques
+ * restaient triées, le % MATCH plus bas d'une exploration ou d'une série B la trahirait.
+ * $rand(int $min, int $max) : générateur injectable (graine stable → même ordre au rechargement).
+ */
+function reco_shuffle(array $items, ?callable $rand = null): array {
+    $rand  = $rand ?? 'random_int';
+    $items = array_values($items);
+    for ($i = count($items) - 1; $i > 0; $i--) { $j = $rand(0, $i); [$items[$i], $items[$j]] = [$items[$j], $items[$i]]; }
+    return $items;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

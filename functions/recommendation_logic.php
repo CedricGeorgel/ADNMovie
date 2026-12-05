@@ -122,7 +122,7 @@ function _reco_explore_slots(string $userId, int $limit): int {
 /**
  * Sélectionne les résonances d'un type ('movie' | 'tv'), sans rien écrire.
  * Peut en renvoyer moins que $limit : mieux vaut 3 justes que 6 dont 3 fausses.
- * Les cartes d'exploration sont glissées en 3e / 5e position, sans aucun signe distinctif.
+ * Cartes spéciales (exploration, une « série B ») mêlées aux autres : les 6 cartes sont mélangées, sans signe distinctif.
  *
  * @param array|null $onlyKeys si fourni, ne garde que ces clés du pool (ex. contenus sur les abonnements)
  */
@@ -148,25 +148,39 @@ function _reco_select(string $userId, string $type, int $limit, ?array $onlyKeys
     }
     $candidates = array_filter(reco_pool_index(), fn($c) => $keep($c) && ($onlyKeys === null || isset($onlyKeys[$c['key']])));
 
-    // Résonances classiques + exploration (qui ne reprend pas les classiques retenues).
+    // Résonances classiques + exploration (qui ne reprend pas les classiques retenues) + une « série B ».
     // Goût appris : quels critères font monter / baisser SES notes (voir reco_learn_weights).
     $opt     = reco_user_options($userId, $neighbours);
     $slots   = _reco_explore_slots($userId, $limit);
-    $main    = reco_rank($candidates, $neighbours, $limit, $opt);
+    $scored  = reco_score_candidates($candidates, $neighbours, $opt);   // un seul passage sur le catalogue
+    $main    = reco_rank_scored($scored, $limit, $opt);
     $best    = $main[0]['reco']['score'] ?? 0.0;
     // Exploration : au moins la moitié du meilleur score classique (un cheval de Troie, pas un pis-aller)
     $explore = reco_explore($candidates, $neighbours, $slots, array_slice($main, 0, $limit - $slots),
                             $opt + ['min_score' => $best * 0.5]);
-    $ordered = array_slice($main, 0, $limit - count($explore));
-    foreach ($explore as $i => $e) {
-        $e['is_exploration'] = true;
-        array_splice($ordered, min(2 + 2 * $i, count($ordered)), 0, [$e]);
-    }
+    foreach ($explore as &$e) $e['is_exploration'] = true;
+    unset($e);
+    // Série B : 1 place pour un film modeste qui résonne fort (sinon la place revient aux classiques)
+    $keepN   = $limit - count($explore) - 1;
+    $serieB  = $keepN > 0 ? reco_pick_serie_b($scored, array_merge(array_slice($main, 0, $keepN), $explore)) : null;
+    $specials = $explore;
+    if ($serieB) { $serieB['is_serie_b'] = true; $specials[] = $serieB; }
+    $mainKeep = array_slice($main, 0, $limit - count($specials));
+    // Les 6 cartes sont MÉLANGÉES : ni la position ni un % plus bas ne trahissent l'exploration ou la série B.
+    // Hasard fixe par spécimen et par jour : l'ordre ne bouge pas au rechargement, y compris en mode
+    // « abonnements » (calculé à chaque affichage, non mémorisé).
+    $seed = crc32($userId . '|' . $type . '|' . date('Y-m-d') . '|' . ($onlyKeys === null ? 'tout' : 'abos'));
+    $rand = function (int $min, int $max) use (&$seed): int {
+        $seed = ($seed * 1103515245 + 12345) & 0x7fffffff;
+        return $min + $seed % ($max - $min + 1);
+    };
+    $ordered  = reco_shuffle(array_merge($mainKeep, $specials), $rand);
 
     $best  = max($best, ...array_map(fn($c) => $c['reco']['score'], $ordered ?: [['reco' => ['score' => 0.0]]]));
     $final = [];
     foreach ($ordered as $c) {
         $isExplo = !empty($c['is_exploration']);
+        $isB     = !empty($c['is_serie_b']);
         $anchor  = $c['reco']['anchor'] !== null ? $neighbours[$c['reco']['anchor']] : null;
         $final[] = [
             'id'             => (int)$c['id'],
@@ -175,8 +189,9 @@ function _reco_select(string $userId, string $type, int $limit, ?array $onlyKeys
             'year'           => $c['year'],
             'score'          => $best > 0 ? max(0.0, min(1.0, $c['reco']['score'] / $best)) : 0.0,   // relatif au meilleur
             'is_exploration' => $isExplo,
+            'is_serie_b'     => $isB,
             // Mémorisée pour le débogage seulement : jamais affichée (voir recommendations.php)
-            'reason'         => $anchor ? ($isExplo ? 'Exploration depuis « ' : 'Proche de « ') . $anchor['title'] . ' »' : '',
+            'reason'         => ($isB ? '[série B] ' : '') . ($anchor ? ($isExplo ? 'Exploration depuis « ' : 'Proche de « ') . $anchor['title'] . ' »' : ''),
         ];
     }
     return $final;
