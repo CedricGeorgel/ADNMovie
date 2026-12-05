@@ -16,9 +16,11 @@
  * v6 : nouveau moteur de résonances (voisins notés) → on oublie les résonances calculées par l'ancien.
  * v7 : recommendation_feedback.outcome accepte 'rated' (écrit par api_rate.php depuis toujours) ; et comme
  *      tout le bootstrap rejoue, la remise à zéro v6 recalcule les résonances avec l'accord au radar.
+ * v8 : audience TMDB (note, nombre de votes, date de sortie) sur movies / series pour le Séquenceur ;
+ *      remplie à l'import, par TEMP/nuit_tmdb.php et par TEMP/backfill_audience.php. Résonances recalculées.
  */
 
-const SCHEMA_BOOTSTRAP_VERSION = 7;
+const SCHEMA_BOOTSTRAP_VERSION = 8;
 
 function schema_bootstrap_once(): void {
     static $done = false;
@@ -168,6 +170,14 @@ function schema_bootstrap_once(): void {
     $addColumn('season_ratings',  'prefs', 'JSON NULL');
     $addColumn('episode_ratings', 'prefs', 'JSON NULL');
     $addColumn('series_ratings',  'prefs', 'JSON NULL');
+
+    // Audience TMDB (v8) : qualité, notoriété, films / séries pas encore sortis
+    $addColumn('movies', 'tmdb_vote_average', 'DECIMAL(3,1) NULL');
+    $addColumn('movies', 'tmdb_vote_count',   'INT NULL');
+    $addColumn('movies', 'release_date',      'DATE NULL');
+    $addColumn('series', 'tmdb_vote_average', 'DECIMAL(3,1) NULL');
+    $addColumn('series', 'tmdb_vote_count',   'INT NULL');
+    $addColumn('series', 'first_air_date',    'DATE NULL');
 
     // ── Recommandations : FK bloquant les movie_id négatifs (séries) + collations ──
     // (ancien _ensure_reco_schema, qui tournait à chaque calcul de reco)

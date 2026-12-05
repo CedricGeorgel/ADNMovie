@@ -74,13 +74,16 @@ function p_at_rel(array $pairs, float $median, int $n = 6): float {
 
 // ── Variantes ─────────────────────────────────────────────────────────────────
 // « en ligne avant » = moteur déployé juste avant le goût appris (note absolue, radar affiché ^2).
-$variants = ['en ligne avant (absolu, radar^2)' => ['absolute' => true, 'w_genre' => 0.0, 'profile_power' => 2.0]];
-foreach ([1.0, 2.0, 3.0] as $wp)
-foreach ([0.0, 0.15, 0.30] as $dir) {
-    $variants[sprintf('goût crit^%d  direction %.2f', $wp, $dir)] = ['weights_power' => $wp, 'direction_weight' => $dir, 'profile_power' => 0.0];
-}
-$variants['goût crit^2  direction 0.15 + radar^1'] = ['weights_power' => 2.0, 'direction_weight' => 0.15, 'profile_power' => 1.0];
-$current = sprintf('goût crit^%d  direction %.2f', RECO_WEIGHTS_POWER, RECO_DIRECTION_WEIGHT) . (RECO_PROFILE_POWER > 0 ? ' + radar^1' : '');
+// « actuel » = goût appris + direction + sagas + qualité × notoriété (comme en production).
+$variants = [
+    'en ligne avant (absolu, radar^2)'  => ['absolute' => true, 'w_genre' => 0.0, 'profile_power' => 2.0, 'audience' => false],
+    'actuel'                            => ['sagas_on' => true,  'audience' => true],
+    'actuel sans qualité/notoriété'     => ['sagas_on' => true,  'audience' => false],
+    'actuel sans sagas'                 => ['sagas_on' => false, 'audience' => true],
+    'goût seul (ni sagas ni audience)'  => ['sagas_on' => false, 'audience' => false],
+    'actuel, direction 0.15'            => ['sagas_on' => true,  'audience' => true, 'direction_weight' => 0.15],
+];
+$current = 'actuel';
 
 // Notes complètes (radar recalculé sans le film testé)
 $ratingRows = [];
@@ -112,15 +115,15 @@ foreach ($byUser as $uid => $items) {
         } else {
             $profile = $fullProfile;
         }
-        $learned = [];
+        $userOpt = reco_options_from_neighbours($relOthers);   // goût appris SANS le contenu testé
         foreach ($variants as $name => $v) {
             if (!empty($v['absolute'])) {
                 $p = reco_predict($item, $others, $v + ['profile' => $profile, 'direction_weight' => 0.0]);
             } else {
-                $wp = (string)$v['weights_power'];
-                $learned[$wp] ??= reco_learn_weights($relOthers, $v['weights_power']);
-                $learned['model'] ??= reco_taste_model($relOthers);
-                $p = reco_predict($item, $relOthers, $v + ['weights' => $learned[$wp], 'taste_model' => $learned['model'], 'profile' => $profile]);
+                $o = $userOpt;
+                if (empty($v['sagas_on'])) $o['sagas'] = [];
+                $p = reco_predict($item, $relOthers, $v + $o);
+                if ($p && $p['score'] > 0 && $v['audience']) $p['score'] *= reco_audience_factor($item);
             }
             $pairs[$name][] = [$p['score'] ?? 0.0, $item['like']];
         }
@@ -165,8 +168,10 @@ if ($onlyUser !== null) {
     $best   = $ranked[0]['reco']['score'] ?? 0;
     echo "\nTop 10 films recommandés (réglages actuels) :\n";
     foreach ($ranked as $c) {
-        printf("  %3d%%  %-40s [%s]  goût %+.2f × proximité %.2f, direction %+.2f\n", reco_match_percent($best > 0 ? $c['reco']['score'] / $best : 0),
-            mb_substr($c['title'], 0, 40), implode('/', $c['genres']), $c['reco']['taste'], $c['reco']['closeness'], $c['reco']['direction']);
+        printf("  %3d%%  %-40s %4s [%s]  goût %+.2f × proximité %.2f, direction %+.2f, saga %+.2f, audience %.2f (%s votes TMDB)\n",
+            reco_match_percent($best > 0 ? $c['reco']['score'] / $best : 0), mb_substr($c['title'], 0, 40), $c['year'] ?? '?',
+            implode('/', $c['genres']), $c['reco']['taste'], $c['reco']['closeness'], $c['reco']['direction'], $c['reco']['saga'],
+            $c['reco']['audience'] ?? 1, $c['tmdb_votes'] ?? '?');
     }
     echo "\nExploration (invisible pour le spécimen) :\n";
     foreach (reco_explore($cands, $neighbours, 3, array_slice($ranked, 0, 5), $opt + ['min_score' => $best * 0.5]) as $c) {

@@ -61,6 +61,7 @@ function fetch_tmdb_movie(int $tmdbId): ?array {
         'cast'         => $cast,
         'vote_average' => isset($data['vote_average']) ? (float)$data['vote_average'] : null,
         'vote_count'   => isset($data['vote_count'])   ? (int)$data['vote_count']     : 0,
+        'release_date' => !empty($data['release_date']) ? (string)$data['release_date'] : null,
         // Saga / franchise TMDB (null = film isolé)
         'collection'   => !empty($data['belongs_to_collection']['id'])
                             ? ['id' => (int)$data['belongs_to_collection']['id'],
@@ -211,6 +212,9 @@ function fetch_tmdb_series(int $tmdbId): ?array {
                                 ? "https://image.tmdb.org/t/p/w500" . $data['poster_path']
                                 : 'assets/no-poster.svg',
         'total_seasons'  => $data['number_of_seasons'] ?? 0,
+        'vote_average'   => isset($data['vote_average']) ? (float)$data['vote_average'] : null,
+        'vote_count'     => isset($data['vote_count'])   ? (int)$data['vote_count']     : null,
+        'first_air_date' => !empty($data['first_air_date']) ? (string)$data['first_air_date'] : null,
         'seasons'        => $seasons,
         'status'         => $data['status'] ?? null,
         'content_type'   => 'tv',
@@ -418,4 +422,27 @@ function search_tmdb_multi(string $query): array {
     }
 
     return $results;
+}
+
+/**
+ * Mémorise l'audience TMDB d'un film ou d'une série : note moyenne, nombre de votes, date de sortie.
+ * Sert au Séquenceur (qualité, notoriété, films pas encore sortis). Non bloquant : une erreur
+ * (colonnes absentes avant la migration v8, etc.) est journalisée sans interrompre l'appelant.
+ *
+ * @param string $type 'movie' | 'tv'
+ */
+function tmdb_store_audience(string $type, int $tmdbId, ?float $voteAverage, ?int $voteCount, ?string $date): void {
+    if ($tmdbId <= 0 || ($voteCount === null && $voteAverage === null && $date === null)) return;
+    $date = ($date && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) ? $date : null;
+    try {
+        if ($type === 'movie') {
+            db_execute('UPDATE movies SET tmdb_vote_average = ?, tmdb_vote_count = ?, release_date = COALESCE(?, release_date) WHERE tmdb_id = ?',
+                       [$voteAverage, $voteCount, $date, $tmdbId]);
+        } else {
+            db_execute('UPDATE series SET tmdb_vote_average = ?, tmdb_vote_count = ?, first_air_date = COALESCE(?, first_air_date) WHERE tmdb_id = ?',
+                       [$voteAverage, $voteCount, $date, $tmdbId]);
+        }
+    } catch (Throwable $e) {
+        error_log("tmdb_store_audience [{$type} {$tmdbId}] : " . $e->getMessage());
+    }
 }

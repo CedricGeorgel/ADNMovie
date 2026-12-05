@@ -371,6 +371,7 @@ function process_movie(int $id, array &$st): string {
             json_or_null(normalize_cast($d)),
         ]
     );
+    tmdb_store_audience('movie', $id, $voteAvg, $voteCnt, $d['release_date'] ?? null);   // qualité / notoriété / sortie
 
     try {   // saga TMDB
         $col = !empty($d['belongs_to_collection']['id'])
@@ -451,6 +452,7 @@ function process_series(int $tmdbId, array &$st): string {
         ]
     );
 
+    tmdb_store_audience('tv', $tmdbId, $voteAvg, $voteCnt, $d['first_air_date'] ?? null);   // qualité / notoriété / sortie
     if (array_key_exists('watch/providers', $d)) store_providers('series', $tmdbId, $d['watch/providers']['results']['FR'] ?? []);
 
     try { oracle_series($tmdbId, $genres, $voteAvg, $voteCnt, $st); }

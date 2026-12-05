@@ -148,6 +148,42 @@ $sf = fn($k) => $mk($k, ['Science-Fiction','Action'], [-2, 4, 4, 7, 4, 5, 2, 2],
 $taken = [$sf('alien1'), $sf('alien2')];
 check('plafond par saga aussi pour l\'exploration', reco_explore([$sf('alien3')], $horrorFan, 2, $taken) === []);
 
+echo "\nCatalogue : sorti, long métrage, connu, bien noté\n";
+$today = '2026-12-05';
+$dnaA  = [ 5,-4, 7, 8, 3, 3,-3, 8];
+check('pas encore sorti (date future) → écarté', !reco_is_eligible(['release' => '2027-03-01', 'year' => 2027], $today));
+check('sans date ni année (projet « Untitled ») → écarté', !reco_is_eligible(['year' => null], $today));
+check('court-métrage (1 min) → écarté', !reco_is_eligible(['year' => 1900, 'runtime' => 1], $today));
+check('confidentiel (8 votes TMDB) → écarté', !reco_is_eligible(['year' => 1973, 'tmdb_votes' => 8], $today));
+check('classique connu → recommandable', reco_is_eligible(['year' => 2007, 'runtime' => 157, 'tmdb_votes' => 12000, 'release' => '2007-05-17'], $today));
+check('durée inconnue (0) → acceptée', reco_is_eligible(['year' => 2010, 'runtime' => 0], $today));
+$classic = $mk('zodiac',  ['Thriller'], $dnaA, ['tmdb_avg' => 7.7, 'tmdb_votes' => 11000]);
+$obscure = $mk('bmovie',  ['Thriller'], $dnaA, ['tmdb_avg' => 5.8, 'tmdb_votes' => 40]);
+$unknown = $mk('inconnu', ['Thriller'], $dnaA, ['oracle_like' => 4]);   // pas d'audience : repli sur l'Oracle
+$rk = array_column(reco_rank([$obscure, $unknown, $classic], $cinephile, 6, $opt), 'key');
+echo '  → ' . implode(', ', $rk) . "\n";
+check('à ressemblance égale, le classique reconnu passe devant la série B', ($rk[0] ?? '') === 'zodiac');
+check('qualité × notoriété : 0,35 < série B < film inconnu < classique ≤ 1',
+      reco_audience_factor($obscure) < reco_audience_factor($unknown) && reco_audience_factor($unknown) < reco_audience_factor($classic) && reco_audience_factor($classic) <= 1.0,
+      round(reco_audience_factor($obscure), 2) . ' / ' . round(reco_audience_factor($unknown), 2) . ' / ' . round(reco_audience_factor($classic), 2));
+check('backtest : audience désactivable', count(reco_rank([$mk('x', ['Thriller'], $dnaA, ['year' => null])], $cinephile, 6, $opt + ['audience' => false])) === 1);
+
+echo "\nSagas\n";
+$sagaFan = reco_relative_likes([
+  $n('lotr2',  ['Aventure','Fantastique'], [ 1, 2, 6, 1, 7, 6, 9,-2], 9, ['collection_id' => 119]),
+  $n('retour', ['Aventure','Comédie'],     [ 0, 4, 4,-2, 5, 6, 6, 0], 8),
+  $n('momie',  ['Aventure','Action'],      [-2, 5, 3, 0, 4, 7, 7,-3], 7),
+  $n('saw',    ['Horreur'],                [ 0, 2, 2, 9, 2, 6, 0, 2], 1, ['collection_id' => 2906]),
+  $n('pianiste',['Drame','Guerre'],        [ 3, 0, 9, 7, 3, 1, 1, 9], 7),
+]);
+$so = reco_options_from_neighbours($sagaFan);
+$lotr1 = $mk('lotr1', ['Aventure','Fantastique'], [ 1, 2, 5, 0, 7, 5, 9,-1], ['collection_id' => 119]);
+$twin  = $mk('twin',  ['Aventure','Fantastique'], [ 1, 2, 5, 0, 7, 5, 9,-1]);
+$saw2  = $mk('saw2',  ['Horreur'],                [ 0, 2, 2, 9, 2, 6, 0, 2], ['collection_id' => 2906]);
+$pl = reco_predict($lotr1, $sagaFan, $so); $pt = reco_predict($twin, $sagaFan, $so); $ps = reco_predict($saw2, $sagaFan, $so);
+check('suite d\'un film aimé : bonus (La Communauté pour qui a aimé Les Deux Tours)', $pl['saga'] > 0.1 && $pl['score'] > $pt['score'], round($pl['score'], 2) . ' > ' . round($pt['score'], 2));
+check('suite d\'un film détesté : malus', $ps['saga'] < 0, round($ps['saga'], 2));
+
 // Perf : 5000 candidats × 200 voisins
 $big = []; mt_srand(1);
 for ($i = 0; $i < 200; $i++) $big[] = $n("n$i", ['Horreur','Drame','Comédie'][$i%3] ? [['Horreur','Drame','Comédie'][$i%3]] : [], array_map(fn() => mt_rand(-10,10), $crit), mt_rand(-10,10));

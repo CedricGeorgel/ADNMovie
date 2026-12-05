@@ -106,9 +106,9 @@ function reco_platform_keys(array $platformIds): array {
     return $keys;
 }
 
-/** Réglages personnels du moteur : goût appris (critères qui comptent + direction), radar si activé. */
+/** Réglages personnels du moteur : goût appris (critères qui comptent + direction), sagas notées, radar si activé. */
 function reco_user_options(string $userId, array $neighbours): array {
-    $opt = ['weights' => reco_learn_weights($neighbours), 'taste_model' => reco_taste_model($neighbours)];
+    $opt = reco_options_from_neighbours($neighbours);
     if (RECO_PROFILE_POWER > 0) $opt['profile'] = reco_profile($userId);   // radar affiché : désactivé par défaut
     return $opt;
 }
