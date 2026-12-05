@@ -11,7 +11,7 @@
  *   P@6  : parmi les 6 contenus que le moteur aurait mis en tête, part réellement aimée.
  *   Faux pas : parmi les contenus que le nouveau moteur aurait RECOMMANDÉS (score ≥ seuil), part détestée.
  *
- * L'ancien moteur est avantagé : son ADN membre contient déjà la note testée (pas de recalcul sans elle).
+ * L'ancien moteur (profil moyen) a été retiré du code ; son dernier résultat (05/12/2026) : AUC 0.352, P@6 85 %.
  *
  * Usage terminal :  php TEMP/backtest_reco.php
  *                   php TEMP/backtest_reco.php --user=<id> [--titre=shrek]    (détail d'un spécimen)
@@ -38,7 +38,7 @@ if (!$isCli) {
 }
 set_time_limit(0);
 
-$pool = _reco_pool_index();
+$pool = reco_pool_index();
 echo "Pool : " . count($pool) . " contenus avec ADN.\n\n";
 
 // ── Notes des spécimens (l'Oracle n'est pas un vrai spécimen) ─────────────────
@@ -52,14 +52,6 @@ foreach (db_fetch_all("SELECT user_id, series_id, like_score FROM series_ratings
 $byUser = array_filter($byUser, fn($items) => count($items) >= 5);
 if ($onlyUser !== null) $byUser = array_intersect_key($byUser, [$onlyUser => true]);
 if (!$byUser) exit("Aucun spécimen avec au moins 5 contenus notés (et présents dans le pool).\n");
-
-// ── Ancien moteur (profil moyen) ──────────────────────────────────────────────
-function old_score(array $userDna, array $item): ?float {
-    if (!$userDna) return null;
-    $dna = [];
-    foreach ($item['dna'] as $c => $v) $dna[$c] = ['avg' => $v, 'sample_size' => $item['samples'][$c] ?? 3];
-    return calculateSimilarityWithReasons($userDna, $dna)['score'];
-}
 
 // ── Métriques ─────────────────────────────────────────────────────────────────
 function auc(array $pairs): ?float {           // [[score, like], ...]
@@ -86,17 +78,12 @@ foreach ([1, 3] as $cn) {
 }
 $current = sprintf('σ=%.1f puiss=%d genres=%s proches=%d', RECO_DNA_SIGMA, RECO_SHARPNESS, RECO_W_GENRE > 0 ? 'oui' : 'non', RECO_CLOSE_N);
 
-$res = ['ancien moteur' => ['auc' => [], 'p6' => [], 'rec' => 0, 'bad' => 0]];
+$res = [];
 foreach ($variants as $name => $_) $res[$name] = ['auc' => [], 'p6' => [], 'rec' => 0, 'bad' => 0];
 
 foreach ($byUser as $uid => $items) {
-    $userDnaFilm   = buildDnaFromTable((string)$uid, 'user_dna');
-    $userDnaSeries = buildDnaFromTable((string)$uid, 'user_series_dna');
-    $pairs = ['ancien moteur' => []];
+    $pairs = [];
     foreach ($items as $i => $item) {
-        $o = old_score($item['type'] === 'movie' ? ($userDnaFilm ?: $userDnaSeries) : ($userDnaSeries ?: $userDnaFilm), $item);
-        if ($o !== null) $pairs['ancien moteur'][] = [$o, $item['like']];
-
         $others = $items; unset($others[$i]); $others = array_values($others);
         foreach ($variants as $name => $opt) {
             $p = reco_predict($item, $others, $opt);
@@ -123,7 +110,7 @@ foreach ($res as $name => $r) {
     printf("%-42s %6s %6s %11s%s\n", $name,
         $r['auc'] ? number_format($avg($r['auc']), 3) : '  —',
         $r['p6']  ? round(100 * $avg($r['p6'])) . '%' : '—',
-        $name === 'ancien moteur' ? '—' : ($r['rec'] ? round(100 * $r['bad'] / $r['rec']) . "% /{$r['rec']}" : '0 reco'),
+        $r['rec'] ? round(100 * $r['bad'] / $r['rec']) . "% /{$r['rec']}" : '0 reco',
         $name === $current ? '   ← réglage actuel' : '');
 }
 echo "\n(AUC « — » : aucun spécimen n'a à la fois des contenus aimés et détestés.)\n";
@@ -131,7 +118,7 @@ echo "\n(AUC « — » : aucun spécimen n'a à la fois des contenus aimés et d
 // ── Détail d'un spécimen : ses vraies résonances + où tombe un titre donné ────
 if ($onlyUser !== null) {
     $uid = $onlyUser;
-    $neighbours = _reco_neighbours((string)$uid);
+    $neighbours = reco_neighbours((string)$uid);
     echo "\n── Spécimen {$uid} : " . count($neighbours) . " contenus notés ──\n";
     $g = [];
     foreach ($neighbours as $n) foreach ($n['genres'] as $x) $g[$x] = ($g[$x] ?? 0) + 1;

@@ -204,7 +204,9 @@ const RECO_K           = 8;     // nombre de voisins notés consultés
 const RECO_CLOSE_N     = 3;     // il faut plusieurs voisins proches, pas une coïncidence isolée
 const RECO_MIN_SCORE   = 0.20;  // en dessous : pas recommandé (mieux vaut moins de cartes que des cartes fausses)
 const RECO_CROSS_TYPE  = 0.85;  // un film comparé à une série notée compte un peu moins
-const RECO_DNA_SIGMA   = 2.5;   // plus exigeant que « Dans le même genre » (3.0) : il faut vraiment ressembler
+const RECO_DNA_SIGMA   = 2.0;   // plus exigeant que « Dans le même genre » (3.0) : il faut vraiment ressembler.
+                                // Backtest du 05/12/2026 (9 spécimens, 188 notes) : meilleure AUC (0.707 ;
+                                // ancien moteur 0.352), P@6 94 %, 3 % de faux pas — voir TEMP/backtest_reco.php
 const RECO_SHARPNESS   = 4;     // poids d'un voisin = proximité^4 : les plus proches décident du goût
 
 /**
@@ -293,6 +295,68 @@ function reco_rank(array $candidates, array $neighbours, int $limit, array $opt 
     usort($scored, fn($a, $b) => $b['reco']['score'] <=> $a['reco']['score']);
 
     $out = []; $perCollection = [];
+    foreach ($scored as $c) {
+        $cid = (int)($c['collection_id'] ?? 0);
+        if ($cid > 0) {
+            if (($perCollection[$cid] ?? 0) >= SIM_PER_COLLECTION_CAP) continue;
+            $perCollection[$cid] = ($perCollection[$cid] ?? 0) + 1;
+        }
+        $out[] = $c;
+        if (count($out) >= $limit) break;
+    }
+    return $out;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// EXPLORATION — « cheval de Troie » (jamais signalée au spécimen)
+// ─────────────────────────────────────────────────────────────────────────────
+// Un contenu d'un genre que le spécimen n'a jamais noté, mais dont l'ADN ressemble à ce qu'il aime :
+// l'expérience qu'il recherche, dans un emballage nouveau. Il n'est pas signalé comme tel (le dire
+// casserait le principe) : il apparaît parmi les autres résonances, avec son pourcentage.
+// L'ancienne version prenait le contenu le plus EXTRÊME sur les critères où le spécimen n'a pas d'avis,
+// sans regarder s'il ressemblait à quoi que ce soit d'aimé → Shrek chez un fan d'horreur.
+
+const RECO_EXPLORE_NOVELTY = 0.6;   // genres du contenu majoritairement jamais notés (Horreur+Crime ≠ exploration pour un fan d'horreur)
+
+/**
+ * Meilleurs contenus « d'exploration » : genres nouveaux, ADN proche de contenus aimés.
+ * La ressemblance ignore les genres (sinon un genre nouveau serait mécaniquement pénalisé) ;
+ * le seuil RECO_MIN_SCORE s'applique comme pour les résonances classiques.
+ *
+ * @param array $taken contenus déjà retenus (résonances classiques) : exclus, et comptés pour le
+ *                     plafond SIM_PER_COLLECTION_CAP par saga
+ * @return array candidats triés, enrichis de 'reco' (sortie de reco_predict) et 'novelty'
+ */
+function reco_explore(array $candidates, array $neighbours, int $limit, array $taken = [], array $opt = []): array {
+    if ($limit <= 0 || !$neighbours) return [];
+    $minScore = $opt['min_score'] ?? RECO_MIN_SCORE;
+
+    $known = [];
+    foreach ($neighbours as $n) foreach ($n['genres'] ?? [] as $g) $known[$g] = true;
+    $exclude = array_flip(array_column($taken, 'key'));
+    $perCollection = [];
+    foreach ($taken as $t) {
+        $cid = (int)($t['collection_id'] ?? 0);
+        if ($cid > 0) $perCollection[$cid] = ($perCollection[$cid] ?? 0) + 1;
+    }
+
+    $scored = [];
+    foreach ($candidates as $c) {
+        if (isset($exclude[$c['key'] ?? ''])) continue;
+        $genres = $c['genres'] ?? [];
+        if (!$genres) continue;
+        $novelty = count(array_filter($genres, fn($g) => !isset($known[$g]))) / count($genres);
+        if ($novelty < RECO_EXPLORE_NOVELTY) continue;
+
+        $p = reco_predict($c, $neighbours, ['w_genre' => 0.0] + $opt);
+        if ($p === null || $p['score'] < $minScore) continue;
+        $c['reco']    = $p;
+        $c['novelty'] = $novelty;
+        $scored[] = $c;
+    }
+    usort($scored, fn($a, $b) => $b['reco']['score'] <=> $a['reco']['score']);
+
+    $out = [];
     foreach ($scored as $c) {
         $cid = (int)($c['collection_id'] ?? 0);
         if ($cid > 0) {

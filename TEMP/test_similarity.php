@@ -96,6 +96,21 @@ check('il distingue surnaturel aimé et gore détesté', $sup > 0.2 && $gore < 0
 $lone = [$n('one', ['Horreur'], [-4, 5, 3, 6, 2, 5, 0, 1], 10)];
 check('un seul voisin ne fait pas une recommandation forte', reco_predict($cand['slasher'], $lone)['score'] < 0.4);
 
+echo "\nExploration (cheval de Troie, invisible)\n";
+$alien = $mk('alien', ['Science-Fiction','Action'], [-2, 4, 4, 7, 4, 5, 2, 2]);   // genre jamais noté, ADN d'horreur
+$exCands = $cand + ['alien' => $alien];
+$ex = array_column(reco_explore($exCands, $horrorFan, 2), 'key');
+echo '  → ' . (implode(', ', $ex) ?: '(aucun)') . "\n";
+check('un genre nouveau à l\'ADN aimé est exploré (Alien)', in_array('alien', $ex));
+check('Shrek n\'est pas une exploration pour un fan d\'horreur', !in_array('shrek', $ex) && !in_array('shrek2', $ex));
+check('un film d\'horreur n\'est pas une exploration (genre connu)', !in_array('insid', $ex) && !in_array('friday', $ex));
+check('contenus déjà retenus exclus', !in_array('alien', array_column(reco_explore($exCands, $horrorFan, 2, [$alien]), 'key')));
+$crime = fn($k, $coll) => $mk($k, ['Horreur','Crime'], [ 0, 2, 2, 9, 2, 6, 0, 2], ['collection_id' => $coll]);
+check('Horreur + Crime n\'est pas une exploration pour un fan d\'horreur', reco_explore(['saw3' => $crime('saw3', 0)], $horrorFan, 2) === []);
+$sf = fn($k) => $mk($k, ['Science-Fiction','Action'], [-2, 4, 4, 7, 4, 5, 2, 2], ['collection_id' => 8091]);
+$taken = [$sf('alien1'), $sf('alien2')];
+check('plafond par saga aussi pour l\'exploration', reco_explore([$sf('alien3')], $horrorFan, 2, $taken) === []);
+
 // Perf : 5000 candidats × 200 voisins
 $big = []; mt_srand(1);
 for ($i = 0; $i < 200; $i++) $big[] = $n("n$i", ['Horreur','Drame','Comédie'][$i%3] ? [['Horreur','Drame','Comédie'][$i%3]] : [], array_map(fn() => mt_rand(-10,10), $crit), mt_rand(-10,10));

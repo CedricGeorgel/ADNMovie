@@ -1,8 +1,9 @@
 <?php
 /**
  * SHOOT.PHP — LE film et LA série à regarder ce soir depuis tes abonnements.
- * Série : meilleur match ADN utilisateur ↔ série disponible sur abonnements.
- * Film  : meilleur score communautaire disponible sur abonnements.
+ * Même moteur que les résonances (voisins notés, voir reco_predict()) : le contenu disponible sur les
+ * abonnements qui ressemble le plus à ce que le spécimen a aimé. Pas d'exploration ici : c'est LE choix sûr.
+ * Repli : meilleur score communautaire si aucun contenu ne résonne assez.
  */
 require_once 'config/settings.php';
 require_once 'functions/utils.php';
@@ -54,16 +55,9 @@ $seenSeriesIds = array_column(
     'series_id'
 ) ?: [0];
 
-// ── ADN utilisateur films (avec variance — algorithme Gaussien V3) ───────────
-$userMovieDna    = buildDnaFromTable($userId, 'user_dna'); // [criterio => [avg,var,min,max]]
-$hasUserMovieDna = count($userMovieDna) >= 4;
-
-// ── ADN utilisateur séries (fallback sur ADN films si rien) ──────────────────
-$userSeriesDna = buildDnaFromTable($userId, 'user_series_dna');
-if (empty($userSeriesDna)) $userSeriesDna = $userMovieDna;
-// Pour la compatibilité avec le bloc séries (avg seulement)
-$userDnaMap = array_map(fn($d) => $d['avg'], $userSeriesDna);
-$hasUserDna = count($userDnaMap) >= 4;
+// ── Contenus notés : base du moteur de résonances (films ET séries) ────────────
+$neighbours = reco_neighbours($userId);
+$pool       = reco_pool_index();
 
 // ── Films disponibles sur abonnements ─────────────────────────────────────────
 $topMovie      = null;
@@ -85,56 +79,17 @@ if ($hasPlatforms) {
     $platformMovieIds = array_values(array_diff($platformMovieIds, $seenMovieIds));
 }
 
-// ── Mode Gaussien films (algorithme recos V3) ─────────────────────────────────
-if ($hasUserMovieDna && !empty($platformMovieIds)) {
-    $userProfile   = db_fetch_one('SELECT exploration_rate FROM users WHERE id = ?', [$userId]);
-    $epsilon       = (float)($userProfile['exploration_rate'] ?? 0.15);
-
-    $inPH = implode(',', array_fill(0, count($platformMovieIds), '?'));
-    $movieDnaRows = db_fetch_all(
-        "SELECT m.tmdb_id AS id, m.title, m.poster, m.year, m.polarization_index,
-                md.criterio, md.avg_score, md.sample_size
-         FROM movies m
-         JOIN movie_dna md ON md.movie_id = m.tmdb_id
-         WHERE m.tmdb_id IN ($inPH) AND m.total_votes > 0",
-        $platformMovieIds
-    );
-
-    $films = [];
-    foreach ($movieDnaRows as $row) {
-        $mid = (int)$row['id'];
-        if (!isset($films[$mid])) {
-            $films[$mid] = [
-                'id'          => $mid,
-                'title'       => $row['title'],
-                'poster'      => $row['poster'],
-                'year'        => $row['year'],
-                'polarization'=> (float)$row['polarization_index'],
-                'dna'         => [],
-            ];
-        }
-        $films[$mid]['dna'][$row['criterio']] = [
-            'avg'         => (float)$row['avg_score'],
-            'sample_size' => (int)$row['sample_size'],
-        ];
+// ── Films : meilleure résonance disponible sur les abonnements ───────────────
+if (!empty($neighbours) && !empty($platformMovieIds)) {
+    $cands = [];
+    foreach ($platformMovieIds as $mid) {
+        if (isset($pool['movie:' . $mid])) $cands[] = $pool['movie:' . $mid];
     }
-
-    $scoredFilms = [];
-    foreach ($films as $film) {
-        if (count($film['dna']) < 4) continue;
-        $result    = calculateSimilarityWithReasons($userMovieDna, $film['dna']);
-        $polarNorm = min(1.0, $film['polarization'] / 20.0);
-        $score     = $result['score'] * (1.0 - $polarNorm * (1.0 - $epsilon));
-        $scoredFilms[] = ['film' => $film, 'score' => $score, 'reasons' => $result['reasons']];
-    }
-    usort($scoredFilms, fn($a, $b) => $b['score'] <=> $a['score']);
-
-    if (!empty($scoredFilms)) {
-        $topMovieData         = $scoredFilms[0];
-        $topMovie             = $topMovieData['film'];
-        $topMovieScore        = (int)round($topMovieData['score'] * 100);
-        $topMovieMode         = 'dna';
-        $topMovieAlternatives = array_slice($scoredFilms, 1, 4);
+    $best = reco_rank($cands, $neighbours, 1)[0] ?? null;
+    if ($best) {
+        $topMovie      = ['id' => $best['id'], 'title' => $best['title'], 'poster' => $best['poster'], 'year' => $best['year']];
+        $topMovieScore = reco_match_percent($best['reco']['score']);
+        $topMovieMode  = 'dna';
     }
 }
 
@@ -208,61 +163,19 @@ if ($platformSeriesLocalIds !== null) {
     $providerParams = $platformSeriesLocalIds;
 }
 
-// ── Mode Gaussien séries (algorithme recos V3) ───────────────────────────────
-if ($hasUserDna) {
-    if (!isset($userProfile)) {
-        $userProfile = db_fetch_one('SELECT exploration_rate FROM users WHERE id = ?', [$userId]);
-    }
-    $epsilonSeries = (float)($userProfile['exploration_rate'] ?? 0.15);
-
-    // Candidats : séries non vues avec ADN + polarisation
-    $candidates = db_fetch_all(
-        "SELECT s.id, s.tmdb_id, s.title, s.poster, s.year, s.total_votes,
-                COALESCE(s.polarization_index, 0) AS polarization_index
-         FROM series s
-         WHERE s.id NOT IN ($seenIn)
-           $providerFilter
-           AND EXISTS (SELECT 1 FROM series_dna sd WHERE sd.series_id = s.id)",
-        $providerParams
-    );
-
-    if (!empty($candidates)) {
-        $candidateIds = array_column($candidates, 'id');
-        $idPH = implode(',', array_fill(0, count($candidateIds), '?'));
-        $dnaRows = db_fetch_all(
-            "SELECT series_id, criterio, avg_score, sample_size FROM series_dna WHERE series_id IN ($idPH)",
-            $candidateIds
-        );
-
-        $dnaBySeries = [];
-        foreach ($dnaRows as $row) {
-            $dnaBySeries[(int)$row['series_id']][$row['criterio']] = [
-                'avg'         => (float)$row['avg_score'],
-                'sample_size' => (int)$row['sample_size'],
-            ];
-        }
-
-        $scoredSeries = [];
-        foreach ($candidates as $s) {
-            $sid       = (int)$s['id'];
-            $seriesDna = $dnaBySeries[$sid] ?? [];
-            if (count($seriesDna) < 4) continue;
-            $result    = calculateSimilarityWithReasons($userSeriesDna, $seriesDna);
-            $polarNorm = min(1.0, (float)$s['polarization_index'] / 20.0);
-            $score     = $result['score'] * (1.0 - $polarNorm * (1.0 - $epsilonSeries));
-            $scoredSeries[] = ['series' => $s, 'score' => $score, 'reasons' => $result['reasons']];
-        }
-        usort($scoredSeries, fn($a, $b) => $b['score'] <=> $a['score']);
-
-        if (!empty($scoredSeries)) {
-            $topSeriesData         = $scoredSeries[0];
-            $bestSeries            = $topSeriesData['series'];
-            $topSeries             = $bestSeries;
-            $topSeries['id']       = (int)$bestSeries['tmdb_id'];
-            $topSeriesScore        = (int)round($topSeriesData['score'] * 100);
-            $topSeriesMode         = 'dna';
-            $topSeriesAlternatives = array_slice($scoredSeries, 1, 4);
-        }
+// ── Séries : meilleure résonance (sur les abonnements s'il y en a) ────────────
+if (!empty($neighbours)) {
+    $excludedLocal = array_flip($allExcludedSeriesLocalIds);
+    $allowedLocal  = $platformSeriesLocalIds !== null ? array_flip($platformSeriesLocalIds) : null;
+    $cands = array_filter($pool, fn($c) => $c['type'] === 'tv'
+        && !isset($excludedLocal[$c['local_id']])
+        && ($allowedLocal === null || isset($allowedLocal[$c['local_id']])));
+    $best = reco_rank($cands, $neighbours, 1)[0] ?? null;
+    if ($best) {
+        $topSeries      = ['id' => $best['id'], 'tmdb_id' => $best['id'], 'title' => $best['title'],
+                           'poster' => $best['poster'], 'year' => $best['year']];
+        $topSeriesScore = reco_match_percent($best['reco']['score']);
+        $topSeriesMode  = 'dna';
     }
 }
 
