@@ -112,5 +112,12 @@ try {
     exit;
 }
 
-logout();
+// Déconnexion sans redirection (logout() redirige, et n'est pas chargé ici) : le front attend du JSON
+// puis renvoie lui-même vers l'accueil.
+clear_remember_token();
+$_SESSION = [];
+session_destroy();
+if (isset($_COOKIE[session_name()])) {
+    setcookie(session_name(), '', auth_cookie_options(time() - 3600));
+}
 echo json_encode(['success' => true]);
