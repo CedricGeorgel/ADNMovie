@@ -14,6 +14,14 @@ require_once __DIR__ . '/../functions/core_db.php';
 
 header('Content-Type: application/json');
 
+// Action irréversible : POST uniquement. En GET, un simple lien (cookies SameSite=Lax envoyés
+// sur une navigation) suffirait à anonymiser le compte de qui clique.
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+    http_response_code(405);
+    echo json_encode(['success' => false, 'message' => 'Méthode non autorisée']);
+    exit;
+}
+
 if (!isset($_SESSION['user_id'])) {
     echo json_encode(['success' => false, 'message' => 'Non connecté']);
     exit;
