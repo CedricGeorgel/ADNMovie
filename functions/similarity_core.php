@@ -203,10 +203,12 @@ function sim_rank(array $ref, array $candidates, int $limit = 12): array {
 // Ex. : rythme indifférent, imprévisibilité décisive → Mononoké (lent, imprévisible) passe, une comédie
 // prévisible non. Les appréciations sont lues par rapport à SA médiane (reco_relative_likes) : pour qui
 // note autour de 4, un 3 est un « bof », pas un « aimé ».
-// Les genres (« étiquettes ») ne comptent pas dans la ressemblance : la promesse du site est l'ADN.
+// Les genres (« étiquettes ») ne pèsent que peu dans la ressemblance (RECO_W_GENRE) : l'ADN décide, les genres
+// départagent des films d'ADN proche. Ils ne sont jamais montrés au spécimen.
 
 const RECO_W_DNA       = 0.65;  // proximité ADN (vecteur complet)
-const RECO_W_GENRE     = 0.0;   // genres : hors calcul (promesse « pas d'étiquettes ») ; testé à 0.27 dans le backtest
+const RECO_W_GENRE     = 0.15;  // genres : petit poids, DÉPARTAGE seulement (anime vs comédie de même ADN, film adulte vs
+                                // film pour enfants, horreur vs drame criminel). Jamais affichés, jamais un filtre.
 const RECO_W_PEOPLE    = 0.08;  // même réalisateur / créateur
 const RECO_K           = 8;     // nombre de voisins notés consultés
 const RECO_CLOSE_N     = 3;     // il faut plusieurs voisins proches, pas une coïncidence isolée

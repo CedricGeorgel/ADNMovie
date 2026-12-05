@@ -74,11 +74,13 @@ function p_at_rel(array $pairs, float $median, int $n = 6): float {
 
 // ── Variantes ─────────────────────────────────────────────────────────────────
 // « en ligne avant » = moteur déployé juste avant le goût appris (note absolue, radar affiché ^2).
-// « actuel » = goût appris + direction + sagas + qualité × notoriété + axe caché « notoriété » (comme en production).
+// « actuel » = goût appris + direction + sagas + qualité × notoriété + axe caché « notoriété » + genres 0.15 (comme en production).
 $variants = [
     'en ligne avant (absolu, radar^2)'  => ['absolute' => true, 'w_genre' => 0.0, 'profile_power' => 2.0, 'audience' => false],
     'actuel'                            => ['sagas_on' => true,  'audience' => true],
     'actuel sans axe caché (notoriété)' => ['sagas_on' => true,  'audience' => true, 'no_fame_axis' => true],
+    'actuel sans genres'                => ['sagas_on' => true,  'audience' => true, 'w_genre' => 0.0],
+    'actuel, genres 0.27'               => ['sagas_on' => true,  'audience' => true, 'w_genre' => 0.27],
     'axe caché SANS plafond'            => ['sagas_on' => true,  'audience' => true, 'fame_uncapped' => true],
     'actuel sans qualité/notoriété'     => ['sagas_on' => true,  'audience' => false],
     'actuel sans sagas'                 => ['sagas_on' => false, 'audience' => true],

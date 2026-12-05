@@ -275,6 +275,36 @@ $rc = array_column(reco_rank([$comedie, $anime], $animeFan, 6, $cap), 'key');
 echo '  → fan d\'anime, avec plafond : ' . implode(', ', $rc) . "\n";
 check('avec plafond, l\'anime proche passe devant la comédie obscure hors sujet', ($rc[0] ?? '') === 'anime-proche');
 
+echo "\nGenres à petit poids : départager des films d'ADN identique\n";
+$tie = function (array $fan, array $genresA, array $genresB, array $dna) use ($mk) {
+    $o = reco_options_from_neighbours($fan);
+    $a = $mk('A', $genresA, $dna, ['tmdb_votes' => 900, 'tmdb_avg' => 7.2]);
+    $b = $mk('B', $genresB, $dna, ['tmdb_votes' => 900, 'tmdb_avg' => 7.2]);
+    return array_column(reco_rank([$b, $a], $fan, 6, $o), 'key')[0] ?? '';
+};
+$feelGood = reco_relative_likes([
+  $n('victoires', ['Comédie'],                    [-3, 5, 4,-4, 2, 3, 0, 4], 10),
+  $n('avengers',  ['Action','Science-Fiction'],   [ 0, 2, 4, 0, 1, 7, 6,-1], 7),
+  $n('parrain',   ['Drame','Crime'],              [ 5,-2, 7, 6, 4, 1,-1, 7], 3),
+  $n('ryan',      ['Guerre','Drame'],             [ 3, 0, 9, 8, 3, 6, 0, 8], 0),
+  $n('lamome',    ['Musique','Drame'],            [ 1, 2, 8, 3, 3, 2, 0, 7], 7),
+]);
+check('…1512 : comédie adulte plutôt que film pour enfants d\'ADN identique',
+      $tie($feelGood, ['Comédie'], ['Animation','Familial','Comédie'], [-3, 5, 4,-3, 2, 3, 1, 4]) === 'A');
+check('…7041 : anime plutôt que comédie romantique d\'ADN identique',
+      $tie($animeFan, ['Animation','Drame','Musique'], ['Comédie','Romance'], [ 1, 1, 4, 0, 7, 0, 5, 1]) === 'A');
+$asianHorror = reco_relative_likes([
+  $n('incant',  ['Horreur'],            [ 1,-3, 5, 9, 4, 3, 2, 1], 9),
+  $n('sadness', ['Horreur','Thriller'], [ 0,-2, 6, 9, 3, 6, 1, 1], 8),
+  $n('wolf',    ['Action','Horreur'],   [ 0,-2, 5, 9, 3, 7, 1, 1], 8),
+  $n('bakem',   ['Horreur'],            [ 1,-1, 4, 8, 5, 3, 2, 0], 6),
+  $n('evil',    ['Horreur','Thriller'], [ 1,-2, 5, 8, 4, 4, 1, 1], 6),
+]);
+check('…5917 : film d\'horreur plutôt que drame criminel d\'ADN identique',
+      $tie($asianHorror, ['Horreur','Mystère'], ['Crime','Drame'], [ 1,-2, 5, 8, 4, 4, 1, 1]) === 'A');
+$far = reco_rank([$mk('shrek', ['Animation','Comédie','Familial'], [-7, 7, 2,-6, 7, 4, 7,-6])], $horrorFan, 6, reco_options_from_neighbours(reco_relative_likes($horrorFan)));
+check('les genres ne font pas recommander un film d\'ADN lointain (Shrek reste loin du fan d\'horreur)', $far === [] || $far[0]['reco']['score'] < 0.1);
+
 // Perf : 5000 candidats × 200 voisins
 $big = []; mt_srand(1);
 for ($i = 0; $i < 200; $i++) $big[] = $n("n$i", ['Horreur','Drame','Comédie'][$i%3] ? [['Horreur','Drame','Comédie'][$i%3]] : [], array_map(fn() => mt_rand(-10,10), $crit), mt_rand(-10,10));
