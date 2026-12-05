@@ -15,20 +15,6 @@ require_once __DIR__ . '/../api/api_oracle.php';
 start_persistent_session();
 
 /**
- * Charge les détails complets d'un film depuis la BDD.
- * Retourne null si inexistant.
- */
-function get_movie_details(int $tmdbId): ?array {
-    $row = db_fetch_one('SELECT * FROM movies WHERE tmdb_id = ?', [$tmdbId]);
-    if (!$row) return null;
-
-    // Désérialise les champs JSON
-    $row['genres']    = $row['genres']    ? json_decode($row['genres'],    true) : [];
-    $row['cast']      = $row['cast_data'] ? json_decode($row['cast_data'], true) : [];
-    return $row;
-}
-
-/**
  * Charge ou crée un film : BDD d'abord, TMDB en fallback.
  * Sauvegarde tous les détails en BDD au premier accès.
  */

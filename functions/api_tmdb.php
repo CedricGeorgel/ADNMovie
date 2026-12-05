@@ -104,57 +104,6 @@ function fetch_tmdb_collection(int $collectionId): ?array {
 }
 
 /**
- * Recherche des films sur TMDB.
- * Retourne un tableau de résultats normalisés, ou [].
- *
- * @param string $query
- * @return array
- */
-function search_tmdb(string $query): array {
-    $url = "https://api.themoviedb.org/3/search/movie"
-         . "?api_key=" . TMDB_API_KEY
-         . "&query=" . urlencode($query)
-         . "&language=fr-FR";
-
-    $response = @file_get_contents($url);
-    if (!$response) return [];
-
-    $data = json_decode($response, true);
-    $results = [];
-
-    foreach ($data['results'] ?? [] as $m) {
-        $results[] = [
-            'id'     => $m['id'],
-            'title'  => $m['title'],
-            'poster' => !empty($m['poster_path'])
-                            ? "https://image.tmdb.org/t/p/w500" . $m['poster_path']
-                            : 'assets/no-poster.svg',
-            'year'   => !empty($m['release_date']) ? (int)substr($m['release_date'], 0, 4) : null,
-            'source' => 'tmdb',
-        ];
-    }
-
-    return $results;
-}
-
-/**
- * Récupère les fournisseurs de streaming pour un film (JustWatch via TMDB).
- *
- * @param int $tmdbId
- * @return array
- */
-function fetch_tmdb_watch_providers(int $tmdbId): array {
-    $url = "https://api.themoviedb.org/3/movie/{$tmdbId}/watch/providers"
-         . "?api_key=" . TMDB_API_KEY;
-
-    $response = @file_get_contents($url);
-    if (!$response) return [];
-
-    $data = json_decode($response, true);
-    return $data['results']['FR'] ?? [];
-}
-
-/**
  * Récupère les détails complets d'une série TV depuis TMDB.
  * Retourne un tableau normalisé, ou null.
  *

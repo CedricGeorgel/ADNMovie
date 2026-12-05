@@ -429,23 +429,6 @@ function update_user_dna($userId) {
 // RATINGS
 // ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Récupère toutes les notes d'un utilisateur.
- */
-function get_user_ratings($userId): array {
-    $rows = db_fetch_all(
-        'SELECT movie_id, scores, like_score, is_liked, rating_weight, context_period, context_slot, rated_at
-         FROM ratings WHERE user_id = ?',
-        [$userId]
-    );
-    $result = [];
-    foreach ($rows as $row) {
-        $row['scores'] = json_decode($row['scores'], true);
-        $result[$row['movie_id']] = $row;
-    }
-    return $result;
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // SÉRIE & SAISON
 // ─────────────────────────────────────────────────────────────────────────────
@@ -675,23 +658,6 @@ function update_user_series_dna(string $userId): void {
             [$userId, $c, round($avg, 4), $strength, $n, round($variance, 4), min($vals), max($vals)]
         );
     }
-}
-
-/**
- * Récupère toutes les notes d'un film.
- */
-function get_movie_ratings($movieId): array {
-    $rows = db_fetch_all(
-        'SELECT user_id, scores, like_score, is_liked, rating_weight, rated_at
-         FROM ratings WHERE movie_id = ?',
-        [$movieId]
-    );
-    $result = [];
-    foreach ($rows as $row) {
-        $row['scores'] = json_decode($row['scores'], true);
-        $result[$row['user_id']] = $row;
-    }
-    return $result;
 }
 
 function refresh_user_backdrop(string $userId): void {

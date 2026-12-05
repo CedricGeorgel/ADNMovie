@@ -102,33 +102,6 @@ function ban_user(string $roomId, string $userId): void {
 // ---------------------------------------------------------------------------
 
 /**
- * Retourne toutes les rooms avec leurs membres et compteurs.
- */
-function get_all_rooms(): array {
-    $rooms = db_fetch_all(
-        'SELECT r.*, u.username AS host_username,
-                (SELECT COUNT(*) FROM room_members rm2 WHERE rm2.room_id = r.id AND rm2.is_banned = 0) AS member_count
-         FROM rooms r
-         LEFT JOIN users u ON u.id = r.host_id
-         ORDER BY r.created_at DESC'
-    );
-
-    foreach ($rooms as &$room) {
-        $room['members'] = array_column(
-            db_fetch_all('SELECT user_id FROM room_members WHERE room_id = ? AND is_banned = 0', [$room['id']]),
-            'user_id'
-        );
-
-        $room['banned_users'] = array_column(
-            db_fetch_all('SELECT user_id FROM room_members WHERE room_id = ? AND is_banned = 1', [$room['id']]),
-            'user_id'
-        );
-    }
-
-    return $rooms;
-}
-
-/**
  * Retourne une room par son ID avec les listes d'utilisateurs.
  */
 function get_room(string $roomId): ?array {
