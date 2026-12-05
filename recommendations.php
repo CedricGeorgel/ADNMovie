@@ -41,6 +41,18 @@ $typeMin         = 5;
 $filmDnaSource   = ($filmVotes   >= $typeMin) ? 'film'   : 'series';
 $seriesDnaSource = ($seriesVotes >= $typeMin) ? 'series' : 'film';
 
+// ── Cache check AVANT génération (pour le loader) ────────────────────────────
+$filmHasCached   = $showRecos && db_fetch_one(
+    "SELECT 1 FROM recommendation_feedback WHERE user_id = ? AND movie_id > 0 AND is_active = 1 AND outcome = 'pending' LIMIT 1",
+    [$userId]
+) !== null;
+$seriesHasCached = $showRecos && db_fetch_one(
+    "SELECT 1 FROM recommendation_feedback WHERE user_id = ? AND movie_id < 0 AND is_active = 1 AND outcome = 'pending' LIMIT 1",
+    [$userId]
+) !== null;
+// Mode abonnements : calculé à la volée, pas de liste mémorisée → pas de loader
+$filmNeedsLoading   = $showRecos && !$onlySubs && !$filmHasCached;
+$seriesNeedsLoading = $showRecos && !$onlySubs && !$seriesHasCached;
 
 $recos       = [];
 $seriesRecos = [];
@@ -216,6 +228,15 @@ $seriesRefreshState = $showRecos ? get_refresh_state($userId, 'series') : ['can_
                 <?php endif; ?>
 
                 <?php /* ── FILMS ─────────────────────────────────────────────── */ ?>
+                <?php if ($filmNeedsLoading): ?>
+                <div id="reco-loading-film" style="padding:40px 0;text-align:center;">
+                    <div style="display:inline-flex;flex-direction:column;align-items:center;gap:14px;">
+                        <div class="reco-loader-dna"></div>
+                        <span style="font-size:0.6rem;letter-spacing:3px;color:var(--text-dim);font-family:monospace;text-transform:uppercase;">Analyse films…</span>
+                    </div>
+                </div>
+                <div id="reco-content-film" style="display:none;">
+                <?php endif; ?>
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px;">
                     <div>
                         <?php if ($filmDnaSource === 'series'): ?>
@@ -258,8 +279,18 @@ $seriesRefreshState = $showRecos ? get_refresh_state($userId, 'series') : ['can_
                 </div>
                 <?php endif; ?>
 
+                <?php if ($filmNeedsLoading): ?></div><!-- /reco-content-film --><?php endif; ?>
 
                 <?php /* ── SÉRIES ────────────────────────────────────────────── */ ?>
+                <?php if ($seriesNeedsLoading): ?>
+                <div id="reco-loading-series" style="padding:40px 0;text-align:center;">
+                    <div style="display:inline-flex;flex-direction:column;align-items:center;gap:14px;">
+                        <div class="reco-loader-dna"></div>
+                        <span style="font-size:0.6rem;letter-spacing:3px;color:var(--text-dim);font-family:monospace;text-transform:uppercase;">Analyse séries…</span>
+                    </div>
+                </div>
+                <div id="reco-content-series" style="display:none;">
+                <?php endif; ?>
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px;">
                     <div>
                         <?php if ($seriesDnaSource === 'film'): ?>
@@ -307,6 +338,7 @@ $seriesRefreshState = $showRecos ? get_refresh_state($userId, 'series') : ['can_
                 </div>
                 <?php endif; ?>
 
+                <?php if ($seriesNeedsLoading): ?></div><!-- /reco-content-series --><?php endif; ?>
 
             <?php endif; ?>
         </section>
