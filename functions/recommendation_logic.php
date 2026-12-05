@@ -3,10 +3,11 @@
  * RECOMMENDATION_LOGIC.PHP — « Résonances » films et séries (page recommendations.php).
  *
  * Moteur : voisins notés (voir reco_predict() dans similarity_core.php). Un contenu est proposé s'il
- * ressemble à des contenus que le spécimen a notés ET aimés, ET s'il est en accord avec tout son ADN
- * (radar, reco_profile_fit). Une partie des cartes est de l'exploration (« cheval de Troie »,
- * reco_explore()) : genre jamais noté, ADN proche de ce qu'il aime. Elle n'est JAMAIS signalée au
- * spécimen (ni badge, ni raison) : seule la colonne is_exploration la trace.
+ * ressemble à des contenus que le spécimen a notés ET aimés, et s'il va dans le sens de son goût appris
+ * (les critères qui font monter SES notes, reco_taste_model). Ses notes sont lues par rapport à sa médiane.
+ * Une partie des cartes est de l'exploration (« cheval de Troie », reco_explore()) : genre jamais noté,
+ * ADN proche de ce qu'il aime. Elle n'est JAMAIS signalée au spécimen (ni badge, ni raison) : seule la
+ * colonne is_exploration la trace.
  *
  * Mode « Uniquement depuis mes abonnements » : même calcul restreint aux contenus disponibles sur ses
  * plateformes (getRecommendationsOnPlatforms), calculé à la volée et non mémorisé.
@@ -53,12 +54,16 @@ function reco_neighbours(string $userId): array {
         $item = $pool['tv:' . (int)$r['series_id']] ?? null;
         if ($item) $out[] = $item + ['like' => (int)$r['like_score']];
     }
-    return $cache[$userId] = $out;
+    // Appréciations lues par rapport à SA médiane (un 3 n'est pas « aimé » pour qui note autour de 4)
+    return $cache[$userId] = reco_relative_likes($out);
 }
 
-/** Pourcentage « MATCH » affiché (50 à 99 %) pour un score de résonance. */
+/**
+ * Pourcentage « MATCH » affiché (55 à 95 %). Le score mémorisé est RELATIF au meilleur candidat du
+ * spécimen (1 = sa meilleure résonance) : l'échelle brute dépend trop de sa façon de noter.
+ */
 function reco_match_percent(float $score): int {
-    return (int)min(99, max(50, round(50 + $score * 49)));
+    return (int)min(95, max(55, round(55 + $score * 40)));
 }
 
 /**
@@ -69,10 +74,10 @@ function reco_profile(string $userId): array {
     static $cache = [];
     if (isset($cache[$userId])) return $cache[$userId];
     foreach (['user_dna', 'user_series_dna'] as $table) {
-        $rows = db_fetch_all("SELECT criterio, avg_score, variance FROM {$table} WHERE user_id = ?", [$userId]);
+        $rows = db_fetch_all("SELECT criterio, avg_score, variance, vote_count FROM {$table} WHERE user_id = ?", [$userId]);
         if (count($rows) >= SIM_MIN_CRITERIA) {
             $profile = [];
-            foreach ($rows as $r) $profile[$r['criterio']] = ['avg' => (float)$r['avg_score'], 'var' => (float)$r['variance']];
+            foreach ($rows as $r) $profile[$r['criterio']] = ['avg' => (float)$r['avg_score'], 'var' => (float)$r['variance'], 'n' => (int)$r['vote_count']];
             return $cache[$userId] = $profile;
         }
     }
@@ -99,6 +104,13 @@ function reco_platform_keys(array $platformIds): array {
         }
     }
     return $keys;
+}
+
+/** Réglages personnels du moteur : goût appris (critères qui comptent + direction), radar si activé. */
+function reco_user_options(string $userId, array $neighbours): array {
+    $opt = ['weights' => reco_learn_weights($neighbours), 'taste_model' => reco_taste_model($neighbours)];
+    if (RECO_PROFILE_POWER > 0) $opt['profile'] = reco_profile($userId);   // radar affiché : désactivé par défaut
+    return $opt;
 }
 
 /** Nombre de cartes d'exploration : taux d'exploration du spécimen (users.exploration_rate), au moins 1. */
@@ -136,17 +148,22 @@ function _reco_select(string $userId, string $type, int $limit, ?array $onlyKeys
     }
     $candidates = array_filter(reco_pool_index(), fn($c) => $keep($c) && ($onlyKeys === null || isset($onlyKeys[$c['key']])));
 
-    // Résonances classiques + exploration (qui ne reprend pas les classiques retenues)
-    $opt     = ['profile' => reco_profile($userId)];
+    // Résonances classiques + exploration (qui ne reprend pas les classiques retenues).
+    // Goût appris : quels critères font monter / baisser SES notes (voir reco_learn_weights).
+    $opt     = reco_user_options($userId, $neighbours);
     $slots   = _reco_explore_slots($userId, $limit);
     $main    = reco_rank($candidates, $neighbours, $limit, $opt);
-    $explore = reco_explore($candidates, $neighbours, $slots, array_slice($main, 0, $limit - $slots), $opt);
+    $best    = $main[0]['reco']['score'] ?? 0.0;
+    // Exploration : au moins la moitié du meilleur score classique (un cheval de Troie, pas un pis-aller)
+    $explore = reco_explore($candidates, $neighbours, $slots, array_slice($main, 0, $limit - $slots),
+                            $opt + ['min_score' => $best * 0.5]);
     $ordered = array_slice($main, 0, $limit - count($explore));
     foreach ($explore as $i => $e) {
         $e['is_exploration'] = true;
         array_splice($ordered, min(2 + 2 * $i, count($ordered)), 0, [$e]);
     }
 
+    $best  = max($best, ...array_map(fn($c) => $c['reco']['score'], $ordered ?: [['reco' => ['score' => 0.0]]]));
     $final = [];
     foreach ($ordered as $c) {
         $isExplo = !empty($c['is_exploration']);
@@ -156,7 +173,7 @@ function _reco_select(string $userId, string $type, int $limit, ?array $onlyKeys
             'title'          => $c['title'],
             'poster'         => $c['poster'],
             'year'           => $c['year'],
-            'score'          => max(0.0, min(1.0, $c['reco']['score'])),
+            'score'          => $best > 0 ? max(0.0, min(1.0, $c['reco']['score'] / $best)) : 0.0,   // relatif au meilleur
             'is_exploration' => $isExplo,
             // Mémorisée pour le débogage seulement : jamais affichée (voir recommendations.php)
             'reason'         => $anchor ? ($isExplo ? 'Exploration depuis « ' : 'Proche de « ') . $anchor['title'] . ' »' : '',
