@@ -1970,34 +1970,6 @@ body.konami-mode img {
 .color-swatch.disabled { cursor:not-allowed; }
 .color-swatch:not(.disabled):hover { transform:scale(1.15);opacity:1; }
 
-/* ── Algorithme ── */
-.algo-section { margin-bottom:56px; }
-.algo-label { font-size:0.58rem;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:var(--text-dim);margin-bottom:8px;display:block; }
-.algo-title { font-size:1.6rem;font-weight:900;letter-spacing:-0.5px;margin-bottom:12px;line-height:1.2; }
-.algo-body { color:var(--text-dim);font-size:0.85rem;line-height:1.7;max-width:640px; }
-.algo-body strong { color:var(--text); }
-.algo-formula { background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px 20px;margin:16px 0;font-family:monospace;font-size:0.78rem;color:#A7C7E7;line-height:1.8; }
-.algo-formula .comment { color:rgba(255,255,255,0.25);font-style:italic; }
-.step-grid { display:grid;grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));gap:16px;margin-top:20px; }
-.step-card { background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:20px; }
-.step-num { font-family:monospace;font-size:0.6rem;color:var(--text-dim);margin-bottom:8px; }
-.step-title { font-size:0.85rem;font-weight:800;margin-bottom:8px; }
-.step-body { font-size:0.73rem;color:var(--text-dim);line-height:1.6; }
-.criteria-table { width:100%;border-collapse:collapse;font-size:0.73rem;margin-top:16px; }
-.criteria-table th { text-align:left;padding:6px 12px;font-size:0.58rem;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid rgba(255,255,255,0.07); }
-.criteria-table td { padding:8px 12px;border-bottom:1px solid rgba(255,255,255,0.04);color:var(--text-dim); }
-.criteria-table td:first-child { color:var(--text);font-weight:800; }
-.pill { display:inline-block;font-size:0.58rem;font-weight:800;padding:2px 8px;border-radius:20px;letter-spacing:1px;text-transform:uppercase; }
-.pill-blue  { background:rgba(167,199,231,0.1);color:#A7C7E7;border:1px solid rgba(167,199,231,0.3); }
-.pill-amber { background:rgba(232,192,122,0.1);color:#E8C07A;border:1px solid rgba(232,192,122,0.3); }
-.pill-green { background:rgba(110,231,183,0.1);color:#6ee7b7;border:1px solid rgba(110,231,183,0.3); }
-.pill-lav   { background:rgba(184,167,231,0.1);color:#B8A7E7;border:1px solid rgba(184,167,231,0.3); }
-.user-stats { display:flex;gap:12px;margin-top:24px;flex-wrap:wrap; }
-.user-stat { background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:12px 18px;text-align:center; }
-.user-stat-val { font-size:1.4rem;font-weight:900;color:#A7C7E7; }
-.user-stat-lab { font-size:0.55rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px; }
-hr.algo-sep { border:none;border-top:1px solid rgba(255,255,255,0.06);margin:48px 0; }
-
 /* ── Fiche film ── */
 .btn-wishlisted { border-color:var(--color-amber) !important;color:var(--color-amber) !important; }
 /* Fond poster fiche : z-index positifs pour éviter les pièges de stacking context */
