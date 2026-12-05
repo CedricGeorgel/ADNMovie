@@ -190,10 +190,3 @@ function get_badge_library() {
         ],
     ];
 }
-
-function render_badge_icon($badgeKey) {
-    $lib = get_badge_library();
-    if (!isset($lib[$badgeKey])) return '';
-    $b = $lib[$badgeKey];
-    return '<i class="fa-solid ' . h($b['icon']) . '" title="' . h($b['label']) . '"></i>';
-}

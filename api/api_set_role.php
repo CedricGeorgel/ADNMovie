@@ -2,7 +2,8 @@
 /**
  * API_SET_ROLE.PHP
  * Modifie le rôle d'un utilisateur (admin uniquement).
- * POST : target_id, role (user|moderator|admin)
+ * Le rôle admin (nommer ou rétrograder) est réservé au superadmin.
+ * POST : target_id, role (user|vip|moderator|admin)
  */
 require_once 'auth_helpers.php';
 start_persistent_session();
@@ -33,6 +34,12 @@ if (!$target) {
 
 if ($target['role'] === 'superadmin') {
     echo json_encode(['success' => false, 'message' => 'Le rôle superadmin ne peut pas être modifié ici.']);
+    exit;
+}
+
+// Nommer un administrateur, ou changer le rôle d'un administrateur : réservé au superadmin.
+if (($newRole === 'admin' || $target['role'] === 'admin') && !has_role('superadmin')) {
+    echo json_encode(['success' => false, 'message' => 'Seul le superadmin peut nommer ou rétrograder un administrateur.']);
     exit;
 }
 

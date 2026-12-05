@@ -1,26 +1,3 @@
-// ── Loaders indépendants par type (film / series) ────────────────────────────
-// Affiché uniquement quand l'algo doit recalculer (aucun pending en cache).
-// Délai : 7s pour les tests — remettre à (3000 + Math.random() * 3000) en prod.
-
-function initRecoLoader(type) {
-    var overlay = document.getElementById('reco-loading-' + type);
-    var content = document.getElementById('reco-content-' + type);
-    if (!overlay || !content) return;
-
-    var delay = 7000; // TODO : remplacer par (3000 + Math.random() * 3000) en prod
-
-    setTimeout(function () {
-        overlay.style.transition = 'opacity 0.5s ease';
-        overlay.style.opacity    = '0';
-        content.style.display    = 'block';
-        setTimeout(function () { overlay.remove(); }, 500);
-    }, delay);
-}
-
-initRecoLoader('film');
-initRecoLoader('series');
-
-
 // ── Skip d'une reco ───────────────────────────────────────────────────────────
 function skipReco(movieId, btn) {
     if (!confirm('Écarter ce spécimen de votre profil ?')) return;

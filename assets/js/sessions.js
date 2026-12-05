@@ -145,6 +145,13 @@ function submitEvent() {
 }
 
 /**
+ * Échappe une valeur relue depuis le DOM (dataset = texte décodé) avant de la réinjecter en HTML.
+ */
+function escSession(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+/**
  * GESTION DES MEMBRES ET DE LA SESSION
  */
 function openManageMembersModal() {
@@ -163,12 +170,12 @@ function openManageMembersModal() {
             membersListHtml += `
                 <li style="display:flex; align-items:center; justify-content:space-between; margin-bottom:15px; padding-bottom:10px; border-bottom:1px solid var(--border);">
                     <div style="display:flex; align-items:center; gap:10px;">
-                        <img alt="" src="${avatar}" onerror="this.src='assets/default-avatar.png'" style="width:40px; height:40px; border-radius:50%; object-fit:cover;">
-                        <span style="font-weight:bold; color:var(--text);">${username}</span>
+                        <img alt="" src="${escSession(avatar)}" onerror="this.src='assets/default-avatar.png'" style="width:40px; height:40px; border-radius:50%; object-fit:cover;">
+                        <span style="font-weight:bold; color:var(--text);">${escSession(username)}</span>
                     </div>
                     <div style="display:flex; gap:10px;">
-                        <button onclick="executeRoomAction('kick', '${userId}')" class="btn-base" style="padding:5px 15px; font-size:0.8rem;">Exclure</button>
-                        <button onclick="executeRoomAction('ban', '${userId}')" class="btn-base" style="padding:5px 15px; font-size:0.8rem; background:var(--red); color:white;">Bannir</button>
+                        <button onclick="executeRoomAction('kick', '${escSession(userId)}')" class="btn-base" style="padding:5px 15px; font-size:0.8rem;">Exclure</button>
+                        <button onclick="executeRoomAction('ban', '${escSession(userId)}')" class="btn-base" style="padding:5px 15px; font-size:0.8rem; background:var(--red); color:white;">Bannir</button>
                     </div>
                 </li>`;
         }

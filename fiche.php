@@ -356,7 +356,7 @@ $ogDescription = h(mb_substr($ogDescBase, 0, 500));
 if (str_starts_with($backdropImage, 'http')) {
     $ogImage = h($backdropImage);
 } elseif (!empty($backdropImage) && $backdropImage !== 'assets/no-poster.svg') {
-    $ogImage = 'https://adnmovie.fr/' . ltrim($backdropImage, '/');
+    $ogImage = h('https://adnmovie.fr/' . ltrim($backdropImage, '/'));
 } else {
     $ogImage = 'https://adnmovie.fr/assets/Icons/Named_logo1.png';
 }

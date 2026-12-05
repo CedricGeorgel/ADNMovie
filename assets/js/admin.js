@@ -1,3 +1,8 @@
+// Échappe une valeur avant insertion dans du HTML (pseudos et avatars choisis par les spécimens).
+function escAdmin(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const data = window.MOOVIE_ADMIN_DATA;
     if (!data) return;
@@ -26,8 +31,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     const shortId = safeId.length > 6 ? safeId.substring(0, 6) : safeId;
 
                     div.innerHTML = `
-                        <img alt="" src="${u.avatar}" class="autocomplete-avatar" onerror="this.src='assets/default-avatar.png'">
-                        <span>${u.username} <small>(${shortId}...)</small></span>
+                        <img alt="" src="${escAdmin(u.avatar)}" class="autocomplete-avatar" onerror="this.src='assets/default-avatar.png'">
+                        <span>${escAdmin(u.username)} <small>(${escAdmin(shortId)}...)</small></span>
                     `;
                     div.onclick = () => {
                         loadUserProfile(u.id, u.username, u.avatar);

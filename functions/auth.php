@@ -75,38 +75,6 @@ function get_users_directory() {
 }
 
 /**
- * Vérifie si un utilisateur possède un badge spécifique.
- * Remplace : in_array($badgeName, $user['badges'])
- *
- * @param string $userId
- * @param string $badgeName
- * @return bool
- */
-function has_badge($userId, string $badgeName): bool {
-    if (!$userId) return false;
-    $row = db_fetch_one(
-        'SELECT 1 FROM user_badges WHERE user_id = ? AND badge_id = ?',
-        [$userId, $badgeName]
-    );
-    return $row !== null;
-}
-
-/**
- * Retourne tous les badges d'un utilisateur.
- *
- * @param string $userId
- * @return array  Liste de badge_id
- */
-function get_user_badges($userId): array {
-    if (!$userId) return [];
-    $rows = db_fetch_all(
-        'SELECT badge_id, earned_at FROM user_badges WHERE user_id = ? ORDER BY earned_at ASC',
-        [$userId]
-    );
-    return array_column($rows, null, 'badge_id');
-}
-
-/**
  * Détruit la session et déconnecte l'utilisateur.
  */
 function logout() {
@@ -122,13 +90,7 @@ function logout() {
     session_destroy();
 
     if (isset($_COOKIE[session_name()])) {
-        setcookie(session_name(), '', [
-            'expires'  => time() - 3600,
-            'path'     => '/',
-            'secure'   => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
-            'httponly' => true,
-            'samesite' => 'Lax',
-        ]);
+        setcookie(session_name(), '', auth_cookie_options(time() - 3600));
     }
     
     header('Location: /index.php');

@@ -266,6 +266,60 @@ function parse_rating_prefs(array $post, array $finalScores): ?array {
 }
 
 /**
+ * Lit le formulaire de notation commun aux films, saisons, séries et épisodes :
+ * critères cochés (active_scores[c]) et leur valeur (scores[c]), appréciation globale
+ * (like_active / like_score, bornée à [-10, 10]) et réponses « plu / neutre / déplu ».
+ * Répond en JSON puis arrête si aucun critère n'est décrit (une appréciation seule ne dit
+ * rien de l'œuvre).
+ *
+ * @return array{scores: array, filled: int, like_score: ?int, is_liked: bool, weight: float, prefs_json: ?string}
+ */
+function rating_form_read_or_exit(array $post, array $criteria): array {
+    $activeScores = $post['active_scores'] ?? [];
+    $rawScores    = $post['scores']        ?? [];
+
+    $likeScore = null;
+    if (isset($post['like_active']) && $post['like_active'] === '1' && isset($post['like_score'])) {
+        $likeScore = max(-10, min(10, (int)$post['like_score']));
+    }
+
+    $finalScores = [];
+    $filledCount = 0;
+    foreach ($criteria as $c) {
+        $val = isset($activeScores[$c]) ? (float)($rawScores[$c] ?? 0) : null;
+        $finalScores[$c] = $val;
+        if ($val !== null) $filledCount++;
+    }
+
+    if ($filledCount === 0) {
+        echo json_encode(['success' => false, 'message' => 'Décrivez au moins un critère pour enregistrer votre note.']);
+        exit;
+    }
+
+    $prefs = parse_rating_prefs($post, $finalScores);
+    return [
+        'scores'     => $finalScores,
+        'filled'     => $filledCount,
+        'like_score' => $likeScore,
+        'is_liked'   => $likeScore !== null && $likeScore > 0,
+        'weight'     => round($filledCount / count($criteria), 2),
+        'prefs_json' => $prefs ? json_encode($prefs) : null,
+    ];
+}
+
+/**
+ * Contexte temporel d'une note : [créneau, période].
+ * Créneau : journee (5 h – 18 h), soiree (18 h – 23 h), nuit. Période : weekend (sam./dim.) ou semaine.
+ */
+function rating_time_context(): array {
+    $h = (int)date('G');
+    $d = (int)date('N');
+    $slot   = ($h >= 5 && $h < 18) ? 'journee' : (($h >= 18 && $h < 23) ? 'soiree' : 'nuit');
+    $period = ($d >= 6) ? 'weekend' : 'semaine';
+    return [$slot, $period];
+}
+
+/**
  * ADN d'un membre calculé à partir de ses notes, sans toucher à la base (pur).
  * Valeur orientée par le goût (oriented_score) ; poids = e^(-TEMPORAL_LAMBDA * jours) x intensité de l'avis.
  * Sert à update_user_dna() et au backtest des résonances (ADN recalculé sans le film testé).
@@ -374,23 +428,6 @@ function update_user_dna($userId) {
 // ─────────────────────────────────────────────────────────────────────────────
 // RATINGS
 // ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Récupère toutes les notes d'un utilisateur.
- */
-function get_user_ratings($userId): array {
-    $rows = db_fetch_all(
-        'SELECT movie_id, scores, like_score, is_liked, rating_weight, context_period, context_slot, rated_at
-         FROM ratings WHERE user_id = ?',
-        [$userId]
-    );
-    $result = [];
-    foreach ($rows as $row) {
-        $row['scores'] = json_decode($row['scores'], true);
-        $result[$row['movie_id']] = $row;
-    }
-    return $result;
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SÉRIE & SAISON
@@ -621,23 +658,6 @@ function update_user_series_dna(string $userId): void {
             [$userId, $c, round($avg, 4), $strength, $n, round($variance, 4), min($vals), max($vals)]
         );
     }
-}
-
-/**
- * Récupère toutes les notes d'un film.
- */
-function get_movie_ratings($movieId): array {
-    $rows = db_fetch_all(
-        'SELECT user_id, scores, like_score, is_liked, rating_weight, rated_at
-         FROM ratings WHERE movie_id = ?',
-        [$movieId]
-    );
-    $result = [];
-    foreach ($rows as $row) {
-        $row['scores'] = json_decode($row['scores'], true);
-        $result[$row['user_id']] = $row;
-    }
-    return $result;
 }
 
 function refresh_user_backdrop(string $userId): void {

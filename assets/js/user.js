@@ -104,10 +104,10 @@ function saveProfile() {
         if (res.success) {
             document.getElementById('mainUsername').innerText = res.username;
             if (res.avatar) document.getElementById('mainAvatar').src = res.avatar;
-            const formattedDesc = newDescription
-                ? newDescription.replace(/\n/g, "<br>")
-                : "Aucune description fournie.";
-            document.getElementById('mainDescription').innerHTML = formattedDesc;
+            // Même rendu que le serveur (nl2br(h(...))) : texte échappé, sauts de ligne en <br>
+            const descEl = document.getElementById('mainDescription');
+            descEl.textContent = newDescription || "Aucune description fournie.";
+            descEl.innerHTML = descEl.innerHTML.replace(/\n/g, "<br>");
             closeModal('editProfileModal');
         } else {
             adnToast(res.message || 'Une erreur est survenue. Veuillez réessayer.');

@@ -6,6 +6,32 @@
 
 // ── Durée de session : 30 jours ───────────────────────────────
 const SESSION_LIFETIME = 60 * 60 * 24 * 30; // 30 jours en secondes
+// Le remember_token n'est renouvelé que s'il lui reste moins de 15 jours
+const REMEMBER_RENEW_BELOW = 60 * 60 * 24 * 15;
+
+/**
+ * Vrai si le visiteur est en HTTPS. Derrière Cloudflare, Apache peut recevoir la requête
+ * en http : le schéma réel du visiteur est alors dans X-Forwarded-Proto (cf. .htaccess).
+ * Un client qui forgerait cet en-tête n'obtiendrait que des cookies Secure pour lui-même.
+ */
+function request_is_https(): bool {
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') return true;
+    return strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+}
+
+/**
+ * Options communes des cookies de connexion (session et remember_token).
+ * $expires : horodatage d'expiration (passé pour effacer le cookie).
+ */
+function auth_cookie_options(int $expires): array {
+    return [
+        'expires'  => $expires,
+        'path'     => '/',
+        'secure'   => request_is_https(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ];
+}
 
 /**
  * Protection CSRF : toute requête qui modifie l'état (hors GET/HEAD/OPTIONS) doit
@@ -69,13 +95,9 @@ function start_persistent_session(): void {
     if (!file_exists($htaccess)) file_put_contents($htaccess, "Deny from all\n");
     session_save_path($savePath);
 
-    session_set_cookie_params([
-        'lifetime' => SESSION_LIFETIME,
-        'path'     => '/',
-        'secure'   => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
-        'httponly' => true,
-        'samesite' => 'Lax',
-    ]);
+    $cookie = auth_cookie_options(0);
+    unset($cookie['expires']);
+    session_set_cookie_params(['lifetime' => SESSION_LIFETIME] + $cookie);
 
     session_start();
 
@@ -128,13 +150,7 @@ function set_remember_token(string $userId): void {
         [$userId, $tokenHash, $expires]
     );
 
-    setcookie('remember_token', $token, [
-        'expires'  => time() + SESSION_LIFETIME,
-        'path'     => '/',
-        'secure'   => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
-        'httponly' => true,
-        'samesite' => 'Lax',
-    ]);
+    setcookie('remember_token', $token, auth_cookie_options(time() + SESSION_LIFETIME));
 }
 
 /**
@@ -164,18 +180,12 @@ function restore_session_from_token(): void {
     $_SESSION['user_id'] = $row['user_id'];
 
     // Renouvelle le cookie de session
-    setcookie(session_name(), session_id(), [
-        'expires'  => time() + SESSION_LIFETIME,
-        'path'     => '/',
-        'secure'   => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
-        'httponly' => true,
-        'samesite' => 'Lax',
-    ]);
+    setcookie(session_name(), session_id(), auth_cookie_options(time() + SESSION_LIFETIME));
 
     // Renouvelle le remember_token seulement si expiration < 15 jours
     // (évite la race condition : on ne détruit pas le token actif entre deux requêtes)
     $remaining = strtotime($row['expires_at']) - time();
-    if ($remaining < 60 * 60 * 24 * 15) {
+    if ($remaining < REMEMBER_RENEW_BELOW) {
         set_remember_token($row['user_id']);
     }
 }
@@ -194,13 +204,7 @@ function clear_remember_token(): void {
             'DELETE FROM remember_tokens WHERE token_hash = ?',
             [hash('sha256', $token)]
         );
-        setcookie('remember_token', '', [
-            'expires'  => time() - 3600,
-            'path'     => '/',
-            'secure'   => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
-            'httponly' => true,
-            'samesite' => 'Lax',
-        ]);
+        setcookie('remember_token', '', auth_cookie_options(time() - 3600));
     }
 }
 

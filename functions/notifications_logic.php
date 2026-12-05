@@ -223,17 +223,6 @@ function mark_read_for_movie(string $userId, string $refId): void {
     );
 }
 
-/**
- * Marque comme lues toutes les notifications de type report (pour les admins).
- */
-function mark_read_for_admin(string $userId): void {
-    db_execute(
-        "UPDATE notifications SET is_read = 1
-         WHERE user_id = ? AND type = 'report' AND is_read = 0",
-        [$userId]
-    );
-}
-
 // ── AMIS & MESSAGES DIRECTS ──────────────────────────────────────────────────
 
 /**

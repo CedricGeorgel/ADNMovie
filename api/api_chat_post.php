@@ -7,6 +7,7 @@ header('Content-Type: application/json');
 require_once __DIR__ . '/../functions/core_db.php';
 require_once __DIR__ . '/../functions/utils.php';
 require_once __DIR__ . '/../functions/moderation.php';
+require_once __DIR__ . '/../functions/rooms_logic.php';
 
 $userId    = $_SESSION['user_id'] ?? null;
 $roomId    = $_POST['room_id']    ?? null;
@@ -14,6 +15,7 @@ $text      = trim($_POST['message']     ?? '');
 $replyToId = (int)($_POST['reply_to_id'] ?? 0) ?: null;
 
 if (!$userId || !$roomId || empty($text)) exit;
+if (!chat_user_is_member($userId, (string)$roomId)) { http_response_code(403); exit; }
 
 $text = censor_content($text)['content'];
 
