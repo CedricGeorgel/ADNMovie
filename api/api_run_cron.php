@@ -24,5 +24,5 @@ try {
     echo json_encode(['success'=>true, 'message'=>'Exécution terminée']);
 } catch (\Throwable $e) {
     ob_end_clean();
-    echo json_encode(['success'=>false, 'message'=>$e->getMessage()]);
+    echo json_encode(['success'=>false, 'message'=>api_error_message($e)]);
 }
