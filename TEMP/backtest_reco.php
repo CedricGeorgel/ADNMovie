@@ -164,7 +164,8 @@ if ($onlyUser !== null) {
 
     $seen  = array_flip(array_column($neighbours, 'key'));
     $cands = array_filter($pool, fn($c) => $c['type'] === 'movie' && !isset($seen[$c['key']]));
-    $ranked = reco_rank($cands, $neighbours, 10, $opt);
+    $scoredAll = reco_score_candidates($cands, $neighbours, $opt);
+    $ranked    = reco_rank_scored($scoredAll, 10, $opt);
     $best   = $ranked[0]['reco']['score'] ?? 0;
     echo "\nTop 10 films recommandés (réglages actuels) :\n";
     foreach ($ranked as $c) {
@@ -173,6 +174,10 @@ if ($onlyUser !== null) {
             implode('/', $c['genres']), $c['reco']['taste'], $c['reco']['closeness'], $c['reco']['direction'], $c['reco']['saga'],
             $c['reco']['audience'] ?? 1, $c['tmdb_votes'] ?? '?');
     }
+    $b = reco_pick_serie_b($scoredAll, array_slice($ranked, 0, 4));
+    echo "\nSérie B (invisible pour le spécimen) : " . ($b
+        ? sprintf("%s %s — résonance brute %.2f, qualité × notoriété %.2f (%s votes TMDB)", $b['title'], $b['year'] ?? '?', $b['reco']['raw'], $b['reco']['audience'], $b['tmdb_votes'] ?? '?')
+        : 'aucune ne résonne assez') . "\n";
     echo "\nExploration (invisible pour le spécimen) :\n";
     foreach (reco_explore($cands, $neighbours, 3, array_slice($ranked, 0, 5), $opt + ['min_score' => $best * 0.5]) as $c) {
         printf("  %-40s [%s]  score %.2f\n", mb_substr($c['title'], 0, 40), implode('/', $c['genres']), $c['reco']['score']);

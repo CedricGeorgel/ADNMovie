@@ -5,7 +5,7 @@
  *
  *   ?type=notes       → toutes les notes (films + séries) : critères, plu/déplu, ADN communauté
  *   ?type=resonances  → ce que le Séquenceur recommande à chacun AUJOURD'HUI (10 films, catalogue complet,
- *                       exploration comprise et signalée ici seulement), avec l'ADN des films proposés
+ *                       exploration et « série B » comprises et signalées ici seulement), avec l'ADN et l'audience TMDB
  *   ?type=gout        → goût appris de chacun : point neutre, importance et sens de chaque critère
  */
 require_once __DIR__ . '/auth_helpers.php';
@@ -43,15 +43,16 @@ while (ob_get_level() > 0) ob_end_flush();   // les lignes partent au fil du cal
 if ($type === 'resonances') {
     $pool = reco_pool_index();
     $out  = export_csv_start("adnmovie_resonances_tous_{$date}.csv");
-    $header = ['user_id', 'rang', 'exploration', 'tmdb_id', 'titre', 'annee', 'genres', 'realisateur', 'match_pct'];
+    $header = ['user_id', 'rang', 'exploration', 'serie_b', 'tmdb_id', 'titre', 'annee', 'genres', 'realisateur', 'match_pct', 'tmdb_note', 'tmdb_votes'];
     foreach (CRITERIA as $c) $header[] = 'adn_' . $c;
     $header[] = 'adn_nb_votes';
     export_put($out, $header);
     foreach ($users as $uid) {
         foreach (_reco_select((string)$uid, 'movie', 10) as $pos => $r) {
             $item = $pool['movie:' . (int)$r['id']] ?? [];
-            $line = [$uid, $pos + 1, $r['is_exploration'] ? 1 : 0, $r['id'], $r['title'], $r['year'] ?? '',
-                     implode(', ', $item['genres'] ?? []), $item['people'] ?? '', reco_match_percent((float)$r['score'])];
+            $line = [$uid, $pos + 1, $r['is_exploration'] ? 1 : 0, !empty($r['is_serie_b']) ? 1 : 0, $r['id'], $r['title'], $r['year'] ?? '',
+                     implode(', ', $item['genres'] ?? []), $item['people'] ?? '', reco_match_percent((float)$r['score']),
+                     export_num($item['tmdb_avg'] ?? null), $item['tmdb_votes'] ?? ''];
             foreach (CRITERIA as $c) $line[] = export_num($item['dna'][$c] ?? null);
             $line[] = !empty($item['samples']) ? max($item['samples']) : '';
             export_put($out, $line);
