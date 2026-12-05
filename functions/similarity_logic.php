@@ -123,12 +123,11 @@ function get_movie_saga(int $tmdbId): ?array {
         );
     }
 
-    // Tous les films de la saga, par date de sortie, y compris celui qu'on regarde (repéré par is_current)
+    // Tous les films de la saga, par date de sortie, y compris celui qu'on regarde
     $out = [];
     foreach ($parts as $p) {
         $l = $local[$p['id']] ?? null;
         $out[] = [
-            'is_current'   => $p['id'] === $tmdbId,
             'id'           => $p['id'],
             'title'        => ($l && !empty($l['title']))  ? $l['title']  : $p['title'],
             'poster'       => ($l && !empty($l['poster'])) ? $l['poster'] : $p['poster'],
