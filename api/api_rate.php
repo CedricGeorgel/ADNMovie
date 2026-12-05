@@ -81,39 +81,11 @@ if ($contentKind === 'tv') {
         exit;
     }
 
-    $active_scores = $_POST['active_scores'] ?? [];
-    $raw_scores    = $_POST['scores']        ?? [];
-
-    $likeActive = isset($_POST['like_active']) && $_POST['like_active'] === '1';
-    $likeScore  = null;
-    if ($likeActive && isset($_POST['like_score'])) {
-        $likeScore = max(-10, min(10, (int)$_POST['like_score']));
-    }
-    $isLiked = $likeScore !== null && $likeScore > 0;
-
-    $finalScores = [];
-    $filledCount = 0;
-    foreach ($criteria as $c) {
-        $val = isset($active_scores[$c]) ? (float)$raw_scores[$c] : null;
-        $finalScores[$c] = $val;
-        if ($val !== null) $filledCount++;
-    }
-
-    // Au moins un critère décrit : sinon la note n'est pas prise (une appréciation seule ne dit rien de l'œuvre)
-    if ($filledCount === 0) {
-        echo json_encode(['success' => false, 'message' => 'Décrivez au moins un critère pour enregistrer votre note.']);
-        exit;
-    }
-
-    $weight = $filledCount > 0 ? round($filledCount / count($criteria), 2) : 0.1;
-    $prefs     = parse_rating_prefs($_POST, $finalScores);
-    $prefsJson = $prefs ? json_encode($prefs) : null;
+    ['scores' => $finalScores, 'filled' => $filledCount, 'like_score' => $likeScore, 'is_liked' => $isLiked,
+     'weight' => $weight, 'prefs_json' => $prefsJson] = rating_form_read_or_exit($_POST, $criteria);
 
     // Contexte temporel
-    $h      = (int)date('G');
-    $d      = (int)date('N');
-    $slot   = ($h >= 5 && $h < 18) ? 'journee' : (($h >= 18 && $h < 23) ? 'soiree' : 'nuit');
-    $period = ($d >= 6) ? 'weekend' : 'semaine';
+    [$slot, $period] = rating_time_context();
 
     try {
         db_begin();
@@ -267,38 +239,10 @@ if ($action === 'seen' || $action === 'liked') {
 
 // ── ACTION : rate ─────────────────────────────────────────────────────────
 
-$active_scores = $_POST['active_scores'] ?? [];
-$raw_scores    = $_POST['scores']        ?? [];
+['scores' => $finalScores, 'filled' => $filledCount, 'like_score' => $likeScore, 'is_liked' => $isLiked,
+ 'weight' => $weight, 'prefs_json' => $prefsJson] = rating_form_read_or_exit($_POST, $criteria);
 
-$likeActive = isset($_POST['like_active']) && $_POST['like_active'] === '1';
-$likeScore  = null;
-if ($likeActive && isset($_POST['like_score'])) {
-    $likeScore = max(-10, min(10, (int)$_POST['like_score']));
-}
-$isLiked = $likeScore !== null && $likeScore > 0;
-
-$finalScores = [];
-$filledCount = 0;
-foreach ($criteria as $c) {
-    $val = isset($active_scores[$c]) ? (float)$raw_scores[$c] : null;
-    $finalScores[$c] = $val;
-    if ($val !== null) $filledCount++;
-}
-
-// Au moins un critère décrit : sinon la note n'est pas prise (une appréciation seule ne dit rien de l'œuvre)
-if ($filledCount === 0) {
-    echo json_encode(['success' => false, 'message' => 'Décrivez au moins un critère pour enregistrer votre note.']);
-    exit;
-}
-
-$weight = $filledCount > 0 ? round($filledCount / count($criteria), 2) : 0.1;
-$prefs     = parse_rating_prefs($_POST, $finalScores);
-$prefsJson = $prefs ? json_encode($prefs) : null;
-
-$h      = (int)date('G');
-$d      = (int)date('N');
-$slot   = ($h >= 5 && $h < 18) ? 'journee' : (($h >= 18 && $h < 23) ? 'soiree' : 'nuit');
-$period = ($d >= 6) ? 'weekend' : 'semaine';
+[$slot, $period] = rating_time_context();
 
 try {
     db_begin();
