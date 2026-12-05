@@ -39,7 +39,6 @@
         .then(function (res) {
             if (!res.ok || !res.body || !res.body.success) throw new Error((res.body && res.body.message) || 'échec');
             if (card) leave(card);
-            if (window.adnToast) window.adnToast('Lecture terminée : elle reviendra si vous la reprenez.', 'info');
         })
         .catch(function () {
             btn.disabled = false;
