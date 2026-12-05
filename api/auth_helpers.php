@@ -10,10 +10,13 @@ const SESSION_LIFETIME = 60 * 60 * 24 * 30; // 30 jours en secondes
 const REMEMBER_RENEW_BELOW = 60 * 60 * 24 * 15;
 
 /**
- * Vrai si la requête est arrivée en HTTPS.
+ * Vrai si le visiteur est en HTTPS. Derrière Cloudflare, Apache peut recevoir la requête
+ * en http : le schéma réel du visiteur est alors dans X-Forwarded-Proto (cf. .htaccess).
+ * Un client qui forgerait cet en-tête n'obtiendrait que des cookies Secure pour lui-même.
  */
 function request_is_https(): bool {
-    return !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') return true;
+    return strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
 }
 
 /**
