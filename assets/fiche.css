@@ -77,8 +77,6 @@
 .fiche-section { margin-top: 34px; }
 .fiche-section__title { margin-bottom: 14px; }
 .fiche-section__suffix { color: var(--text-dim); font-weight: 600; letter-spacing: 1px; }
-/* Dans la saga : le film dont on lit la fiche est cerné */
-.movie-card.is-current { outline: 2px solid var(--pastel-blue); outline-offset: 3px; border-radius: 12px; }
 .fiche-below .fiche-section:first-child { margin-top: 0; }
 
 /* Lignes défilantes : les arrows viennent de h-scroll.js ; on neutralise ici le décalage de la scrollbar */

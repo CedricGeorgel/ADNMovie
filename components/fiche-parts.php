@@ -109,7 +109,6 @@ function fiche_render_movie_row(string $title, array $items, ?string $suffix = n
                     'show_meta'    => true,
                     'show_badges'  => false,
                     'content_type' => $item['content_type'] ?? 'movie',
-                    'is_current'   => !empty($item['is_current']),
                 ]);
             endforeach; ?>
         </div>
