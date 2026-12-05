@@ -226,32 +226,22 @@ function check_and_award_achievements(string $userId): array {
         $dnaRows = db_fetch_all('SELECT criterio, avg_score FROM user_dna WHERE user_id = ?', [$userId]);
         $dna = array_column($dnaRows, 'avg_score', 'criterio');
 
-        if (($dna['complexite'] ?? 0) >= 9)  $award('DNA_COMPLEX_HIGH');
-        if (($dna['complexite'] ?? 0) <= -9) $award('DNA_COMPLEX_LOW');
+        // Chaque critère actuel (functions/criteria.php) : un badge à chaque extrémité.
+        // Le score du membre est son GOÛT : +9 = il adore la borne « positive », −9 = la borne « négative ».
+        $trait = function (string $key, ?string $badgeHigh, ?string $badgeLow) use ($dna, $award): void {
+            $v = (float)($dna[$key] ?? 0);
+            if ($badgeHigh !== null && $v >= 9)  $award($badgeHigh);
+            if ($badgeLow  !== null && $v <= -9) $award($badgeLow);
+        };
 
-        if (($dna['vraissemblance'] ?? 0) >= 9)  $award('DNA_REAL_HIGH');
-        if (($dna['vraissemblance'] ?? 0) <= -9) $award('DNA_REAL_LOW');
-
-        if (($dna['effroi'] ?? 0) >= 9)  $award('DNA_FEAR_HIGH');
-        if (($dna['effroi'] ?? 0) <= -9) $award('DNA_FEAR_LOW');
-
-        if (($dna['aventure'] ?? 0) >= 9)  $award('DNA_ADV_HIGH');
-        if (($dna['aventure'] ?? 0) <= -9) $award('DNA_ADV_LOW');
-
-        if (($dna['rythme'] ?? 0) >= 9)  $award('ADRENALINE');
-        if (($dna['rythme'] ?? 0) <= -9) $award('DNA_PACE_LOW');
-
-        if (($dna['suspense'] ?? 0) >= 9)  $award('DNA_SUSP_HIGH');
-        if (($dna['suspense'] ?? 0) <= -9) $award('DNA_SUSP_LOW');
-
-        if (($dna['vibe'] ?? 0) >= 9)  $award('DNA_VIBE_HIGH');
-        if (($dna['vibe'] ?? 0) <= -9) $award('DNA_VIBE_LOW');
-
-        if (($dna['esthetique'] ?? 0) >= 9)  $award('ESTHETE');
-        if (($dna['esthetique'] ?? 0) <= -9) $award('DNA_AES_LOW');
-
-        if (($dna['sentiment'] ?? 0) >= 9)  $award('DNA_FEEL_HIGH');
-        if (($dna['sentiment'] ?? 0) <= -9) $award('DNA_FEEL_LOW');
+        $trait('complexite',    'DNA_COMPLEX_HIGH', 'DNA_COMPLEX_LOW');  // Complexe / Limpide
+        $trait('coherence',     'DNA_REAL_HIGH',    'DNA_REAL_LOW');     // Ancré dans le réel / Hors du réel
+        $trait('malaise',       'DNA_FEAR_HIGH',    'DNA_FEAR_LOW');     // Dérangeant / Réconfortant
+        $trait('depaysement',   'DNA_ADV_HIGH',     'DNA_ADV_LOW');      // Dépaysant / Familier
+        $trait('dynamique',     'ADRENALINE',       'DNA_PACE_LOW');     // Haletant / Contemplatif
+        $trait('previsibilite', 'DNA_SUSP_LOW',     'DNA_SUSP_HIGH');    // Prévisible / Imprévisible (sens inversé : Algorithme Stable aime le prévisible)
+        $trait('intensite',     'DNA_FEEL_HIGH',    'DNA_FEEL_LOW');     // Bouleversant / Distant
+        $trait('stylisation',   'ESTHETE',          'DNA_AES_LOW');      // Très stylisé / Brut, naturaliste
     }
 
     return $newBadges;
