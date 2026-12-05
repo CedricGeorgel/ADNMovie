@@ -653,29 +653,59 @@ function reco_shuffle(array $items, ?callable $rand = null): array {
 // ─────────────────────────────────────────────────────────────────────────────
 // EXPLORATION — « cheval de Troie » (jamais signalée au spécimen)
 // ─────────────────────────────────────────────────────────────────────────────
-// Un contenu d'un genre que le spécimen n'a jamais noté, mais dont l'ADN ressemble à ce qu'il aime :
-// l'expérience qu'il recherche, dans un emballage nouveau. Il n'est pas signalé comme tel (le dire
-// casserait le principe) : il apparaît parmi les autres résonances, avec son pourcentage.
-// L'ancienne version prenait le contenu le plus EXTRÊME sur les critères où le spécimen n'a pas d'avis,
-// sans regarder s'il ressemblait à quoi que ce soit d'aimé → Shrek chez un fan d'horreur.
+// Le même cœur, dans un autre emballage : un contenu FIDÈLE au spécimen sur ses critères décisifs (ceux qui
+// font monter ses notes, appris par reco_learn_weights) mais DIFFÉRENT de tout ce qu'il a aimé sur ceux qui
+// le laissent indifférent. Ex. : décisifs imprévisibilité + malaise, indifférents rythme + dépaysement →
+// un thriller lent et dépaysant plutôt qu'un énième polar nerveux.
+// Avant : « un genre jamais noté » → pour presque tout le monde, des westerns. Ce critère d'étiquette ne sert
+// plus qu'en repli, quand on n'a encore rien appris du spécimen.
 
-const RECO_EXPLORE_NOVELTY = 0.6;   // genres du contenu majoritairement jamais notés (Horreur+Crime ≠ exploration pour un fan d'horreur)
+const RECO_EXPLORE_NOVELTY       = 0.6;  // repli (rien d'appris) : genres du contenu majoritairement jamais notés
+const RECO_EXPLORE_INDIFF_WEIGHT = 0.1;  // poids des critères indifférents pour juger la fidélité du « cœur »
+const RECO_EXPLORE_SIGMA         = 3.0;  // écart (points) sur les critères indifférents pour être « autre chose »
+const RECO_EXPLORE_MIN_NOVELTY   = 0.35; // nouveauté minimale (0 = déjà vu, 1 = rien de tel parmi ses films aimés)
 
 /**
- * Meilleurs contenus « d'exploration » : genres nouveaux, ADN proche de contenus aimés.
- * La ressemblance ignore les genres (sinon un genre nouveau serait mécaniquement pénalisé) ;
- * $opt['min_score'] : score minimal (l'appelant passe une fraction du meilleur score classique).
+ * Nouveauté d'un contenu sur les critères indifférents : 1 − proximité au film aimé le plus proche sur ces
+ * seuls critères. 0 = il a déjà aimé exactement ce genre d'emballage ; ~1 = rien de tel dans ce qu'il a aimé.
+ */
+function reco_explore_novelty(array $cand, array $liked, array $indiff): float {
+    $best = INF;
+    foreach ($liked as $n) {
+        $sum = 0.0; $k = 0;
+        foreach ($indiff as $c) {
+            if (!isset($cand['dna'][$c], $n['dna'][$c])) continue;
+            $sum += ((float)$cand['dna'][$c] - (float)$n['dna'][$c]) ** 2; $k++;
+        }
+        if ($k > 0) $best = min($best, $sum / $k);
+    }
+    if ($best === INF) return 0.0;
+    return 1.0 - exp(-$best / (2 * RECO_EXPLORE_SIGMA ** 2));
+}
+
+/**
+ * Meilleurs contenus d'exploration (voir en-tête). Les suites de sagas notées en sont exclues (ce n'est pas
+ * explorer). $opt['min_score'] : fidélité minimale (l'appelant passe une fraction du meilleur score classique).
  *
- * @param array $taken contenus déjà retenus (résonances classiques) : exclus, et comptés pour le
- *                     plafond SIM_PER_COLLECTION_CAP par saga
+ * @param array $taken contenus déjà retenus : exclus, et comptés pour le plafond SIM_PER_COLLECTION_CAP par saga
  * @return array candidats triés, enrichis de 'reco' (sortie de reco_predict) et 'novelty'
  */
 function reco_explore(array $candidates, array $neighbours, int $limit, array $taken = [], array $opt = []): array {
     if ($limit <= 0 || !$neighbours) return [];
     $minScore = $opt['min_score'] ?? 0.0;
+    $audience = $opt['audience'] ?? true;
+    $weights  = $opt['weights'] ?? [];
 
-    $known = [];
+    // Critères décisifs / indifférents (goût appris). Sans rien d'appris : repli sur les genres jamais notés.
+    $indiff = array_keys(array_filter($weights, fn($w) => $w < 1.0));
+    $byDna  = count($weights) - count($indiff) >= 2 && count($indiff) >= 2;
+    $coreW  = $byDna ? array_map(fn($w) => $w >= 1.0 ? $w : RECO_EXPLORE_INDIFF_WEIGHT, $weights) : $weights;
+    $liked  = array_values(array_filter($neighbours, fn($n) => ($n['w'] ?? ((float)$n['like'] / 10)) >= 0.3));
+    if ($byDna && !$liked) return [];
+    $known  = [];
     foreach ($neighbours as $n) foreach ($n['genres'] ?? [] as $g) $known[$g] = true;
+    $sagas  = $opt['sagas'] ?? [];
+
     $exclude = array_flip(array_column($taken, 'key'));
     $perCollection = [];
     foreach ($taken as $t) {
@@ -683,25 +713,32 @@ function reco_explore(array $candidates, array $neighbours, int $limit, array $t
         if ($cid > 0) $perCollection[$cid] = ($perCollection[$cid] ?? 0) + 1;
     }
 
-    $audience = $opt['audience'] ?? true;
     $scored = [];
     foreach ($candidates as $c) {
         if (isset($exclude[$c['key'] ?? ''])) continue;
+        if (isset($sagas[(int)($c['collection_id'] ?? 0)])) continue;          // suite d'une saga notée
         if ($audience && !reco_is_eligible($c, $opt['today'] ?? null)) continue;
-        $genres = $c['genres'] ?? [];
-        if (!$genres) continue;
-        $novelty = count(array_filter($genres, fn($g) => !isset($known[$g]))) / count($genres);
-        if ($novelty < RECO_EXPLORE_NOVELTY) continue;
 
-        $p = reco_predict($c, $neighbours, ['w_genre' => 0.0] + $opt);
+        if ($byDna) {
+            $novelty = reco_explore_novelty($c, $liked, $indiff);
+        } else {
+            $genres = $c['genres'] ?? [];
+            if (!$genres) continue;
+            $novelty = count(array_filter($genres, fn($g) => !isset($known[$g]))) / count($genres);
+        }
+        if ($novelty < ($byDna ? RECO_EXPLORE_MIN_NOVELTY : RECO_EXPLORE_NOVELTY)) continue;
+
+        // Fidélité du cœur : ressemblance sur les critères décisifs seulement, sans étiquettes ni bonus de saga
+        $p = reco_predict($c, $neighbours, ['w_genre' => 0.0, 'weights' => $coreW, 'sagas' => []] + $opt);
         if ($p === null || $p['score'] <= 0) continue;
         if ($audience) $p['score'] *= ($p['audience'] = reco_audience_factor($c));
         if ($p['score'] < $minScore) continue;
         $c['reco']    = $p;
         $c['novelty'] = $novelty;
+        $c['explore'] = $p['score'] * ($byDna ? $novelty : 1.0);
         $scored[] = $c;
     }
-    usort($scored, fn($a, $b) => $b['reco']['score'] <=> $a['reco']['score']);
+    usort($scored, fn($a, $b) => $b['explore'] <=> $a['explore']);
 
     $out = [];
     foreach ($scored as $c) {
