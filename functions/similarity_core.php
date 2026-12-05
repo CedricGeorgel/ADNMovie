@@ -74,23 +74,27 @@ function sim_genre_similarity(array $a, array $b): ?float {
 /**
  * Proximité ADN sur les critères COMMUNS uniquement (avant : un critère manquant comptait 0).
  * Distance RMS passée dans une gaussienne, pondérée par la confiance du candidat.
+ * $weights (optionnel, [criterio => poids]) : importance de chaque critère (goût appris du spécimen).
  * Retourne [0..1] ; null si pas assez de critères communs.
  */
-function sim_dna_similarity(array $ref, array $cand, array $candSamples = [], float $sigma = SIM_DNA_SIGMA): ?float {
+function sim_dna_similarity(array $ref, array $cand, array $candSamples = [], float $sigma = SIM_DNA_SIGMA, array $weights = []): ?float {
     $sumSq = 0.0;
+    $wSum  = 0.0;
     $n     = 0;
     $confSum = 0.0;
     foreach ($ref as $k => $rv) {
         if (!isset($cand[$k])) continue;
         $d = (float)$rv - (float)$cand[$k];
-        $sumSq += $d * $d;
+        $w = (float)($weights[$k] ?? 1.0);
+        $sumSq += $w * $d * $d;
+        $wSum  += $w;
         $n++;
         $s = (float)($candSamples[$k] ?? 3);
         $confSum += $s / ($s + 2.0);   // 1 vote ≈ 0.33, 3 votes = 0.6, 10 votes ≈ 0.83
     }
-    if ($n < SIM_MIN_CRITERIA) return null;
+    if ($n < SIM_MIN_CRITERIA || $wSum <= 0) return null;
 
-    $rms       = sqrt($sumSq / $n);
+    $rms       = sqrt($sumSq / $wSum);
     $proximity = exp(-($rms * $rms) / (2 * $sigma * $sigma));
 
     // Un ADN issu d'un seul vote est bruité : on atténue (jusqu'à -35%) sans l'exclure
@@ -192,46 +196,164 @@ function sim_rank(array $ref, array $candidates, int $limit = 12): array {
 // RECOMMANDATIONS PERSONNELLES — « voisins notés »
 // ─────────────────────────────────────────────────────────────────────────────
 // Un contenu est recommandé s'il remplit DEUX conditions :
-//   1. il ressemble (ADN complet + réalisateur) à des contenus que le spécimen a notés ET aimés ;
-//   2. il est en accord avec TOUT l'ADN du spécimen (son radar), pas seulement avec un film isolé :
-//      avoir aimé un Ghibli ne doit pas transformer les résonances en catalogue d'animation.
+//   1. il ressemble (ADN + réalisateur) à des contenus que le spécimen a notés ET aimés ;
+//   2. il est en accord avec l'ADN du spécimen (son radar), pas seulement avec un film isolé.
+// Les deux comparaisons sont pondérées par le GOÛT APPRIS (reco_learn_weights) : les critères qui font
+// réellement monter ou baisser SES notes comptent, ceux qui le laissent indifférent ne contraignent rien.
+// Ex. : rythme indifférent, imprévisibilité décisive → Mononoké (lent, imprévisible) passe, une comédie
+// prévisible non. Les appréciations sont lues par rapport à SA médiane (reco_relative_likes) : pour qui
+// note autour de 4, un 3 est un « bof », pas un « aimé ».
 // Les genres (« étiquettes ») ne comptent pas dans la ressemblance : la promesse du site est l'ADN.
-// Avant, on comparait le contenu au profil moyen critère par critère avec un écart plafonné : un film
-// opposé sur le malaise ne perdait qu'1/8 du score (Shrek chez un fan d'horreur). Ici l'écart est
-// mesuré sur le vecteur complet.
 
 const RECO_W_DNA       = 0.65;  // proximité ADN (vecteur complet)
 const RECO_W_GENRE     = 0.0;   // genres : hors calcul (promesse « pas d'étiquettes ») ; testé à 0.27 dans le backtest
 const RECO_W_PEOPLE    = 0.08;  // même réalisateur / créateur
 const RECO_K           = 8;     // nombre de voisins notés consultés
 const RECO_CLOSE_N     = 3;     // il faut plusieurs voisins proches, pas une coïncidence isolée
-const RECO_MIN_SCORE   = 0.20;  // en dessous : pas recommandé (mieux vaut moins de cartes que des cartes fausses)
+const RECO_REL_FLOOR   = 0.35;  // pas de seuil absolu : on garde ce qui fait au moins 35 % du meilleur candidat
+                                // (avant : 0.20 fixe → page vide pour un spécimen qui note autour de 4)
 const RECO_CROSS_TYPE  = 0.85;  // un film comparé à une série notée compte un peu moins
 const RECO_DNA_SIGMA   = 2.0;   // plus exigeant que « Dans le même genre » (3.0) : il faut vraiment ressembler.
                                 // Backtest du 05/12/2026 (9 spécimens, 188 notes) : meilleure AUC (0.707 ;
                                 // ancien moteur 0.352), P@6 94 %, 3 % de faux pas — voir TEMP/backtest_reco.php
 const RECO_SHARPNESS   = 4;     // poids d'un voisin = proximité^4 : les plus proches décident du goût
 const RECO_PROFILE_SPREAD = 2.0; // tolérance minimale (points) autour de chaque moyenne du radar
-const RECO_PROFILE_POWER  = 2.0; // score final = ressemblance × accord_profil^POWER (2 : un Ghibli isolé ne suffit pas)
+const RECO_PROFILE_POWER  = 0.0; // accord avec le radar AFFICHÉ : désactivé (0). Le radar est bâti sur 2-3 critères décrits par
+                                 // film : il écrasait des coups de cœur (Mononoké 52e/63). Remplacé par la direction du goût.
+const RECO_DIRECTION_WEIGHT = 0.15; // score = ressemblance aux contenus aimés + 0.15 × direction du goût (reco_taste_direction)
+const RECO_PROFILE_PRIOR_VAR = 16.0; // variance « normale » d'un critère (écart-type 4) …
+const RECO_PROFILE_PRIOR_N   = 5;    // … qui compte pour 5 films : un critère décrit sur 7 films n'est pas une certitude
+const RECO_WEIGHTS_PRIOR_N   = 15;   // goût appris : sous ~15 notes, on reste proche de « tous les critères à égalité »
+const RECO_WEIGHT_MIN        = 0.15; // un critère indifférent garde un poids minimal (jamais totalement ignoré)
+const RECO_WEIGHTS_POWER     = 2.0;  // importance = |corrélation|^2 : les critères décisifs dominent nettement
+
+/**
+ * Direction du goût : pour chaque critère, dans quel SENS il fait monter les notes du spécimen
+ * (corrélation signée entre l'ADN communautaire de ses contenus et ses appréciations relatives),
+ * réduite quand il y a peu de notes. Ex. : prévisibilité −0,41 → « moins c'est prévisible, plus il aime ».
+ *
+ * @return array [criterio => ['r' => corrélation réduite, 'mean' => moyenne de ses contenus, 'sd' => dispersion]]
+ */
+function reco_taste_model(array $neighbours): array {
+    $byCrit = [];
+    foreach ($neighbours as $n) {
+        if (!isset($n['w'])) continue;
+        foreach ($n['dna'] ?? [] as $c => $v) $byCrit[$c][] = [(float)$v, (float)$n['w']];
+    }
+    $alpha = count($neighbours) / (count($neighbours) + RECO_WEIGHTS_PRIOR_N);
+    $model = [];
+    foreach ($byCrit as $c => $pairs) {
+        $m = count($pairs);
+        if ($m < 5) continue;
+        $mx = array_sum(array_column($pairs, 0)) / $m;
+        $my = array_sum(array_column($pairs, 1)) / $m;
+        $cov = $vx = $vy = 0.0;
+        foreach ($pairs as [$x, $y]) { $cov += ($x - $mx) * ($y - $my); $vx += ($x - $mx) ** 2; $vy += ($y - $my) ** 2; }
+        if ($vx <= 0 || $vy <= 0) continue;
+        $model[$c] = ['r' => $alpha * $cov / sqrt($vx * $vy), 'mean' => $mx, 'sd' => max(1.0, sqrt($vx / $m))];
+    }
+    return $model;
+}
+
+/**
+ * Score de direction : un contenu va-t-il dans le sens de ce qui fait monter les notes du spécimen ?
+ * Écart plafonné à ±2 dispersions par critère : on n'extrapole pas loin de ce qu'il a vu
+ * (sinon un fan d'horreur dont les « moins bons » sont les plus dérangeants recevrait Shrek en bonus).
+ */
+function reco_taste_direction(array $dna, array $model): float {
+    $s = 0.0;
+    foreach ($model as $c => $p) {
+        if (!isset($dna[$c])) continue;
+        $s += $p['r'] * max(-2.0, min(2.0, ((float)$dna[$c] - $p['mean']) / $p['sd']));
+    }
+    return $s;
+}
+
+/**
+ * Appréciations lues par rapport au spécimen : (note − point neutre) / sa dispersion, bornée à [-1, +1].
+ * Point neutre = sa médiane, mais jamais au-dessus de 5 : on corrige les notes sévères (médiane 4 → un 3
+ * est un « bof »), sans transformer le 6/10 d'un spécimen enthousiaste en déception.
+ * Chaque voisin reçoit 'w' (utilisé par reco_predict à la place de like/10).
+ */
+function reco_relative_likes(array $neighbours): array {
+    if (!$neighbours) return $neighbours;
+    $likes = array_map(fn($n) => (float)$n['like'], $neighbours);
+    sort($likes);
+    $m      = count($likes);
+    $median = $m % 2 ? $likes[intdiv($m, 2)] : ($likes[$m / 2 - 1] + $likes[$m / 2]) / 2;
+    $mean   = array_sum($likes) / $m;
+    $sd     = sqrt(array_sum(array_map(fn($x) => ($x - $mean) ** 2, $likes)) / $m);
+    $scale  = max(2.0, 1.5 * $sd);           // ±1,5 écart-type ≈ coup de cœur / raté
+    $center = min($median, 5.0);
+    foreach ($neighbours as &$n) $n['w'] = max(-1.0, min(1.0, ((float)$n['like'] - $center) / $scale));
+    unset($n);
+    return $neighbours;
+}
+
+/**
+ * Goût appris : importance de chaque critère pour CE spécimen, d'après le lien entre l'ADN des contenus
+ * qu'il a notés et ses appréciations relatives (|corrélation|). Ramené à une moyenne de 1, et tiré vers
+ * « tous égaux » quand il y a peu de notes (RECO_WEIGHTS_PRIOR_N).
+ *
+ * @param array $neighbours voisins avec 'dna' et 'w' (reco_relative_likes)
+ * @return array [criterio => poids], vide si rien à apprendre (alors : tous égaux)
+ */
+function reco_learn_weights(array $neighbours, ?float $power = null): array {
+    $power = $power ?? RECO_WEIGHTS_POWER;
+    $byCrit = [];
+    foreach ($neighbours as $n) {
+        if (!isset($n['w'])) continue;
+        foreach ($n['dna'] ?? [] as $c => $v) $byCrit[$c][] = [(float)$v, (float)$n['w']];
+    }
+    $raw = [];
+    foreach ($byCrit as $c => $pairs) {
+        $m = count($pairs);
+        if ($m < 5) continue;
+        $mx = array_sum(array_column($pairs, 0)) / $m;
+        $my = array_sum(array_column($pairs, 1)) / $m;
+        $cov = $vx = $vy = 0.0;
+        foreach ($pairs as [$x, $y]) { $cov += ($x - $mx) * ($y - $my); $vx += ($x - $mx) ** 2; $vy += ($y - $my) ** 2; }
+        $raw[$c] = ($vx > 0 && $vy > 0) ? abs($cov / sqrt($vx * $vy)) ** $power : 0.0;
+    }
+    if (!$raw || max($raw) <= 0) return [];
+
+    $mean  = array_sum($raw) / count($raw);
+    $alpha = count($neighbours) / (count($neighbours) + RECO_WEIGHTS_PRIOR_N);
+    $out = [];
+    foreach ($raw as $c => $r) $out[$c] = max(RECO_WEIGHT_MIN, $alpha * ($r / $mean) + (1 - $alpha));
+    $norm = array_sum($out) / count($out);
+    return array_map(fn($w) => $w / $norm, $out);
+}
 
 /**
  * Accord d'un contenu avec TOUT l'ADN du spécimen (radar : moyenne + variance par critère) dans [0..1].
  * Écart de chaque critère rapporté à la dispersion du spécimen (goûts larges = plus tolérant),
  * puis moyenne quadratique : un critère franchement opposé pèse lourd, il ne sature pas.
  *
- * @param array $profile [criterio => ['avg' => float, 'var' => float]]
+ * Variance prudente : un critère décrit sur peu de films (p['n']) est tiré vers une variance normale,
+ * sinon 7 films notés « imprévisible » deviennent une exigence absolue.
+ * $weights : goût appris — seuls les critères qui comptent pour le spécimen contraignent vraiment.
+ *
+ * @param array $profile [criterio => ['avg' => float, 'var' => float, 'n' => ?int]]
  * @return float|null null si moins de SIM_MIN_CRITERIA critères communs
  */
-function reco_profile_fit(array $candDna, array $profile): ?float {
-    $sumZ = 0.0; $n = 0;
+function reco_profile_fit(array $candDna, array $profile, array $weights = []): ?float {
+    $sumZ = 0.0; $wSum = 0.0; $n = 0;
     foreach ($profile as $c => $p) {
         if (!isset($candDna[$c])) continue;
-        $z = ((float)$candDna[$c] - (float)$p['avg']) / sqrt(max(0.0, (float)$p['var']) + RECO_PROFILE_SPREAD ** 2);
-        $sumZ += $z * $z;
+        $var = max(0.0, (float)$p['var']);
+        if (isset($p['n'])) {
+            $k   = (int)$p['n'];
+            $var = ($k * $var + RECO_PROFILE_PRIOR_N * RECO_PROFILE_PRIOR_VAR) / ($k + RECO_PROFILE_PRIOR_N);
+        }
+        $z = ((float)$candDna[$c] - (float)$p['avg']) / sqrt($var + RECO_PROFILE_SPREAD ** 2);
+        $w = (float)($weights[$c] ?? 1.0);
+        $sumZ += $w * $z * $z;
+        $wSum += $w;
         $n++;
     }
-    if ($n < SIM_MIN_CRITERIA) return null;
-    return exp(-($sumZ / $n) / 2);
+    if ($n < SIM_MIN_CRITERIA || $wSum <= 0) return null;
+    return exp(-($sumZ / $wSum) / 2);
 }
 
 /**
@@ -241,7 +363,7 @@ function reco_profile_fit(array $candDna, array $profile): ?float {
 function reco_item_similarity(array $cand, array $other, array $opt = []): float {
     $wGenre = $opt['w_genre'] ?? RECO_W_GENRE;
 
-    $dna = sim_dna_similarity($other['dna'] ?? [], $cand['dna'] ?? [], $cand['samples'] ?? [], $opt['sigma'] ?? RECO_DNA_SIGMA);
+    $dna = sim_dna_similarity($other['dna'] ?? [], $cand['dna'] ?? [], $cand['samples'] ?? [], $opt['sigma'] ?? RECO_DNA_SIGMA, $opt['weights'] ?? []);
     if ($dna === null) return 0.0;
 
     $total = $dna * RECO_W_DNA;
@@ -264,18 +386,20 @@ function reco_item_similarity(array $cand, array $other, array $opt = []): float
 /**
  * Prédit l'appréciation d'un contenu par le membre à partir de ses contenus notés.
  *
- *   goût      = moyenne des appréciations (like/10 ∈ [-1,+1]) des K voisins les plus proches,
+ *   goût      = moyenne des appréciations (relatives 'w' si fournies, sinon like/10) des K voisins les plus proches,
  *               pondérée par proximité^RECO_SHARPNESS → « les contenus de ce type, il les aime ou pas ? »
  *               (la puissance sépare deux sous-genres voisins : surnaturel aimé / gore détesté)
  *   proximité = moyenne des RECO_CLOSE_N meilleures proximités → « ressemble-t-il vraiment à ce qu'il a vu ? »
- *   accord    = reco_profile_fit() avec le radar du spécimen ($opt['profile']), 1 si inconnu
- *   score     = goût × proximité × accord^RECO_PROFILE_POWER ∈ [-1, +1]
+ *   accord    = reco_profile_fit() avec le radar ($opt['profile']) pondéré par le goût appris ($opt['weights'])
+ *   direction = reco_taste_direction() avec $opt['taste_model'] : va-t-il dans le sens de ce qu'il aime ?
+ *   score     = proximité × (goût × accord^RECO_PROFILE_POWER + RECO_DIRECTION_WEIGHT × direction)
+ *               → la direction départage des contenus qui ressemblent DÉJÀ à ce qu'il a vu ; loin de tout, rien.
  *
  * Un contenu éloigné de tout ce que le membre a vu a donc un score proche de 0, même si ses voisins
  * lointains sont aimés : c'est ce qui empêche Shrek de sortir chez un fan d'horreur.
  *
  * @param array $neighbours [['dna','samples','genres','people','type','like' => -10..10, ...], ...]
- * @return array|null ['score', 'taste', 'closeness', 'fit', 'anchor' => index du voisin aimé le plus proche, ou null]
+ * @return array|null ['score', 'taste', 'closeness', 'fit', 'direction', 'anchor' => index du voisin aimé le plus proche, ou null]
  */
 function reco_predict(array $cand, array $neighbours, array $opt = []): ?array {
     $k      = $opt['k']         ?? RECO_K;
@@ -293,7 +417,7 @@ function reco_predict(array $cand, array $neighbours, array $opt = []): ?array {
 
     $sum = 0.0; $sumW = 0.0; $anchor = null;
     foreach ($top as $i => $s) {
-        $w  = max(-10, min(10, (float)$neighbours[$i]['like'])) / 10.0;
+        $w  = $neighbours[$i]['w'] ?? max(-10, min(10, (float)$neighbours[$i]['like'])) / 10.0;
         $ws = $s ** $sharp;
         $sum  += $ws;
         $sumW += $ws * $w;
@@ -301,27 +425,35 @@ function reco_predict(array $cand, array $neighbours, array $opt = []): ?array {
     }
     $taste     = $sum > 0 ? $sumW / $sum : 0.0;
     $closeness = array_sum(array_slice($top, 0, $closeN)) / $closeN;
-    $fit       = !empty($opt['profile']) ? (reco_profile_fit($cand['dna'] ?? [], $opt['profile']) ?? 1.0) : 1.0;
     $power     = $opt['profile_power'] ?? RECO_PROFILE_POWER;
+    $fit       = ($power > 0 && !empty($opt['profile'])) ? (reco_profile_fit($cand['dna'] ?? [], $opt['profile'], $opt['weights'] ?? []) ?? 1.0) : 1.0;
+    $direction = !empty($opt['taste_model']) ? reco_taste_direction($cand['dna'] ?? [], $opt['taste_model']) : 0.0;
 
-    return ['score' => $taste * $closeness * ($fit ** $power), 'taste' => $taste, 'closeness' => $closeness,
-            'fit' => $fit, 'anchor' => $anchor];
+    $dirW      = $opt['direction_weight'] ?? RECO_DIRECTION_WEIGHT;
+
+    return ['score' => $closeness * ($taste * ($fit ** $power) + $dirW * $direction),
+            'taste' => $taste, 'closeness' => $closeness, 'fit' => $fit, 'direction' => $direction, 'anchor' => $anchor];
 }
 
 /**
- * Classe les candidats pour un membre : seuil minimum, max SIM_PER_COLLECTION_CAP par saga.
+ * Classe les candidats pour un membre : score positif (voisins plutôt aimés), au moins RECO_REL_FLOOR du
+ * meilleur candidat (pas de seuil absolu : l'échelle des scores dépend du spécimen), max SIM_PER_COLLECTION_CAP
+ * par saga.
  * @return array candidats triés, enrichis de 'reco' (sortie de reco_predict)
  */
 function reco_rank(array $candidates, array $neighbours, int $limit, array $opt = []): array {
-    $minScore = $opt['min_score'] ?? RECO_MIN_SCORE;
     $scored = [];
     foreach ($candidates as $c) {
         $p = reco_predict($c, $neighbours, $opt);
-        if ($p === null || $p['score'] < $minScore) continue;
+        if ($p === null || $p['score'] <= 0 || $p['score'] < ($opt['min_score'] ?? 0.0)) continue;
         $c['reco'] = $p;
         $scored[] = $c;
     }
     usort($scored, fn($a, $b) => $b['reco']['score'] <=> $a['reco']['score']);
+    if ($scored) {
+        $floor  = $scored[0]['reco']['score'] * ($opt['rel_floor'] ?? RECO_REL_FLOOR);
+        $scored = array_values(array_filter($scored, fn($c) => $c['reco']['score'] >= $floor));
+    }
 
     $out = []; $perCollection = [];
     foreach ($scored as $c) {
@@ -350,7 +482,7 @@ const RECO_EXPLORE_NOVELTY = 0.6;   // genres du contenu majoritairement jamais 
 /**
  * Meilleurs contenus « d'exploration » : genres nouveaux, ADN proche de contenus aimés.
  * La ressemblance ignore les genres (sinon un genre nouveau serait mécaniquement pénalisé) ;
- * le seuil RECO_MIN_SCORE s'applique comme pour les résonances classiques.
+ * $opt['min_score'] : score minimal (l'appelant passe une fraction du meilleur score classique).
  *
  * @param array $taken contenus déjà retenus (résonances classiques) : exclus, et comptés pour le
  *                     plafond SIM_PER_COLLECTION_CAP par saga
@@ -358,7 +490,7 @@ const RECO_EXPLORE_NOVELTY = 0.6;   // genres du contenu majoritairement jamais 
  */
 function reco_explore(array $candidates, array $neighbours, int $limit, array $taken = [], array $opt = []): array {
     if ($limit <= 0 || !$neighbours) return [];
-    $minScore = $opt['min_score'] ?? RECO_MIN_SCORE;
+    $minScore = $opt['min_score'] ?? 0.0;
 
     $known = [];
     foreach ($neighbours as $n) foreach ($n['genres'] ?? [] as $g) $known[$g] = true;
@@ -378,7 +510,7 @@ function reco_explore(array $candidates, array $neighbours, int $limit, array $t
         if ($novelty < RECO_EXPLORE_NOVELTY) continue;
 
         $p = reco_predict($c, $neighbours, ['w_genre' => 0.0] + $opt);
-        if ($p === null || $p['score'] < $minScore) continue;
+        if ($p === null || $p['score'] <= 0 || $p['score'] < $minScore) continue;
         $c['reco']    = $p;
         $c['novelty'] = $novelty;
         $scored[] = $c;

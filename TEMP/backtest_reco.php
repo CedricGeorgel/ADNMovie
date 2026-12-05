@@ -3,18 +3,17 @@
  * TEMP/backtest_reco.php — Le Séquenceur tombe-t-il juste sur les contenus DÉJÀ notés ?  (lecture seule)
  *
  * Pour chaque spécimen et chaque contenu qu'il a noté : on fait comme s'il ne l'avait pas vu
- * (« leave-one-out »), on prédit son appréciation avec les AUTRES contenus notés, puis on compare
- * à sa vraie note. Rien n'est écrit en base.
+ * (« leave-one-out »), on prédit son appréciation avec les AUTRES contenus notés (goût appris et radar
+ * recalculés sans lui), puis on compare à sa vraie note. Rien n'est écrit en base.
  *
- *   AUC  : probabilité qu'un contenu aimé (like > 0) soit mieux classé qu'un contenu détesté (like < 0).
- *          0.5 = hasard, 1.0 = parfait.
- *   P@6  : parmi les 6 contenus que le moteur aurait mis en tête, part réellement aimée.
- *   Faux pas : parmi les contenus que le nouveau moteur aurait RECOMMANDÉS (score ≥ seuil), part détestée.
- *   Accord   : accord moyen (0..1) des contenus recommandés avec TOUT l'ADN du spécimen (reco_profile_fit).
+ * Mesures RELATIVES à chaque spécimen (sa médiane, ses quartiles) : quelqu'un qui note autour de 4 a
+ * des « 3 » décevants ; les comparer à « note > 0 » rendait la mesure trop flatteuse.
+ *   AUC méd.  : un contenu noté au-dessus de SA médiane passe-t-il devant un contenu noté en dessous ?
+ *   AUC pics  : ses coups de cœur (quart supérieur) passent-ils devant ses ratés (quart inférieur) ?
+ *               0.5 = hasard, 1.0 = parfait. C'est la mesure qui compte le plus.
+ *   P@6       : parmi les 6 contenus mis en tête, part notée au-dessus de sa médiane.
  *
- * Le radar (ADN) du spécimen est recalculé SANS le film testé (compute_user_dna_stats), pour ne pas tricher.
- *
- * L'ancien moteur (profil moyen) a été retiré du code ; son dernier résultat (05/12/2026) : AUC 0.352, P@6 85 %.
+ * Résultats précédents (05/12/2026) : ancien moteur « profil moyen » AUC 0.352 (mesure « > 0 »).
  *
  * Usage terminal :  php TEMP/backtest_reco.php
  *                   php TEMP/backtest_reco.php --user=<id> [--titre=shrek]    (détail d'un spécimen)
@@ -57,119 +56,135 @@ $byUser = array_filter($byUser, fn($items) => count($items) >= 5);
 if ($onlyUser !== null) $byUser = array_intersect_key($byUser, [$onlyUser => true]);
 if (!$byUser) exit("Aucun spécimen avec au moins 5 contenus notés (et présents dans le pool).\n");
 
-// ── Métriques ─────────────────────────────────────────────────────────────────
-function auc(array $pairs): ?float {           // [[score, like], ...]
-    $pos = array_column(array_filter($pairs, fn($p) => $p[1] > 0), 0);
-    $neg = array_column(array_filter($pairs, fn($p) => $p[1] < 0), 0);
+// ── Mesures relatives ─────────────────────────────────────────────────────────
+function quantile(array $v, float $q): float { sort($v); $i = ($q * (count($v) - 1)); $lo = (int)floor($i); return $v[$lo] + ($v[min($lo + 1, count($v) - 1)] - $v[$lo]) * ($i - $lo); }
+function auc_split(array $pairs, float $hi, float $lo): ?float {      // [[score, like], ...] : like > hi contre like < lo
+    $pos = array_column(array_filter($pairs, fn($p) => $p[1] > $hi), 0);
+    $neg = array_column(array_filter($pairs, fn($p) => $p[1] < $lo), 0);
     if (!$pos || !$neg) return null;
     $win = 0.0;
     foreach ($pos as $a) foreach ($neg as $b) $win += $a > $b ? 1 : ($a == $b ? 0.5 : 0);
     return $win / (count($pos) * count($neg));
 }
-function p_at(array $pairs, int $n = 6): float {
+function p_at_rel(array $pairs, float $median, int $n = 6): float {
     usort($pairs, fn($x, $y) => $y[0] <=> $x[0]);
     $top = array_slice($pairs, 0, $n);
-    return count(array_filter($top, fn($p) => $p[1] > 0)) / max(1, count($top));
+    return count(array_filter($top, fn($p) => $p[1] > $median)) / max(1, count($top));
 }
 
-$variants = [];
-foreach ([2.0, 2.5] as $sigma)
-foreach ([0.0, 0.27] as $wg)
-foreach ([0.0, 1.0, 2.0, 3.0] as $pw) {
-    $variants[sprintf('σ=%.1f genres=%s profil^%d', $sigma, $wg > 0 ? 'oui' : 'non', $pw)]
-        = ['sigma' => $sigma, 'w_genre' => $wg, 'profile_power' => $pw];
+// ── Variantes ─────────────────────────────────────────────────────────────────
+// « en ligne avant » = moteur déployé juste avant le goût appris (note absolue, radar affiché ^2).
+$variants = ['en ligne avant (absolu, radar^2)' => ['absolute' => true, 'w_genre' => 0.0, 'profile_power' => 2.0]];
+foreach ([1.0, 2.0, 3.0] as $wp)
+foreach ([0.0, 0.15, 0.30] as $dir) {
+    $variants[sprintf('goût crit^%d  direction %.2f', $wp, $dir)] = ['weights_power' => $wp, 'direction_weight' => $dir, 'profile_power' => 0.0];
 }
-$current = sprintf('σ=%.1f genres=%s profil^%d', RECO_DNA_SIGMA, RECO_W_GENRE > 0 ? 'oui' : 'non', RECO_PROFILE_POWER);
+$variants['goût crit^2  direction 0.15 + radar^1'] = ['weights_power' => 2.0, 'direction_weight' => 0.15, 'profile_power' => 1.0];
+$current = sprintf('goût crit^%d  direction %.2f', RECO_WEIGHTS_POWER, RECO_DIRECTION_WEIGHT) . (RECO_PROFILE_POWER > 0 ? ' + radar^1' : '');
 
-// Notes complètes (pour recalculer le radar sans le film testé)
+// Notes complètes (radar recalculé sans le film testé)
 $ratingRows = [];
 foreach (db_fetch_all("SELECT user_id, movie_id, scores, rated_at, like_score, prefs FROM ratings WHERE scores IS NOT NULL AND user_id <> 'IA-ORACLE-001'") as $r) {
     $ratingRows[$r['user_id']][(int)$r['movie_id']] = $r;
 }
 $toProfile = fn(array $stats) => count($stats) >= SIM_MIN_CRITERIA
-    ? array_map(fn($st) => ['avg' => $st['avg'], 'var' => $st['var']], $stats) : [];
+    ? array_map(fn($st) => ['avg' => $st['avg'], 'var' => $st['var'], 'n' => $st['n']], $stats) : [];
 
 $res = [];
-foreach ($variants as $name => $_) $res[$name] = ['auc' => [], 'p6' => [], 'rec' => 0, 'bad' => 0, 'fit' => []];
+foreach ($variants as $name => $_) $res[$name] = ['med' => [], 'pics' => [], 'p6' => []];
+$base = [];
 
 foreach ($byUser as $uid => $items) {
-    $pairs = [];
+    $likes  = array_column($items, 'like');
+    $median = quantile($likes, 0.5);
+    $q1     = quantile($likes, 0.25);
+    $q3     = quantile($likes, 0.75);
+    $base[] = count(array_filter($likes, fn($l) => $l > $median)) / count($likes);
     $fullProfile = $toProfile(compute_user_dna_stats(array_values($ratingRows[$uid] ?? [])));
+
+    $pairs = [];
     foreach ($items as $i => $item) {
         $others = $items; unset($others[$i]); $others = array_values($others);
+        $relOthers = reco_relative_likes($others);
         if ($item['type'] === 'movie' && isset($ratingRows[$uid][$item['id']])) {
             $rows = $ratingRows[$uid]; unset($rows[$item['id']]);
             $profile = $toProfile(compute_user_dna_stats(array_values($rows)));
         } else {
             $profile = $fullProfile;
         }
-        $fit = $profile ? (reco_profile_fit($item['dna'], $profile) ?? 1.0) : 1.0;
-        foreach ($variants as $name => $opt) {
-            $p = reco_predict($item, $others, $opt + ['profile' => $profile]);
-            $score = $p['score'] ?? 0.0;
-            $pairs[$name][] = [$score, $item['like']];
-            if ($score >= RECO_MIN_SCORE) {
-                $res[$name]['rec']++;
-                $res[$name]['fit'][] = $fit;
-                if ($item['like'] < 0) $res[$name]['bad']++;
+        $learned = [];
+        foreach ($variants as $name => $v) {
+            if (!empty($v['absolute'])) {
+                $p = reco_predict($item, $others, $v + ['profile' => $profile, 'direction_weight' => 0.0]);
+            } else {
+                $wp = (string)$v['weights_power'];
+                $learned[$wp] ??= reco_learn_weights($relOthers, $v['weights_power']);
+                $learned['model'] ??= reco_taste_model($relOthers);
+                $p = reco_predict($item, $relOthers, $v + ['weights' => $learned[$wp], 'taste_model' => $learned['model'], 'profile' => $profile]);
             }
+            $pairs[$name][] = [$p['score'] ?? 0.0, $item['like']];
         }
     }
     foreach ($pairs as $name => $pp) {
-        if (!$pp) continue;
-        $a = auc($pp); if ($a !== null) $res[$name]['auc'][] = $a;
-        $res[$name]['p6'][] = p_at($pp);
+        if (($a = auc_split($pp, $median, $median)) !== null) $res[$name]['med'][] = $a;
+        if ($q1 < $q3 && ($a = auc_split($pp, $q3 - 1e-9, $q1 + 1e-9)) !== null) $res[$name]['pics'][] = $a;
+        $res[$name]['p6'][] = p_at_rel($pp, $median);
     }
 }
 
-$liked = 0; $total = 0;
-foreach ($byUser as $items) foreach ($items as $it) { $total++; if ($it['like'] > 0) $liked++; }
-printf("%d spécimen(s), %d contenus notés, dont %d%% aimés (= P@6 d'un tirage au hasard).\n\n", count($byUser), $total, round(100 * $liked / max(1, $total)));
-
+$total = array_sum(array_map('count', $byUser));
 $avg = fn($a) => $a ? array_sum($a) / count($a) : null;
-uasort($res, fn($x, $y) => ($avg($y['auc']) ?? 0) <=> ($avg($x['auc']) ?? 0));
-printf("%-30s %6s %6s %11s %7s\n", 'Variante', 'AUC', 'P@6', 'Faux pas', 'Accord');
+printf("%d spécimen(s), %d contenus notés. P@6 d'un tirage au hasard : %d %%.\n\n", count($byUser), $total, round(100 * $avg($base)));
+uasort($res, fn($x, $y) => ($avg($y['pics']) ?? 0) <=> ($avg($x['pics']) ?? 0));
+printf("%-40s %9s %9s %6s\n", 'Variante', 'AUC pics', 'AUC méd.', 'P@6');
 foreach ($res as $name => $r) {
-    printf("%-30s %6s %6s %11s %7s%s\n", $name,
-        $r['auc'] ? number_format($avg($r['auc']), 3) : '  —',
-        $r['p6']  ? round(100 * $avg($r['p6'])) . '%' : '—',
-        $r['rec'] ? round(100 * $r['bad'] / $r['rec']) . "% /{$r['rec']}" : '0 reco',
-        $r['fit'] ? number_format($avg($r['fit']), 2) : '—',
+    printf("%-40s %9s %9s %6s%s\n", $name,
+        $r['pics'] ? number_format($avg($r['pics']), 3) : '—',
+        $r['med']  ? number_format($avg($r['med']), 3) : '—',
+        $r['p6']   ? round(100 * $avg($r['p6'])) . '%' : '—',
         $name === $current ? '   ← réglage actuel' : '');
 }
-echo "\n(AUC « — » : aucun spécimen n'a à la fois des contenus aimés et détestés.)\n";
+echo "\n(AUC pics : coups de cœur contre ratés de chaque spécimen ; « — » si ses notes sont toutes identiques.)\n";
 
 // ── Détail d'un spécimen : ses vraies résonances + où tombe un titre donné ────
 if ($onlyUser !== null) {
-    $uid = $onlyUser;
-    $neighbours = reco_neighbours((string)$uid);
+    $uid = (string)$onlyUser;
+    $neighbours = reco_neighbours($uid);
+    $opt = reco_user_options($uid, $neighbours);
     echo "\n── Spécimen {$uid} : " . count($neighbours) . " contenus notés ──\n";
-    $g = [];
-    foreach ($neighbours as $n) foreach ($n['genres'] as $x) $g[$x] = ($g[$x] ?? 0) + 1;
-    arsort($g);
-    echo "Genres notés : " . implode(', ', array_map(fn($k, $v) => "{$k}×{$v}", array_keys($g), $g)) . "\n";
+    echo "Goût appris (importance des critères, 1 = moyenne) et sens :\n";
+    if (!$opt['weights']) echo "  rien à apprendre (notes trop peu nombreuses ou trop uniformes) : tous les critères à égalité\n";
+    foreach ($opt['weights'] as $c => $w) {
+        $r = $opt['taste_model'][$c]['r'] ?? 0;
+        printf("  %-14s %4.2f  %s\n", $c, $w, abs($r) < 0.05 ? 'indifférent' : ($r > 0 ? 'plus il y en a, plus il aime' : 'moins il y en a, plus il aime'));
+    }
 
-    $seen = array_flip(array_column($neighbours, 'key'));
+    $seen  = array_flip(array_column($neighbours, 'key'));
     $cands = array_filter($pool, fn($c) => $c['type'] === 'movie' && !isset($seen[$c['key']]));
-    $opt = ['profile' => reco_profile((string)$uid)];
-    echo "\nTop 10 films recommandés (score ≥ " . RECO_MIN_SCORE . ", réglages actuels) :\n";
-    foreach (reco_rank($cands, $neighbours, 10, $opt) as $c) {
-        $a = $c['reco']['anchor'] !== null ? $neighbours[$c['reco']['anchor']]['title'] : '—';
-        printf("  %5.2f  accord %.2f  %-40s [%s]  ← %s\n", $c['reco']['score'], $c['reco']['fit'], mb_substr($c['title'], 0, 40), implode('/', $c['genres']), $a);
+    $ranked = reco_rank($cands, $neighbours, 10, $opt);
+    $best   = $ranked[0]['reco']['score'] ?? 0;
+    echo "\nTop 10 films recommandés (réglages actuels) :\n";
+    foreach ($ranked as $c) {
+        printf("  %3d%%  %-40s [%s]  goût %+.2f × proximité %.2f, direction %+.2f\n", reco_match_percent($best > 0 ? $c['reco']['score'] / $best : 0),
+            mb_substr($c['title'], 0, 40), implode('/', $c['genres']), $c['reco']['taste'], $c['reco']['closeness'], $c['reco']['direction']);
     }
     echo "\nExploration (invisible pour le spécimen) :\n";
-    foreach (reco_explore($cands, $neighbours, 3, [], $opt) as $c) {
-        printf("  %5.2f  accord %.2f  %-40s [%s]\n", $c['reco']['score'], $c['reco']['fit'], mb_substr($c['title'], 0, 40), implode('/', $c['genres']));
+    foreach (reco_explore($cands, $neighbours, 3, array_slice($ranked, 0, 5), $opt + ['min_score' => $best * 0.5]) as $c) {
+        printf("  %-40s [%s]  score %.2f\n", mb_substr($c['title'], 0, 40), implode('/', $c['genres']), $c['reco']['score']);
     }
 
     if ($titre) {
         echo "\nOù tombe « {$titre} » ?\n";
-        foreach ($pool as $c) {
+        $all = [];
+        foreach ($cands as $k => $c) { $p = reco_predict($c, $neighbours, $opt); if ($p) $all[$k] = $p['score']; }
+        arsort($all);
+        $rankOf = array_flip(array_keys($all));
+        foreach ($pool as $k => $c) {
             if (mb_stripos($c['title'], $titre) === false) continue;
             $p = reco_predict($c, $neighbours, $opt);
-            printf("  %-40s score=%5.2f (goût %+.2f × proximité %.2f × accord %.2f^%d) %s\n", mb_substr($c['title'], 0, 40),
-                $p['score'] ?? 0, $p['taste'] ?? 0, $p['closeness'] ?? 0, $p['fit'] ?? 1, RECO_PROFILE_POWER,
-                ($p['score'] ?? 0) >= RECO_MIN_SCORE ? 'RECOMMANDÉ' : 'écarté');
+            printf("  %-40s score %+.2f (goût %+.2f × proximité %.2f, direction %+.2f) — rang %s / %d\n", mb_substr($c['title'], 0, 40),
+                $p['score'] ?? 0, $p['taste'] ?? 0, $p['closeness'] ?? 0, $p['direction'] ?? 0,
+                isset($rankOf[$k]) ? $rankOf[$k] + 1 : 'déjà noté', count($all));
         }
     }
 }

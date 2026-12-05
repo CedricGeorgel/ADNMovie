@@ -68,7 +68,7 @@ $cand = [
 $r = reco_rank($cand, $horrorFan, 6);
 $keys = array_column($r, 'key');
 echo '  → ' . implode(', ', array_map(fn($c) => $c['key'].' '.round($c['reco']['score'],2), $r)) . "\n";
-check('Shrek jamais recommandé à un fan d\'horreur', !in_array('shrek', $keys) && !in_array('shrek2', $keys), 'shrek='.round(reco_predict($cand['shrek'], $horrorFan)['score'],2).' shrek2='.round(reco_predict($cand['shrek_style'], $horrorFan)['score'],2).' seuil='.RECO_MIN_SCORE);
+check('Shrek jamais recommandé à un fan d\'horreur', !in_array('shrek', $keys) && !in_array('shrek2', $keys), 'shrek='.round(reco_predict($cand['shrek'], $horrorFan)['score'],2).' shrek2='.round(reco_predict($cand['shrek_style'], $horrorFan)['score'],2));
 check('les films d\'horreur sortent en tête', array_slice($keys, 0, 2) == ['insid','friday'] || array_slice($keys, 0, 2) == ['friday','insid']);
 check('drame social écarté', !in_array('drame', $keys));
 $p = reco_predict($cand['slasher'], $horrorFan);
@@ -96,42 +96,52 @@ check('il distingue surnaturel aimé et gore détesté', $sup > 0.2 && $gore < 0
 $lone = [$n('one', ['Horreur'], [-4, 5, 3, 6, 2, 5, 0, 1], 10)];
 check('un seul voisin ne fait pas une recommandation forte', reco_predict($cand['slasher'], $lone)['score'] < 0.4);
 
-echo "\nAccord avec TOUT l'ADN (cas « j'ai aimé deux Ghibli »)\n";
-$cinephile = [
-  $n('se7en',    ['Thriller','Crime'], [ 5,-4, 6, 9, 5, 4,-2, 7], 8),
-  $n('zodiac',   ['Thriller','Crime'], [ 7,-3, 4, 6, 3, 1,-3, 9], 8),
-  $n('gonegirl', ['Thriller','Drame'], [ 6,-6, 5, 7, 4, 3,-2, 7], 9),
-  $n('mystic',   ['Drame','Crime'],    [ 4,-2, 8, 7, 2, 1,-4, 9], 8),
-  $n('oldboy',   ['Thriller'],         [ 6,-7, 7,10, 8, 6, 1, 3], 9),
-  $n('porco',    ['Animation','Aventure'], [-3, 1, 5,-5, 8, 4, 8,-4], 9),
-  $n('chateau',  ['Animation','Fantastique'], [-2, 2, 6,-5,10, 3,10,-5], 8),
-];
-// Radar = moyenne / variance des contenus aimés (tous aimés ici)
-$profile = [];
-foreach ($crit as $c) {
-    $vals = array_map(fn($x) => $x['dna'][$c], $cinephile);
-    $avg = array_sum($vals) / count($vals);
-    $profile[$c] = ['avg' => $avg, 'var' => array_sum(array_map(fn($v) => ($v - $avg) ** 2, $vals)) / count($vals)];
-}
-$kiki      = $mk('kiki',      ['Animation','Familial'], [-3, 2, 5,-6, 9, 3, 9,-4]);
-$prisoners = $mk('prisoners', ['Thriller','Crime'],     [ 5,-4, 7, 8, 3, 3,-3, 8]);
-$sansProfil = reco_predict($kiki, $cinephile)['score'];
-$avecProfil = reco_predict($kiki, $cinephile, ['profile' => $profile]);
-$pris       = reco_predict($prisoners, $cinephile, ['profile' => $profile]);
-check('sans le radar, un Ghibli ressort (2 Ghibli aimés)', $sansProfil >= RECO_MIN_SCORE, round($sansProfil, 2));
-check('avec tout l\'ADN, le Ghibli est écarté', $avecProfil['score'] < RECO_MIN_SCORE, 'score ' . round($avecProfil['score'], 2) . ', accord ' . round($avecProfil['fit'], 2));
-check('un thriller dans la lignée du radar reste recommandé', $pris['score'] >= RECO_MIN_SCORE, 'score ' . round($pris['score'], 2) . ', accord ' . round($pris['fit'], 2));
-check('accord au profil : critères insuffisants → neutre', reco_profile_fit(['malaise' => 3], $profile) === null);
+echo "\nGoût appris (cas réel : Ghibli aimés, animation américaine décevante, note médiane ≈ 4)\n";
+// Échelle personnelle centrée sur 4 : un 3 est un « bof », pas un « aimé »
+$rel = reco_relative_likes([['like' => 4], ['like' => 3], ['like' => 8], ['like' => 4], ['like' => 0], ['like' => 5]]);
+check('note relative : un 3 est négatif pour qui note autour de 4', $rel[1]['w'] < 0 && $rel[2]['w'] > 0.5, round($rel[1]['w'], 2) . ' / ' . round($rel[2]['w'], 2));
+
+// ADN : [complexité, prévisibilité, intensité, malaise, stylisation, dynamique, dépaysement, cohérence]
+$cinephile = reco_relative_likes([
+  $n('porco',    ['Animation','Aventure'],    [ 1, 1, 3,-1, 7, 5, 9, 0], 8),
+  $n('chateau',  ['Animation','Fantastique'], [ 1, 1, 1, 0, 8, 0, 8,-1], 8),
+  $n('mononoke', ['Animation','Aventure'],    [ 1, 2, 7,-1, 9,-7, 8, 1], 8),
+  $n('seven',    ['Thriller','Crime'],        [ 5,-1, 6, 8, 4, 5, 0, 4], 8),
+  $n('nocountry',['Thriller','Crime'],        [ 1, 1, 2, 7, 7, 4, 3, 4], 8),
+  $n('ratatouille',['Animation','Familial'],  [-3, 5, 3,-4, 5, 3, 6,-2], 3),
+  $n('luck',     ['Animation','Familial'],    [-3, 5, 4,-2, 5, 4, 6,-3], -2),
+  $n('vicev',    ['Animation','Familial'],    [-1, 5, 9,-2, 8, 4, 5, 0], 4),
+  $n('americanpie',['Comédie'],               [-3, 7, 6,-3, 3, 1,-2, 3], -3),
+  $n('brice',    ['Comédie'],                 [-4, 5, 4,-6, 2, 3, 2, 5], -2),
+  $n('fightclub',['Thriller'],                [ 4,-1, 2, 8,-2, 3, 5, 2], 4),
+  $n('incendies',['Drame','Guerre'],          [ 6, 1, 6, 1, 3, 1, 2, 6], 9),
+]);
+$W = reco_learn_weights($cinephile);
+$M = reco_taste_model($cinephile);
+$opt = ['weights' => $W, 'taste_model' => $M];
+check('critère décisif appris : la prévisibilité pèse plus que le rythme', $W['previsibilite'] > 1.5 * $W['dynamique'], round($W['previsibilite'], 2) . ' vs ' . round($W['dynamique'], 2));
+check('sens appris : moins c\'est prévisible, plus il aime', $M['previsibilite']['r'] < 0, round($M['previsibilite']['r'], 2));
+$kiki  = $mk('kiki',  ['Animation','Familial'], [ 0, 1, 4,-1, 8, 2, 8, 0]);   // Ghibli : imprévisible, stylisé
+$pixar = $mk('pixar', ['Animation','Familial'], [-2, 6, 5,-3, 6, 4, 6,-1]);   // studio américain : prévisible
+$zod   = $mk('zodiac',['Thriller','Crime'],     [ 6,-2, 4, 6, 3, 2,-1, 7]);
+$rk = array_column(reco_rank(['kiki' => $kiki, 'pixar' => $pixar, 'zodiac' => $zod], $cinephile, 6, $opt), 'key');
+echo '  → ' . implode(', ', $rk) . "\n";
+check('« animation » ne veut rien dire : le Ghibli passe, le Pixar non', in_array('kiki', $rk) && !in_array('pixar', $rk));
+check('le thriller dans la lignée est recommandé', in_array('zodiac', $rk));
+check('page jamais vide : des notes modestes produisent quand même un classement', count(reco_rank([$kiki, $zod], $cinephile, 6, $opt)) >= 1);
+check('accord au radar : critères insuffisants → neutre', reco_profile_fit(['malaise' => 3], ['malaise' => ['avg' => 2, 'var' => 4]]) === null);
 
 echo "\nExploration (cheval de Troie, invisible)\n";
 $alien = $mk('alien', ['Science-Fiction','Action'], [-2, 4, 4, 7, 4, 5, 2, 2]);   // genre jamais noté, ADN d'horreur
 $exCands = $cand + ['alien' => $alien];
-$ex = array_column(reco_explore($exCands, $horrorFan, 2), 'key');
+// Comme en production : l'exploration doit faire au moins la moitié du meilleur score classique
+$exMin = ['min_score' => 0.5 * reco_rank($cand, $horrorFan, 1)[0]['reco']['score']];
+$ex = array_column(reco_explore($exCands, $horrorFan, 2, [], $exMin), 'key');
 echo '  → ' . (implode(', ', $ex) ?: '(aucun)') . "\n";
 check('un genre nouveau à l\'ADN aimé est exploré (Alien)', in_array('alien', $ex));
 check('Shrek n\'est pas une exploration pour un fan d\'horreur', !in_array('shrek', $ex) && !in_array('shrek2', $ex));
 check('un film d\'horreur n\'est pas une exploration (genre connu)', !in_array('insid', $ex) && !in_array('friday', $ex));
-check('contenus déjà retenus exclus', !in_array('alien', array_column(reco_explore($exCands, $horrorFan, 2, [$alien]), 'key')));
+check('contenus déjà retenus exclus', !in_array('alien', array_column(reco_explore($exCands, $horrorFan, 2, [$alien], $exMin), 'key')));
 $crime = fn($k, $coll) => $mk($k, ['Horreur','Crime'], [ 0, 2, 2, 9, 2, 6, 0, 2], ['collection_id' => $coll]);
 check('Horreur + Crime n\'est pas une exploration pour un fan d\'horreur', reco_explore(['saw3' => $crime('saw3', 0)], $horrorFan, 2) === []);
 $sf = fn($k) => $mk($k, ['Science-Fiction','Action'], [-2, 4, 4, 7, 4, 5, 2, 2], ['collection_id' => 8091]);
