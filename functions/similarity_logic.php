@@ -65,6 +65,15 @@ function saga_store(int $tmdbId, ?array $collection): void {
  *
  * @return array|null ['id', 'name', 'position', 'total', 'parts' => [['id','title','poster','year'], ...]]
  */
+/**
+ * Nom de saga prêt à être précédé de « La saga : » : TMDB ajoute souvent « Collection » ou « - Saga »
+ * à la fin du nom, ce qui donnerait « La saga : X - Saga ».
+ */
+function saga_display_name(string $name): string {
+    $clean = trim(preg_replace('/\s*(?:[-–—:]\s*)?(?:Saga|Collection)\s*$/iu', '', trim($name)));
+    return $clean !== '' ? $clean : trim($name);
+}
+
 function get_movie_saga(int $tmdbId): ?array {
     if (!sim_ensure_collection_schema()) return null;
 
@@ -92,7 +101,7 @@ function get_movie_saga(int $tmdbId): ?array {
         return [$da, $a['id']] <=> [$db, $b['id']];
     });
 
-    // Rang du film courant dans la saga (« Film 1 sur 8 »)
+    // Rang du film courant dans la saga (information conservée, plus affichée)
     $position = 0;
     foreach ($parts as $i => $p) { if ($p['id'] === $tmdbId) { $position = $i + 1; break; } }
 
@@ -114,11 +123,12 @@ function get_movie_saga(int $tmdbId): ?array {
         );
     }
 
+    // Tous les films de la saga, par date de sortie, y compris celui qu'on regarde (repéré par is_current)
     $out = [];
     foreach ($parts as $p) {
-        if ($p['id'] === $tmdbId) continue;
         $l = $local[$p['id']] ?? null;
         $out[] = [
+            'is_current'   => $p['id'] === $tmdbId,
             'id'           => $p['id'],
             'title'        => ($l && !empty($l['title']))  ? $l['title']  : $p['title'],
             'poster'       => ($l && !empty($l['poster'])) ? $l['poster'] : $p['poster'],
@@ -129,7 +139,7 @@ function get_movie_saga(int $tmdbId): ?array {
 
     return [
         'id'       => $collectionId,
-        'name'     => $collection['name'],
+        'name'     => saga_display_name((string)$collection['name']),
         'position' => $position,
         'total'    => count($parts),
         'parts'    => $out,
