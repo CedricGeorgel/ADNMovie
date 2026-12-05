@@ -131,36 +131,27 @@ check('le thriller dans la lignée est recommandé', in_array('zodiac', $rk));
 check('page jamais vide : des notes modestes produisent quand même un classement', count(reco_rank([$kiki, $zod], $cinephile, 6, $opt)) >= 1);
 check('accord au radar : critères insuffisants → neutre', reco_profile_fit(['malaise' => 3], ['malaise' => ['avg' => 2, 'var' => 4]]) === null);
 
-echo "\nExploration — repli par les genres (rien d'appris du spécimen)\n";
-$alien = $mk('alien', ['Science-Fiction','Action'], [-2, 4, 4, 7, 4, 5, 2, 2]);   // genre jamais noté, ADN d'horreur
-$exCands = $cand + ['alien' => $alien];
-// Comme en production : l'exploration doit faire au moins la moitié du meilleur score classique
-$exMin = ['min_score' => 0.5 * reco_rank($cand, $horrorFan, 1)[0]['reco']['score']];
-$ex = array_column(reco_explore($exCands, $horrorFan, 2, [], $exMin), 'key');
-echo '  → ' . (implode(', ', $ex) ?: '(aucun)') . "\n";
-check('un genre nouveau à l\'ADN aimé est exploré (Alien)', in_array('alien', $ex));
-check('Shrek n\'est pas une exploration pour un fan d\'horreur', !in_array('shrek', $ex) && !in_array('shrek2', $ex));
-check('un film d\'horreur n\'est pas une exploration (genre connu)', !in_array('insid', $ex) && !in_array('friday', $ex));
-check('contenus déjà retenus exclus', !in_array('alien', array_column(reco_explore($exCands, $horrorFan, 2, [$alien], $exMin), 'key')));
-$crime = fn($k, $coll) => $mk($k, ['Horreur','Crime'], [ 0, 2, 2, 9, 2, 6, 0, 2], ['collection_id' => $coll]);
-check('Horreur + Crime n\'est pas une exploration pour un fan d\'horreur', reco_explore(['saw3' => $crime('saw3', 0)], $horrorFan, 2) === []);
-$sf = fn($k) => $mk($k, ['Science-Fiction','Action'], [-2, 4, 4, 7, 4, 5, 2, 2], ['collection_id' => 8091]);
-$taken = [$sf('alien1'), $sf('alien2')];
-check('plafond par saga aussi pour l\'exploration', reco_explore([$sf('alien3')], $horrorFan, 2, $taken) === []);
+echo "\nExploration : seulement avec un cœur fiable\n";
+$horrorOpt = reco_options_from_neighbours(reco_relative_likes($horrorFan));
+$alien = $mk('alien', ['Science-Fiction','Action'], [-2, 4, 4, 7, 4, 5, 2, 2]);
+check('5 notes : pas d\'exploration (goût pas encore connu)', reco_explore($cand + ['alien' => $alien], reco_relative_likes($horrorFan), 2, [], $horrorOpt) === []);
+check('pas de cœur tranché (tous les critères autour de 1) → pas d\'exploration',
+      reco_explore_core(array_fill(0, 20, ['dna' => []]), array_fill_keys(['a','b','c','d'], 1.0)) === null);
 
 echo "\nExploration par l'ADN : même cœur, autre emballage\n";
 // Décisifs : imprévisibilité et malaise. Indifférents : rythme, dépaysement (et le reste, constant).
 // ADN : [complexité, prévisibilité, intensité, malaise, stylisation, dynamique, dépaysement, cohérence]
-$thrillerFan = reco_relative_likes([
-  $n('l1', ['Thriller'], [2,-6,5, 8,3, 6, 0,5], 9), $n('l2', ['Thriller'], [2,-5,5, 7,3, 2, 2,5], 9),
-  $n('l3', ['Thriller'], [2,-4,5, 9,3, 7,-1,5], 8), $n('l4', ['Thriller'], [2,-6,5, 8,3, 4, 1,5], 8),
-  $n('d1', ['Comédie'],  [2, 6,5,-3,3, 6, 1,5], 1), $n('d2', ['Comédie'],  [2, 5,5,-2,3, 3, 0,5], 2),
-  $n('d3', ['Comédie'],  [2, 7,5,-4,3, 5, 2,5], 1), $n('d4', ['Comédie'],  [2, 4,5,-1,3, 2,-1,5], 2),
-]);
+$tfRows = [];
+foreach ([[-6, 8, 6, 0], [-5, 7, 2, 2], [-4, 9, 7,-1], [-6, 8, 4, 1], [-5, 9, 3, 0], [-4, 7, 6, 2], [-6, 9, 5,-1], [-5, 8, 2, 1]] as $k => [$pr, $ma, $dy, $de])
+    $tfRows[] = $n("l$k", ['Thriller'], [2, $pr, 5, $ma, 3, $dy, $de, 5], 9 - $k % 2);
+foreach ([[6,-3, 6, 1], [5,-2, 3, 0], [7,-4, 5, 2], [4,-1, 2,-1], [6,-2, 4, 1], [5,-3, 7, 0], [7,-1, 3, 2], [4,-4, 5,-1]] as $k => [$pr, $ma, $dy, $de])
+    $tfRows[] = $n("d$k", ['Comédie'], [2, $pr, 5, $ma, 3, $dy, $de, 5], 1 + $k % 2);
+$thrillerFan = reco_relative_likes($tfRows);   // 16 notes : assez pour connaître son cœur
 $to = reco_options_from_neighbours($thrillerFan);
 $dec = array_keys(array_filter($to['weights'], fn($w) => $w >= 1.0));
 sort($dec);
 check('critères décisifs appris : imprévisibilité et malaise', $dec === ['malaise', 'previsibilite'], implode(', ', $dec));
+check('16 notes, critères tranchés → cœur fiable', reco_explore_core($thrillerFan, $to['weights']) !== null);
 $exC = [
   'polar'   => $mk('polar',   ['Thriller'], [2,-5,5, 8,3, 5, 0,5]),   // le même film, encore : pas une exploration
   'cheval'  => $mk('cheval',  ['Science-Fiction'], [2,-5,5, 8,3,-6, 9,5]),   // même cœur, lent et dépaysant
