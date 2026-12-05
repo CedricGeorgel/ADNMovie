@@ -21,6 +21,7 @@ function renderMovieCard($movie, $options = []) {
     $isHost        = $options['is_host']         ?? false;
     $contentType   = $options['content_type']    ?? 'movie'; // 'movie', 'tv', 'season', 'episode'
     $ratingFooter  = $options['rating_footer']   ?? null; // array: rated_at, is_liked, like_score, scores, criteria_labels
+    $isCurrent     = $options['is_current']      ?? false; // fiche en cours (ex. dans la saga)
     $seasonNumber  = $options['season_number']   ?? null;
     $episodeNumber = $options['episode_number']  ?? null;
     $movieId       = $movie['id'] ?? $movie['tmdb_id'] ?? '';
@@ -45,7 +46,7 @@ function renderMovieCard($movie, $options = []) {
                 "border-radius:20px; text-transform:uppercase; " .
                 "white-space:nowrap; box-shadow:0 4px 8px rgba(0,0,0,0.3);";
     ?>
-    <div class="movie-card" data-id="<?= h($movieId) ?>" <?= $isReco ? 'data-reco="true"' : '' ?> 
+    <div class="movie-card<?= $isCurrent ? ' is-current' : '' ?>" data-id="<?= h($movieId) ?>" <?= $isReco ? 'data-reco="true"' : '' ?><?= $isCurrent ? ' aria-current="page" title="Vous êtes sur ce film"' : '' ?> 
          style="width:138px; min-width:138px; flex-shrink:0; display:flex; flex-direction:column; height:auto; border-radius:12px; overflow:visible; background:none;">
 
         <div class="poster-wrapper" style="position:relative; width:100%; aspect-ratio:2/3; overflow:hidden; border-radius:12px 12px 0 0; z-index:1; background:#111;">

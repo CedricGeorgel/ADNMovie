@@ -694,8 +694,8 @@ if ($currentUser) {
             <!-- Sous la fiche : saga, même genre, commentaires, pied -->
             <div class="fiche-below">
                 <?php if (!empty($saga['parts'])):
-                    fiche_render_movie_row('La saga · ' . mb_strtoupper($saga['name']), $saga['parts'],
-                        ($saga['position'] ?? 0) > 0 ? '— film ' . (int)$saga['position'] . '/' . (int)$saga['total'] : null);
+                    fiche_render_movie_row('La saga : ' . mb_strtoupper($saga['name']), $saga['parts'],
+                        '- ' . (int)$saga['total'] . ' films');
                 endif; ?>
                 <?php fiche_render_movie_row('Dans le même genre', $similarContent); ?>
 
