@@ -28,7 +28,7 @@ if ($type === 'notes') {
     exit;
 }
 
-// Spécimens avec au moins 5 contenus notés (seuil de déverrouillage de la page des résonances)
+// Spécimens avec au moins 5 contenus notés (sous le seuil de déverrouillage RECO_UNLOCK_NOTES : utile pour l'analyse)
 $users = array_column(db_fetch_all(
     "SELECT user_id FROM (
          SELECT user_id FROM ratings WHERE like_score IS NOT NULL AND user_id <> ?

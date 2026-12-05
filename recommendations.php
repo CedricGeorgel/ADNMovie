@@ -29,13 +29,17 @@ $seriesAdn = get_user_series_adn($userId) ?: [];
 
 $filmVotes   = (int)($adn['count']       ?? 0);
 $seriesVotes = (int)($seriesAdn['count'] ?? 0);
-$minRequired = 5;
-$showRecos   = ($filmVotes >= $minRequired || $seriesVotes >= $minRequired);
 
-// Type majoritairement noté, pour l'avertissement « basé sur votre profil films/séries »
+// Déverrouillage : 10 contenus notés (films + séries, avec appréciation et ADN) dont 3 aimés ; ensuite, jauge de
+// précision du séquençage et message d'encouragement (voir reco_sequencing_progress)
+$progress  = reco_sequencing_progress(reco_neighbours($userId));
+$showRecos = $progress['unlocked'];
+
+// Type peu noté, pour l'avertissement « basé sur votre profil films/séries »
 // (les résonances utilisent toujours tous les contenus notés)
-$filmDnaSource   = ($filmVotes   >= $minRequired) ? 'film'   : 'series';
-$seriesDnaSource = ($seriesVotes >= $minRequired) ? 'series' : 'film';
+$typeMin         = 5;
+$filmDnaSource   = ($filmVotes   >= $typeMin) ? 'film'   : 'series';
+$seriesDnaSource = ($seriesVotes >= $typeMin) ? 'series' : 'film';
 
 // ── Cache check AVANT génération (pour le loader) ────────────────────────────
 $filmHasCached   = $showRecos && db_fetch_one(
@@ -65,8 +69,6 @@ if ($showRecos) {
     }
 }
 
-// Combien manque-t-il pour débloquer (le plus proche des deux)
-$missing = max(0, $minRequired - max($filmVotes, $seriesVotes));
 
 // Progression des prélèvements films en attente
 $pendingCount = $showRecos ? (int)db_fetch_one(
@@ -166,24 +168,41 @@ $seriesRefreshState = $showRecos ? get_refresh_state($userId, 'series') : ['can_
                     <div style="font-size:3rem; margin-bottom:20px;">🔒</div>
                     <h3 style="color:var(--pastel-blue); margin-bottom:12px;">SÉQUENÇAGE INCOMPLET</h3>
                     <p style="color:var(--text-dim); max-width:450px; margin:0 auto 20px; font-size:0.9rem;">
-                        Atteignez <strong><?= $minRequired ?> analyses</strong> sur les films <em>ou</em> les séries pour débloquer les résonances.
+                        Analysez <strong><?= RECO_UNLOCK_NOTES ?> films ou séries</strong>, dont <strong><?= RECO_UNLOCK_LIKED ?> que vous avez aimés</strong>,
+                        pour débloquer vos résonances.
                     </p>
                     <div style="display:flex; flex-direction:column; gap:10px; max-width:320px; margin:0 auto 28px;">
-                        <?php foreach ([['Films', $filmVotes], ['Séries', $seriesVotes]] as [$label, $votes]): ?>
+                        <?php foreach ([['Analyses', $progress['n'], RECO_UNLOCK_NOTES], ['Contenus aimés', $progress['liked'], RECO_UNLOCK_LIKED]] as [$label, $have, $need]): ?>
                         <div>
                             <div style="display:flex; justify-content:space-between; font-size:0.65rem; color:var(--text-dim); margin-bottom:4px; text-transform:uppercase; letter-spacing:1px;">
-                                <span><?= $label ?></span><span><?= $votes ?> / <?= $minRequired ?></span>
+                                <span><?= $label ?></span><span><?= min($have, $need) ?> / <?= $need ?></span>
                             </div>
                             <div style="background:var(--border); border-radius:4px; height:5px; overflow:hidden;">
-                                <div style="background:var(--pastel-blue); height:100%; width:<?= min(100, round($votes / $minRequired * 100)) ?>%; transition:width .4s;"></div>
+                                <div style="background:var(--pastel-blue); height:100%; width:<?= min(100, round($have / $need * 100)) ?>%; transition:width .4s;"></div>
                             </div>
                         </div>
                         <?php endforeach; ?>
                     </div>
+                    <p style="color:var(--text-dim); max-width:420px; margin:0 auto 20px; font-size:0.72rem; opacity:.8;">
+                        Films et séries comptent ensemble. Un contenu est « aimé » à partir de <?= RECO_LIKED_MIN ?>/10.
+                    </p>
                     <a href="home.php" class="btn-base active">complétez votre ADN</a>
                 </div>
 
             <?php else: ?>
+
+                <?php /* ── Précision du séquençage (progression, encouragement) ─────────── */ ?>
+                <div class="reco-precision" style="margin-bottom:24px; max-width:480px;">
+                    <div style="display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:6px;">
+                        <span style="font-size:0.6rem; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:var(--text-dim);">Précision du séquençage</span>
+                        <span style="font-size:0.7rem; color:var(--pastel-blue); font-weight:700;"><?= $progress['percent'] ?> % · <?= h($progress['level']) ?></span>
+                    </div>
+                    <div style="background:var(--border); border-radius:4px; height:5px; overflow:hidden;" role="progressbar"
+                         aria-valuenow="<?= $progress['percent'] ?>" aria-valuemin="0" aria-valuemax="100" aria-label="Précision du séquençage">
+                        <div style="background:var(--pastel-blue); height:100%; width:<?= $progress['percent'] ?>%; transition:width .4s;"></div>
+                    </div>
+                    <p style="font-size:0.68rem; color:var(--text-dim); margin:6px 0 0; line-height:1.5;"><?= h($progress['nudge']) ?></p>
+                </div>
 
                 <?php /* ── Filtre abonnements ────────────────────────────────── */ ?>
                 <?php if ($userPlatforms): ?>
