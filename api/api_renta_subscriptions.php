@@ -3,7 +3,7 @@
  * API_RENTA_SUBSCRIPTIONS.PHP
  * Pour chaque abonnement actif de l'utilisateur :
  *   - prix mensuel (custom ou défaut)
- *   - films vus ce mois disponibles sur la plateforme
+ *   - films et séries notés ce mois, disponibles sur la plateforme (une série = un contenu)
  *   - valeur équivalente en location (× 4.99€)
  *   - ratio de rentabilité
  *   - nombre de films disponibles non encore vus
@@ -86,6 +86,27 @@ foreach ($allRatings as $r) {
 
 $ratedAllIds = array_unique($ratedAllIds);
 
+// ── Séries notées ce mois (note de série, de saison ou d'épisode) ─────────────
+// Une série suivie ce mois compte comme un contenu, au même prix moyen qu'une location de film.
+$seriesThisMonth = db_fetch_all(
+    "SELECT s.id, s.providers_data
+     FROM series s
+     JOIN (
+         SELECT series_id FROM series_ratings  WHERE user_id = ? AND rated_at >= ?
+         UNION SELECT series_id FROM season_ratings  WHERE user_id = ? AND rated_at >= ?
+         UNION SELECT series_id FROM episode_ratings WHERE user_id = ? AND rated_at >= ?
+     ) t ON t.series_id = s.id
+     WHERE s.providers_data IS NOT NULL",
+    [$userId, $startOfMonth, $userId, $startOfMonth, $userId, $startOfMonth]
+);
+$providerSeriesMonth = []; // provider_id => [series_ids notées ce mois]
+foreach ($seriesThisMonth as $s) {
+    $data = json_decode($s['providers_data'], true) ?: [];
+    foreach (array_column($data['flatrate'] ?? [], 'provider_id') as $pid) {
+        $providerSeriesMonth[$pid][] = (int)$s['id'];
+    }
+}
+
 // ── Films disponibles non vus par plateforme ──────────────────
 // On charge tous les films avec providers_data (limité pour perf)
 $allMovies = db_fetch_all(
@@ -108,7 +129,9 @@ $result = [];
 foreach ($providers as $p) {
     $pid          = (int)$p['provider_id'];
     $price        = $p['price'] !== null ? (float)$p['price'] : null;
-    $watchedCount = count(array_unique($providerMoviesMonth[$pid] ?? []));
+    $moviesCount  = count(array_unique($providerMoviesMonth[$pid] ?? []));
+    $seriesCount  = count(array_unique($providerSeriesMonth[$pid] ?? []));
+    $watchedCount = $moviesCount + $seriesCount;
     $rentalValue  = round($watchedCount * RENTAL_PRICE_AVG, 2);
     $roi          = ($price && $price > 0) ? round($rentalValue / $price, 2) : null;
 
@@ -118,6 +141,8 @@ foreach ($providers as $p) {
         'logo_path'      => $logoMap[$pid] ?? '',
         'monthly_price'  => $price,
         'watched_month'  => $watchedCount,
+        'watched_movies' => $moviesCount,
+        'watched_series' => $seriesCount,
         'rental_value'   => $rentalValue,
         'roi'            => $roi,
         'unseen_count'   => $providerUnseenCount[$pid] ?? 0,
