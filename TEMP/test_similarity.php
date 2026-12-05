@@ -325,19 +325,20 @@ check('…5917 : film d\'horreur plutôt que drame criminel d\'ADN identique',
 $far = reco_rank([$mk('shrek', ['Animation','Comédie','Familial'], [-7, 7, 2,-6, 7, 4, 7,-6])], $horrorFan, 6, reco_options_from_neighbours(reco_relative_likes($horrorFan)));
 check('les genres ne font pas recommander un film d\'ADN lointain (Shrek reste loin du fan d\'horreur)', $far === [] || $far[0]['reco']['score'] < 0.1);
 
-echo "\nContraste : on n'apprend pas un goût de deux films\n";
+echo "\nContraste (désactivé en production, testé tel quel) : on n'apprend pas un goût de deux films\n";
 $mkL = fn(array $likes) => array_map(fn($l) => ['like' => $l], $likes);
-$c3384 = reco_learning_confidence($mkL(array_merge(array_fill(0, 13, 10), [8, -6])));
+$c3384 = reco_learning_confidence($mkL(array_merge(array_fill(0, 13, 10), [8, -6])), true);
 check('treize 10, un 8 et un −6 : 2 « moins aimés » → rien appris', $c3384['low'] === 2 && $c3384['alpha'] == 0.0, 'confiance ' . $c3384['alpha']);
-$cGen = reco_learning_confidence($mkL([6, 6, 6, 8, 8, 8, 8, 9, 9, 10]));
+$cGen = reco_learning_confidence($mkL([6, 6, 6, 8, 8, 8, 8, 9, 9, 10]), true);
 check('notateur généreux : ses 6 comptent comme « moins aimés » (relatif à sa médiane)', $cGen['low'] === 3 && $cGen['alpha'] > 0.3, 'confiance ' . round($cGen['alpha'], 2));
-$cHarsh = reco_learning_confidence($mkL([4, 4, 5, 7, 8, 9, 3, 2, 0, 4, 5, 6, 7, 4, 2, 8, 9, 1, 4, 5]));
+$cHarsh = reco_learning_confidence($mkL([4, 4, 5, 7, 8, 9, 3, 2, 0, 4, 5, 6, 7, 4, 2, 8, 9, 1, 4, 5]), true);
 check('notateur exigeant, beaucoup de contraste : bonne confiance', $cHarsh['low'] >= 5 && $cHarsh['alpha'] > 0.5, $cHarsh['low'] . ' moins aimés, confiance ' . round($cHarsh['alpha'], 2));
 $flat = reco_options_from_neighbours(reco_relative_likes(array_map(fn($x) => ['like' => $x[1]] + $x[0], [
   [$mk('a', ['Action'], [1, 2, 3, 4, 5, 6, 7, 8]), 10], [$mk('b', ['Action'], [2, 3, 4, 5, 6, 7, 8, 9]), 10],
   [$mk('c', ['Action'], [0, 1, 2, 3, 4, 5, 6, 7]), 10], [$mk('d', ['Action'], [3, 4, 5, 6, 7, 8, 9, 9]), 10],
   [$mk('e', ['Action'], [1, 1, 1, 1, 1, 1, 1, 1]), 10], [$mk('f', ['Comédie'], [-5, 5, 0, -5, 9, 2, 8, -6]), -6],
-])));
+])), true, true);
+check('exigence de contraste désactivée par défaut', RECO_CONTRAST_ENABLED === false && reco_learning_confidence($mkL(array_merge(array_fill(0, 13, 10), [8, -6])))['alpha'] > 0);
 check('sans contraste : critères à égalité et aucune direction (pas de règle tirée d\'un seul film)',
       max(array_map(fn($w) => abs($w - 1), $flat['weights'] ?: [1])) < 1e-9 && max(array_map(fn($p) => abs($p['r']), $flat['taste_model'] ?: [['r' => 0]])) < 1e-9);
 

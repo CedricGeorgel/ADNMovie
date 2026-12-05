@@ -319,7 +319,7 @@ function reco_saga_map(array $neighbours): array {
  * Sans ce plafond, il dominait chez certains (importance 2,15 chez un fan d'anime → comédies obscures des années 50 ;
  * classiques très connus détestés → films pour enfants confidentiels) : il doit départager, pas décider.
  */
-function reco_options_from_neighbours(array $neighbours, bool $capFame = true, bool $contrast = true): array {
+function reco_options_from_neighbours(array $neighbours, bool $capFame = true, bool $contrast = RECO_CONTRAST_ENABLED): array {
     $conf = reco_learning_confidence($neighbours, $contrast);
     $opt = ['weights'     => reco_learn_weights($neighbours, null, $conf['alpha']),
             'taste_model' => reco_taste_model($neighbours, $conf['alpha']),
@@ -337,6 +337,8 @@ function reco_options_from_neighbours(array $neighbours, bool $capFame = true, b
     return $opt;
 }
 
+const RECO_CONTRAST_ENABLED = false; // DÉSACTIVÉ le 05/12/2026 : backtest serveur 0.701 avec, 0.721 sans (en partie un
+                                     // artefact : spécimens à exactement 3 « moins aimés »). À retester avec plus de notes.
 const RECO_CONTRAST_PRIOR = 4;     // confiance = m / (m + 4), m = nombre de « moins aimés » (sous SA médiane)
 const RECO_CONTRAST_MIN   = 3;     // en dessous de 3 « moins aimés », aucune règle : 2 films ne font pas un goût
 
@@ -352,7 +354,7 @@ const RECO_CONTRAST_MIN   = 3;     // en dessous de 3 « moins aimés », aucune
  * @param array $neighbours voisins avec 'like'
  * @return array ['alpha' => confiance, 'n', 'low' => moins aimés, 'median']
  */
-function reco_learning_confidence(array $neighbours, bool $contrast = true): array {
+function reco_learning_confidence(array $neighbours, bool $contrast = RECO_CONTRAST_ENABLED): array {
     $n = count($neighbours);
     if ($n === 0) return ['alpha' => 0.0, 'n' => 0, 'low' => 0, 'median' => null];
     $likes = array_map(fn($x) => (float)$x['like'], $neighbours);
