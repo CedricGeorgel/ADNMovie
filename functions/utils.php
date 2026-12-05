@@ -118,6 +118,8 @@ function get_movie_smart(int $tmdbId): ?array {
             json_encode($tmdb['cast']   ?? []),
         ]
     );
+    // Audience TMDB (qualité, notoriété, date de sortie) pour le Séquenceur
+    tmdb_store_audience('movie', $tmdbId, $tmdb['vote_average'] ?? null, $tmdb['vote_count'] ?? null, $tmdb['release_date'] ?? null);
 
     // 4b. Saga (collection TMDB) — mémorisée dès le premier accès
     try {
@@ -215,6 +217,7 @@ function upsert_series_metadata(int $tmdbId, array $tmdbData): void
             $castJson,
         ]
     );
+    tmdb_store_audience('tv', $tmdbId, $tmdbData['vote_average'] ?? null, $tmdbData['vote_count'] ?? null, $tmdbData['first_air_date'] ?? null);
 
     // Oracle — déclenché si la série n'a pas encore de note Oracle
     $seriesRow = db_fetch_one('SELECT id FROM series WHERE tmdb_id = ?', [$tmdbId]);

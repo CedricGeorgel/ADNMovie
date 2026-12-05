@@ -154,15 +154,38 @@ function get_movie_saga(int $tmdbId): ?array {
  * avant, chaque page de fiche relisait TOUTE la table d'ADN.
  * Les exclusions (contenu courant) sont appliquées après le cache.
  */
+/** Les colonnes d'audience TMDB (migration v8) sont-elles présentes ? */
+function sim_has_audience_columns(): bool {
+    static $ok = null;
+    if ($ok !== null) return $ok;
+    try {
+        $n = (int)(db_fetch_one(
+            "SELECT COUNT(*) AS n FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('movies', 'series')
+               AND COLUMN_NAME IN ('tmdb_vote_average', 'tmdb_vote_count', 'release_date', 'first_air_date')"
+        )['n'] ?? 0);
+        return $ok = ($n >= 6);
+    } catch (Throwable $e) {
+        return $ok = false;
+    }
+}
+
 function sim_load_pool(): array {
-    $cacheFile = sys_get_temp_dir() . '/adnmovie_sim_pool.json';
+    $cacheFile = sys_get_temp_dir() . '/adnmovie_sim_pool_v2.json';   // v2 : audience TMDB + appréciation Oracle
     if (is_file($cacheFile) && time() - filemtime($cacheFile) < 600) {
         $cached = json_decode((string)file_get_contents($cacheFile), true);
         if (is_array($cached) && !empty($cached)) return $cached;
     }
 
     $hasCollections = sim_ensure_collection_schema();
+    $hasAudience    = sim_has_audience_columns();
     $pool = [];
+
+    // Appréciation de l'Oracle = note TMDB convertie (repli « qualité » tant que l'audience n'est pas remplie)
+    $oracleMovie = array_column(db_fetch_all(
+        "SELECT movie_id, like_score FROM ratings WHERE user_id = 'IA-ORACLE-001' AND like_score IS NOT NULL"), 'like_score', 'movie_id');
+    $oracleSeries = array_column(db_fetch_all(
+        "SELECT series_id, like_score FROM series_ratings WHERE user_id = 'IA-ORACLE-001' AND like_score IS NOT NULL"), 'like_score', 'series_id');
 
     // ── Films ────────────────────────────────────────────────────────────────
     $dnaByMovie = [];
@@ -172,8 +195,9 @@ function sim_load_pool(): array {
         $dnaByMovie[$mid]['samples'][$r['criterio']] = (int)$r['sample_size'];
     }
     $colSql = $hasCollections ? ', collection_id' : ', NULL AS collection_id';
+    $audSql = $hasAudience ? ', tmdb_vote_average, tmdb_vote_count, release_date' : ', NULL AS tmdb_vote_average, NULL AS tmdb_vote_count, NULL AS release_date';
     foreach (db_fetch_all(
-        "SELECT tmdb_id, title, poster, year, director, genres, total_votes {$colSql}
+        "SELECT tmdb_id, title, poster, year, director, genres, total_votes, runtime {$colSql} {$audSql}
          FROM movies WHERE title IS NOT NULL AND title <> ''"
     ) as $m) {
         $id = (int)$m['tmdb_id'];
@@ -184,6 +208,11 @@ function sim_load_pool(): array {
             'people' => $m['director'], 'genres' => sim_normalize_genres($m['genres']),
             'votes' => (int)$m['total_votes'], 'collection_id' => (int)($m['collection_id'] ?? 0),
             'dna' => $dnaByMovie[$id]['dna'], 'samples' => $dnaByMovie[$id]['samples'],
+            'runtime'     => (int)($m['runtime'] ?? 0),
+            'release'     => $m['release_date'] ?: null,
+            'tmdb_avg'    => $m['tmdb_vote_average'] !== null ? (float)$m['tmdb_vote_average'] : null,
+            'tmdb_votes'  => $m['tmdb_vote_count'] !== null ? (int)$m['tmdb_vote_count'] : null,
+            'oracle_like' => isset($oracleMovie[$id]) ? (int)$oracleMovie[$id] : null,
         ];
     }
     unset($dnaByMovie);
@@ -193,8 +222,9 @@ function sim_load_pool(): array {
     foreach (db_fetch_all('SELECT series_id, criterio, avg_score FROM series_dna') as $r) {
         $dnaBySeries[(int)$r['series_id']][$r['criterio']] = (float)$r['avg_score'];
     }
+    $audSqlS = $hasAudience ? ', tmdb_vote_average, tmdb_vote_count, first_air_date' : ', NULL AS tmdb_vote_average, NULL AS tmdb_vote_count, NULL AS first_air_date';
     foreach (db_fetch_all(
-        "SELECT id, tmdb_id, title, poster, year, creator, genres, total_votes
+        "SELECT id, tmdb_id, title, poster, year, creator, genres, total_votes {$audSqlS}
          FROM series WHERE title IS NOT NULL AND title <> ''"
     ) as $s) {
         $lid = (int)$s['id'];
@@ -205,6 +235,11 @@ function sim_load_pool(): array {
             'people' => $s['creator'], 'genres' => sim_normalize_genres($s['genres']),
             'votes' => (int)$s['total_votes'], 'collection_id' => 0,
             'dna' => $dnaBySeries[$lid], 'samples' => [],
+            'runtime'     => 0,
+            'release'     => $s['first_air_date'] ?: null,
+            'tmdb_avg'    => $s['tmdb_vote_average'] !== null ? (float)$s['tmdb_vote_average'] : null,
+            'tmdb_votes'  => $s['tmdb_vote_count'] !== null ? (int)$s['tmdb_vote_count'] : null,
+            'oracle_like' => isset($oracleSeries[$lid]) ? (int)$oracleSeries[$lid] : null,
         ];
     }
 

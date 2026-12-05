@@ -230,6 +230,73 @@ const RECO_WEIGHT_MIN        = 0.15; // un critère indifférent garde un poids 
 const RECO_WEIGHTS_POWER     = 2.0;  // importance = |corrélation|^2 : les critères décisifs dominent nettement
                                     // (^1, ^2, ^3 à égalité aux 9 spécimens, à 0.01 près : ^2 est le compromis)
 
+// ── Catalogue : ce qu'un humain recommanderait (sorti, long métrage, connu, bien noté) ──────────────
+// Avant : 90 propositions sur 90 venaient de l'ADN estimé par l'Oracle, dont 12 pas encore sorties,
+// 28 d'avant 1980 et des courts-métrages de 1900. La ressemblance ne disait rien de la qualité.
+const RECO_MIN_RUNTIME     = 60;    // minutes : en dessous, court-métrage (durée inconnue = 0 → accepté)
+const RECO_MIN_TMDB_VOTES  = 20;    // votes TMDB : en dessous (si connu), trop confidentiel pour être recommandé
+const RECO_FAME_FULL       = 3000;  // votes TMDB à partir desquels un film est « connu » (notoriété maximale)
+const RECO_FAME_UNKNOWN    = 0.75;  // notoriété inconnue (audience pas encore remplie) ≈ 140 votes : ni favorisé ni
+                                    // écrasé face aux films déjà renseignés, le temps que TEMP/backfill_audience.php passe
+const RECO_QUALITY_UNKNOWN = 0.8;   // qualité inconnue
+const RECO_SAGA_BONUS      = 0.25;  // suite / préquel d'un film noté : ± 0.25 × son appréciation relative
+
+/** Sorti ? Date connue ≤ aujourd'hui, sinon année ≤ année en cours. Sans date ni année : non (souvent un projet). */
+function reco_is_released(array $c, ?string $today = null): bool {
+    $today = $today ?? date('Y-m-d');
+    if (!empty($c['release'])) return (string)$c['release'] <= $today;
+    return !empty($c['year']) && (int)$c['year'] <= (int)substr($today, 0, 4);
+}
+
+/** Recommandable : sorti, long métrage, pas confidentiel. */
+function reco_is_eligible(array $c, ?string $today = null): bool {
+    if (!reco_is_released($c, $today)) return false;
+    $rt = (int)($c['runtime'] ?? 0);
+    if ($rt > 0 && $rt < RECO_MIN_RUNTIME) return false;
+    if (isset($c['tmdb_votes']) && $c['tmdb_votes'] !== null && (int)$c['tmdb_votes'] < RECO_MIN_TMDB_VOTES) return false;
+    return true;
+}
+
+/**
+ * Qualité × notoriété dans ]0..1], appliquée aux candidats (jamais aux contenus notés).
+ * Qualité : note TMDB (repli : appréciation de l'Oracle, qui en dérive). 5,5/10 → 0,55 ; 8/10 → 1.
+ * Notoriété : nombre de votes TMDB, échelle logarithmique. 10 votes → 0,54 ; 100 → 0,72 ; 3000+ → 1.
+ * Entre deux films qui résonnent pareil, on propose d'abord le classique reconnu.
+ */
+function reco_audience_factor(array $c): float {
+    $avg = $c['tmdb_avg'] ?? null;
+    if ($avg === null || (int)($c['tmdb_votes'] ?? 0) < 10) {
+        $avg = isset($c['oracle_like']) && $c['oracle_like'] !== null ? 5.0 + (float)$c['oracle_like'] / 2 : null;
+    }
+    $quality = $avg === null ? RECO_QUALITY_UNKNOWN : 0.55 + 0.45 * max(0.0, min(1.0, ((float)$avg - 5.5) / 2.5));
+
+    $votes = $c['tmdb_votes'] ?? null;
+    $fame  = $votes === null ? RECO_FAME_UNKNOWN
+           : 0.35 + 0.65 * min(1.0, log(1 + max(0, (int)$votes)) / log(1 + RECO_FAME_FULL));
+    return $quality * $fame;
+}
+
+/**
+ * Sagas notées : [collection_id => appréciation relative moyenne des films notés de cette saga].
+ * Une suite d'un film aimé remonte, celle d'un film détesté descend (ce n'est pas une étiquette : c'est la même œuvre).
+ */
+function reco_saga_map(array $neighbours): array {
+    $acc = [];
+    foreach ($neighbours as $n) {
+        $cid = (int)($n['collection_id'] ?? 0);
+        if ($cid <= 0 || !isset($n['w'])) continue;
+        $acc[$cid][] = (float)$n['w'];
+    }
+    return array_map(fn($ws) => array_sum($ws) / count($ws), $acc);
+}
+
+/** Réglages personnels tirés des seuls contenus notés : critères qui comptent, direction du goût, sagas. */
+function reco_options_from_neighbours(array $neighbours): array {
+    return ['weights'     => reco_learn_weights($neighbours),
+            'taste_model' => reco_taste_model($neighbours),
+            'sagas'       => reco_saga_map($neighbours)];
+}
+
 /**
  * Direction du goût : pour chaque critère, dans quel SENS il fait monter les notes du spécimen
  * (corrélation signée entre l'ADN communautaire de ses contenus et ses appréciations relatives),
@@ -397,12 +464,13 @@ function reco_item_similarity(array $cand, array $other, array $opt = []): float
  *   direction = reco_taste_direction() avec $opt['taste_model'] : va-t-il dans le sens de ce qu'il aime ?
  *   score     = proximité × (goût × accord^RECO_PROFILE_POWER + RECO_DIRECTION_WEIGHT × direction)
  *               → la direction départage des contenus qui ressemblent DÉJÀ à ce qu'il a vu ; loin de tout, rien.
+ *               + RECO_SAGA_BONUS × appréciation de la saga ($opt['sagas']) si c'est la suite d'un film noté
  *
  * Un contenu éloigné de tout ce que le membre a vu a donc un score proche de 0, même si ses voisins
  * lointains sont aimés : c'est ce qui empêche Shrek de sortir chez un fan d'horreur.
  *
  * @param array $neighbours [['dna','samples','genres','people','type','like' => -10..10, ...], ...]
- * @return array|null ['score', 'taste', 'closeness', 'fit', 'direction', 'anchor' => index du voisin aimé le plus proche, ou null]
+ * @return array|null ['score', 'taste', 'closeness', 'fit', 'direction', 'saga', 'anchor' => index du voisin aimé le plus proche, ou null]
  */
 function reco_predict(array $cand, array $neighbours, array $opt = []): ?array {
     $k      = $opt['k']         ?? RECO_K;
@@ -433,28 +501,39 @@ function reco_predict(array $cand, array $neighbours, array $opt = []): ?array {
     $direction = !empty($opt['taste_model']) ? reco_taste_direction($cand['dna'] ?? [], $opt['taste_model']) : 0.0;
 
     $dirW      = $opt['direction_weight'] ?? RECO_DIRECTION_WEIGHT;
+    $cid       = (int)($cand['collection_id'] ?? 0);
+    $saga      = ($cid > 0 && isset($opt['sagas'][$cid])) ? RECO_SAGA_BONUS * $opt['sagas'][$cid] : 0.0;
 
-    return ['score' => $closeness * ($taste * ($fit ** $power) + $dirW * $direction),
-            'taste' => $taste, 'closeness' => $closeness, 'fit' => $fit, 'direction' => $direction, 'anchor' => $anchor];
+    return ['score' => $closeness * ($taste * ($fit ** $power) + $dirW * $direction) + $saga,
+            'taste' => $taste, 'closeness' => $closeness, 'fit' => $fit, 'direction' => $direction, 'saga' => $saga, 'anchor' => $anchor];
 }
 
 /**
- * Classe les candidats pour un membre : score positif (voisins plutôt aimés), au moins RECO_REL_FLOOR du
- * meilleur candidat (pas de seuil absolu : l'échelle des scores dépend du spécimen), max SIM_PER_COLLECTION_CAP
- * par saga.
+ * Classe les candidats pour un membre : uniquement des contenus recommandables (reco_is_eligible), score
+ * positif pondéré par qualité × notoriété (reco_audience_factor), au moins RECO_REL_FLOOR du meilleur candidat
+ * (pas de seuil absolu : l'échelle des scores dépend du spécimen), max SIM_PER_COLLECTION_CAP par saga.
+ * $opt['audience'] = false : sans filtre ni pondération d'audience (backtest).
  * @return array candidats triés, enrichis de 'reco' (sortie de reco_predict)
  */
 function reco_rank(array $candidates, array $neighbours, int $limit, array $opt = []): array {
+    $audience = $opt['audience'] ?? true;
     $scored = [];
     foreach ($candidates as $c) {
+        if ($audience && !reco_is_eligible($c, $opt['today'] ?? null)) continue;
         $p = reco_predict($c, $neighbours, $opt);
-        if ($p === null || $p['score'] <= 0 || $p['score'] < ($opt['min_score'] ?? 0.0)) continue;
+        if ($p === null || $p['score'] <= 0) continue;
+        $factor = $audience ? ($p['audience'] = reco_audience_factor($c)) : 1.0;
+        $p['score'] *= $factor;
+        $p['base']   = ($p['score'] / $factor) - $p['saga'];   // résonance seule (sans bonus de saga), avant audience
+        $p['base']  *= $factor;
+        if ($p['score'] < ($opt['min_score'] ?? 0.0)) continue;
         $c['reco'] = $p;
         $scored[] = $c;
     }
     usort($scored, fn($a, $b) => $b['reco']['score'] <=> $a['reco']['score']);
     if ($scored) {
-        $floor  = $scored[0]['reco']['score'] * ($opt['rel_floor'] ?? RECO_REL_FLOOR);
+        // Plancher relatif calculé SANS le bonus de saga : une suite très attendue ne doit pas évincer le reste
+        $floor  = max(array_map(fn($c) => $c['reco']['base'], $scored)) * ($opt['rel_floor'] ?? RECO_REL_FLOOR);
         $scored = array_values(array_filter($scored, fn($c) => $c['reco']['score'] >= $floor));
     }
 
@@ -504,16 +583,20 @@ function reco_explore(array $candidates, array $neighbours, int $limit, array $t
         if ($cid > 0) $perCollection[$cid] = ($perCollection[$cid] ?? 0) + 1;
     }
 
+    $audience = $opt['audience'] ?? true;
     $scored = [];
     foreach ($candidates as $c) {
         if (isset($exclude[$c['key'] ?? ''])) continue;
+        if ($audience && !reco_is_eligible($c, $opt['today'] ?? null)) continue;
         $genres = $c['genres'] ?? [];
         if (!$genres) continue;
         $novelty = count(array_filter($genres, fn($g) => !isset($known[$g]))) / count($genres);
         if ($novelty < RECO_EXPLORE_NOVELTY) continue;
 
         $p = reco_predict($c, $neighbours, ['w_genre' => 0.0] + $opt);
-        if ($p === null || $p['score'] <= 0 || $p['score'] < $minScore) continue;
+        if ($p === null || $p['score'] <= 0) continue;
+        if ($audience) $p['score'] *= ($p['audience'] = reco_audience_factor($c));
+        if ($p['score'] < $minScore) continue;
         $c['reco']    = $p;
         $c['novelty'] = $novelty;
         $scored[] = $c;
