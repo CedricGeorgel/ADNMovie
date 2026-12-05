@@ -60,6 +60,21 @@ function reco_neighbours(string $userId): array {
 }
 
 /**
+ * Combien de notes du spécimen décrivent chaque critère (films + séries) : [criterio => n], 0 si jamais décrit.
+ * Sert au déverrouillage (les 8 critères doivent avoir été décrits au moins une fois).
+ */
+function reco_user_axis_counts(string $userId): array {
+    $counts = array_fill_keys(CRITERIA, 0);
+    foreach (['ratings', 'series_ratings'] as $table) {
+        foreach (db_fetch_all("SELECT scores FROM {$table} WHERE user_id = ? AND scores IS NOT NULL", [$userId]) as $r) {
+            $s = json_decode((string)$r['scores'], true) ?: [];
+            foreach (CRITERIA as $c) if (isset($s[$c]) && $s[$c] !== null && $s[$c] !== '') $counts[$c]++;
+        }
+    }
+    return $counts;
+}
+
+/**
  * Pourcentage « MATCH » affiché (55 à 95 %). Le score mémorisé est RELATIF au meilleur candidat du
  * spécimen (1 = sa meilleure résonance) : l'échelle brute dépend trop de sa façon de noter.
  */

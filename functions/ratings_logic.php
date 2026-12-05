@@ -722,3 +722,46 @@ function get_similar_content_by_dna(array $refDna, int $excludeMovieTmdbId = 0, 
     $ref['dna'] = array_map('floatval', $refDna);
     return get_similar_content_hybrid($ref, $excludeMovieTmdbId, $excludeSeriesLocalId, $limit);
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CRITÈRE PROPOSÉ PAR LE SÉQUENCEUR À LA NOTATION
+// ─────────────────────────────────────────────────────────────────────────────
+// Chaque note décrit au moins 1 critère au choix (longtemps 1 à 3 au plus) : le radar repose souvent sur 2-3 critères par
+// contenu, toujours les mêmes, et les contenus peu notés n'ont que l'ADN estimé par l'Oracle. Le Séquenceur
+// propose (et met en avant) UN critère par note, dans cet ordre :
+//   1. un critère que le spécimen ne décrit presque jamais (son radar en a besoin) ;
+//   2. sinon un critère que personne n'a encore décrit pour ce contenu ;
+//   3. sinon le critère qu'il décrit le moins.
+// Il est présélectionné ; on peut répondre « ne s'applique pas à ce film » (jamais de réponse forcée au hasard).
+
+// rating_pick_axis() (choix pur, testable sans base) est dans functions/criteria.php.
+
+/**
+ * Critère proposé pour une notation (lecture seule).
+ * @param string $kind 'movie' | 'tv' | 'season' | 'episode'
+ * @param int    $contentId tmdb_id (film) ou id local de la série
+ */
+function rating_axis_for(string $userId, string $kind, int $contentId, array $existingScores = []): ?array {
+    try {
+        $count = function (array $rows): array {
+            $n = [];
+            foreach ($rows as $r) {
+                $s = json_decode((string)$r['scores'], true) ?: [];
+                foreach (CRITERIA as $c) if (isset($s[$c]) && $s[$c] !== null && $s[$c] !== '') $n[$c] = ($n[$c] ?? 0) + 1;
+            }
+            return $n;
+        };
+        if ($kind === 'movie') {
+            $user    = $count(db_fetch_all('SELECT scores FROM ratings WHERE user_id = ? AND scores IS NOT NULL', [$userId]));
+            $content = $count(db_fetch_all("SELECT scores FROM ratings WHERE movie_id = ? AND user_id <> 'IA-ORACLE-001' AND scores IS NOT NULL", [$contentId]));
+        } else {
+            $user    = $count(db_fetch_all('SELECT scores FROM series_ratings WHERE user_id = ? AND scores IS NOT NULL', [$userId]));
+            $content = $count(db_fetch_all("SELECT scores FROM series_ratings WHERE series_id = ? AND user_id <> 'IA-ORACLE-001' AND scores IS NOT NULL", [$contentId]));
+        }
+        $filled = array_keys(array_filter($existingScores, fn($v) => $v !== null && $v !== ''));
+        return rating_pick_axis($user, $content, $filled, $contentId);
+    } catch (Throwable $e) {
+        error_log('rating_axis_for : ' . $e->getMessage());
+        return null;   // jamais bloquant pour la notation
+    }
+}

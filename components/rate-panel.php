@@ -4,7 +4,7 @@
  * Panneau de notation : remplace l'ancienne modale. S'affiche à la place de la colonne de droite de la
  * fiche (plein écran sur téléphone). Logique : assets/js/rate-panel.js.
  *
- * Parcours : 1. appréciation globale  ->  2. critères (au moins un) avec, pour chacun,
+ * Parcours : 1. appréciation globale  ->  2. critères (au moins un, sans maximum) avec, pour chacun,
  *   « ce film est… » (description) ET « pour vous, c'est… » (ça m'a plu / neutre / ça m'a déplu).
  * Les deux réponses sont distinctes : décrire un film comme complexe ne dit pas qu'on aime la complexité.
  *
@@ -17,6 +17,7 @@
  *   'dnaBefore' => ADN actuel du membre (pour l'écran « votre ADN vient d'évoluer »),
  *   'existing'  => ['like' => ?int, 'scores' => ?array, 'prefs' => ?array],
  *   'hint'      => texte d'aide optionnel sous le titre,
+ *   'forced'    => ['key', 'reason'] critère proposé par le Séquenceur (rating_axis_for), ou null,
  * ]
  */
 function renderRatePanel(array $cfg): void {
@@ -32,6 +33,14 @@ function renderRatePanel(array $cfg): void {
     foreach ($criteria as $k => $_) {
         if (isset($scores[$k]) && $scores[$k] !== null && $scores[$k] !== '') $active[] = $k;
     }
+    // Critère proposé par le Séquenceur : présélectionné, mis en avant, avec une sortie « ne s'applique pas »
+    $forced = (!empty($cfg['forced']['key']) && isset($criteria[$cfg['forced']['key']])) ? $cfg['forced'] : null;
+    if ($forced && !in_array($forced['key'], $active, true)) $active[] = $forced['key'];
+    $forcedWhy = [
+        'user'     => 'Vous le décrivez rarement : votre séquence en a besoin.',
+        'content'  => 'Personne ne l\'a encore décrit pour ' . $n['this'] . ' : vous serez le premier.',
+        'rotation' => 'C\'est celui que vous décrivez le moins.',
+    ];
     $fmt = fn($v) => ($v > 0 ? '+' : '') . rtrim(rtrim(number_format((float)$v, 1, '.', ''), '0'), '.');
 
     $js = [
@@ -40,6 +49,7 @@ function renderRatePanel(array $cfg): void {
         'fields'    => (object)($cfg['fields'] ?? []),
         'chartId'   => $cfg['chartId'] ?? '',
         'dnaBefore' => (object)($cfg['dnaBefore'] ?? []),
+        'forced'    => $forced['key'] ?? null,
         'existing'  => [
             'like'   => $hasLike ? $likeVal : null,
             'scores' => (object)$scores,
@@ -79,15 +89,16 @@ function renderRatePanel(array $cfg): void {
             <!-- ÉTAPE 2 — critères -->
             <div class="rate-step" data-step="2" hidden>
                 <h3 class="rate-q">Décrivez <?= h($n['this']) ?></h3>
-                <p class="rate-help">Choisissez de 1 à 3 critères qui décrivent le mieux <?= h($n['this']) ?>. Pour chacun, placez le curseur, puis dites si cela vous a plu. Il s'agit de décrire l'œuvre, pas de la juger.</p>
+                <p class="rate-help">Décrivez au moins un critère, et autant que vous le souhaitez : plus vous en décrivez, plus votre séquence s'affine. Pour chacun, placez le curseur, puis dites si cela vous a plu. Il s'agit de décrire l'œuvre, pas de la juger.</p>
 
                 <div class="rate-chips" role="group" aria-label="Critères">
                     <?php foreach ($criteria as $key => $c): $on = in_array($key, $active, true); ?>
-                    <button type="button" class="rate-chip<?= $on ? ' is-on' : '' ?>" data-key="<?= h($key) ?>"
+                    <?php $isForced = $forced && $forced['key'] === $key; ?>
+                    <button type="button" class="rate-chip<?= $on ? ' is-on' : '' ?><?= $isForced ? ' is-forced' : '' ?>" data-key="<?= h($key) ?>"
                             aria-pressed="<?= $on ? 'true' : 'false' ?>" title="<?= h($c['desc']) ?>"><?= h($c['label']) ?></button>
                     <?php endforeach; ?>
                 </div>
-                <p class="rate-counter" aria-live="polite"><span id="rateCount"><?= count($active) ?></span>/3 critères</p>
+                <p class="rate-counter" aria-live="polite"><span id="rateCount"><?= count($active) ?></span> <span id="rateCountLabel"><?= count($active) > 1 ? 'critères décrits' : 'critère décrit' ?></span></p>
 
                 <div class="rate-cards" id="rateCards">
                     <?php foreach ($criteria as $key => $c):
@@ -98,6 +109,9 @@ function renderRatePanel(array $cfg): void {
                     <section class="rate-card" data-key="<?= h($key) ?>"<?= $on ? '' : ' hidden' ?>
                              <?= $pref !== null ? 'data-pref-set="1"' : '' ?>>
                         <h4 class="rate-card__title"><?= h($c['label']) ?></h4>
+                        <?php if ($forced && $forced['key'] === $key): ?>
+                        <p class="rate-card__forced"><strong>Proposé par le Séquenceur.</strong> <?= h($forcedWhy[$forced['reason']] ?? '') ?></p>
+                        <?php endif; ?>
                         <p class="rate-card__desc"><?= h($c['desc']) ?></p>
 
                         <p class="rate-card__q"><?= h($c['question']) ?></p>
@@ -116,6 +130,9 @@ function renderRatePanel(array $cfg): void {
                             <?php endforeach; ?>
                         </div>
                         <p class="rate-card__hint" hidden>Présélectionné d'après votre appréciation globale.</p>
+                        <?php if ($forced && $forced['key'] === $key): ?>
+                        <button type="button" class="rate-card__unknown" data-rate-unknown>Ne s'applique pas à <?= h($n['this']) ?></button>
+                        <?php endif; ?>
                     </section>
                     <?php endforeach; ?>
                 </div>

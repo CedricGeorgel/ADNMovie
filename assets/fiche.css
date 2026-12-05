@@ -253,6 +253,13 @@
 .rate-card__q     { font-size: 0.95rem; font-weight: 700; line-height: 1.35; color: var(--text-main); margin: 0 0 6px; }
 .rate-card__hint  { font-size: 0.7rem; color: var(--text-dim); margin-top: 8px; font-style: italic; }
 .rate-card__hint[hidden] { display: none; }
+/* Critère proposé par le Séquenceur (rating_axis_for) */
+.rate-card__forced  { font-size: 0.72rem; line-height: 1.45; color: var(--pastel-blue); margin: -2px 0 8px; }
+.rate-card__forced strong { font-weight: 700; }
+.rate-chip.is-forced { box-shadow: inset 0 0 0 1px var(--pastel-blue); }
+.rate-card__unknown { display: inline-block; margin-top: 10px; padding: 6px 0; background: none; border: 0; color: var(--text-dim);
+                      font-size: 0.72rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.rate-card__unknown:hover, .rate-card__unknown:focus-visible { color: var(--text-main); }
 
 .rate-slider { margin-bottom: 20px; }
 .rate-slider__value { display: block; text-align: right; font-size: 1.3rem; font-weight: 900; font-variant-numeric: tabular-nums; transition: color .2s, transform .15s; }

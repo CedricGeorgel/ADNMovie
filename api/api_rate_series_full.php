@@ -55,6 +55,12 @@ foreach ($criteria as $c) {
     $finalScores[$c] = $val;
     if ($val !== null) $filledCount++;
 }
+
+// Au moins un critère décrit : sinon la note n'est pas prise (une appréciation seule ne dit rien de l'œuvre)
+if ($filledCount === 0) {
+    echo json_encode(['success' => false, 'message' => 'Décrivez au moins un critère pour enregistrer votre note.']);
+    exit;
+}
 $weight = $filledCount > 0 ? round($filledCount / count($criteria), 2) : 0.1;
 $prefs     = parse_rating_prefs($_POST, $finalScores);
 $prefsJson = $prefs ? json_encode($prefs) : null;

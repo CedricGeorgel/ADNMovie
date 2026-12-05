@@ -114,3 +114,37 @@ function criteria_js_script(): string {
     return '<script>window.ADN_CRITERIA = ' . json_encode(criteria_defs(),
         JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';</script>';
 }
+
+/**
+ * Choix pur (testable) du critère proposé.
+ * @param array $userCounts    [criterio => nombre de notes du spécimen qui le décrivent]
+ * @param array $contentCounts [criterio => nombre de descriptions humaines de ce contenu]
+ * @param array $filled        critères déjà décrits par le spécimen pour ce contenu (on ne les propose pas)
+ * @param int   $seed          départage stable (ex. id du contenu) : les critères tournent d'un contenu à l'autre
+ * @return array|null ['key', 'reason' => 'user'|'content'|'rotation']
+ */
+function rating_pick_axis(array $userCounts, array $contentCounts, array $filled, int $seed): ?array {
+    $all  = array_keys(criteria_defs());
+    $free = array_values(array_diff($all, $filled));
+    if (!$free) return null;
+    $uc = fn($c) => (int)($userCounts[$c] ?? 0);
+    $pick = function (array $keys) use ($seed) {   // départage stable, qui varie d'un contenu à l'autre
+        sort($keys);
+        return $keys[abs($seed) % count($keys)];
+    };
+
+    // 1. rarement décrit par le spécimen : ≤ 40 % de sa moyenne (et au plus 2 si la moyenne est faible)
+    $avg  = array_sum(array_map($uc, $all)) / count($all);
+    $rare = array_filter($free, fn($c) => $uc($c) <= max(2, 0.4 * $avg));
+    if ($rare) {
+        $min = min(array_map($uc, $rare));
+        return ['key' => $pick(array_values(array_filter($rare, fn($c) => $uc($c) === $min))), 'reason' => 'user'];
+    }
+    // 2. personne ne l'a encore décrit pour ce contenu
+    $unseen = array_values(array_filter($free, fn($c) => (int)($contentCounts[$c] ?? 0) === 0));
+    if ($unseen) return ['key' => $pick($unseen), 'reason' => 'content'];
+
+    // 3. le moins décrit par le spécimen
+    $min = min(array_map($uc, $free));
+    return ['key' => $pick(array_values(array_filter($free, fn($c) => $uc($c) === $min))), 'reason' => 'rotation'];
+}

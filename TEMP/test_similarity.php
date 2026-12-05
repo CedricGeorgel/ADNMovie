@@ -1,6 +1,7 @@
 <?php
 // Tests CLI du moteur pur (aucune BDD) : php TEMP/test_similarity.php
 require __DIR__ . '/../functions/similarity_core.php';
+require __DIR__ . '/../functions/criteria.php';   // rating_pick_axis (critère proposé à la notation)
 
 $fails = 0;
 function check(string $name, bool $cond, string $info = ''): void {
@@ -358,6 +359,28 @@ check('avec des déceptions : précision plus haute qu\'à nombre égal sans ell
       $big['percent'] > reco_precision_percent(48, 0), $big['percent'] . ' % contre ' . reco_precision_percent(48, 0) . ' %');
 check('paliers : amorcé → en cours → avancé → complète', reco_sequencing_progress($nb(array_merge(array_fill(0, 60, 8), array_fill(0, 8, 0))))['level'] === 'Séquence complète');
 check('prochaine étape chiffrée quand elle est atteignable', $big['next'] === null || $big['to_next'] !== null);
+$axesAll  = array_fill_keys(['complexite','previsibilite','intensite','malaise','stylisation','dynamique','depaysement','coherence'], 2);
+$axes7    = ['coherence' => 0] + $axesAll;
+$ten      = $nb([8, 9, 7, 6, 8, 9, 10, 7, 8, 9]);
+check('10 contenus, 3 aimés, 8 critères décrits : déverrouillé', reco_sequencing_progress($ten, $axesAll)['unlocked']);
+$p7 = reco_sequencing_progress($ten, $axes7);
+check('… mais un critère jamais décrit : verrouillé, et on dit lequel', !$p7['unlocked'] && $p7['axes'] === 7 && $p7['axes_missing'] === ['coherence'], implode(',', $p7['axes_missing']));
+
+echo "\nCritère proposé à la notation\n";
+$crits = array_keys(criteria_defs());
+$userC = ['malaise' => 30, 'previsibilite' => 28, 'stylisation' => 25, 'intensite' => 20, 'complexite' => 18, 'depaysement' => 8, 'dynamique' => 3, 'coherence' => 2];
+$ax = rating_pick_axis($userC, [], [], 129);
+check('1. un critère que le spécimen décrit rarement', $ax['key'] === 'coherence' && $ax['reason'] === 'user', json_encode($ax));
+$userC['coherence'] = 6;
+check('… qui change à mesure qu\'il le décrit (rotation naturelle)', rating_pick_axis($userC, [], [], 129)['key'] === 'dynamique');
+$even = array_fill_keys($crits, 10);
+$ax2 = rating_pick_axis($even, array_fill_keys(array_diff($crits, ['coherence']), 2), [], 7);
+check('2. sinon un critère jamais décrit pour ce contenu', $ax2['key'] === 'coherence' && $ax2['reason'] === 'content', json_encode($ax2));
+$seen = [];
+for ($id = 1; $id <= 16; $id++) $seen[rating_pick_axis($even, array_fill_keys($crits, 3), [], $id)['key']] = true;
+check('3. sinon rotation : les 8 critères reviennent d\'un contenu à l\'autre', count($seen) === 8, count($seen) . ' critères vus');
+check('jamais un critère déjà décrit pour ce contenu', rating_pick_axis($userC, [], ['dynamique', 'coherence'], 1)['key'] !== 'dynamique');
+check('tout décrit → rien à proposer', rating_pick_axis($userC, [], $crits, 1) === null);
 
 // Perf : 5000 candidats × 200 voisins
 $big = []; mt_srand(1);
