@@ -788,7 +788,6 @@ hr.section-divider { border: none; border-top: 1px dashed var(--border); margin:
 .user-dna-preview { text-align: right; display: flex; flex-direction: column; gap: 15px; }
 .trait-pill { font-size: 0.6rem; background: rgba(255,255,255,0.05); padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border); color: var(--text-dim); font-weight: 800; text-transform: uppercase; }
 .movie-card[data-reco="true"] .poster-wrapper { border: 2px solid var(--pastel-blue); box-shadow: 0 0 20px rgba(167,199,231,0.1); }
-.match-badge { position: absolute; top: 10px; left: 10px; z-index: 10; background: rgba(167,199,231,0.6); backdrop-filter: blur(10px); border: 1px solid rgba(167,199,231,0.4); padding: 6px 12px; border-radius: 20px; color: #000; font-size: 0.65rem; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); align-self: flex-start; }
 @media (max-width: 850px) { .page-recommendations .reco-hero { flex-direction: column; text-align: center; padding: 40px 20px; } .user-dna-preview { text-align: center; align-items: center; } .reco-intro h1 { font-size: 3em; } }
 
 /* Bouton recalibrage résonances */

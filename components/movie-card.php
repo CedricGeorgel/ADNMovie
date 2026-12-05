@@ -3,8 +3,6 @@
  * MOVIE-CARD.PHP - Version ADN Unifiée
  * Les tags Match et Découverte partagent désormais le même ADN visuel.
  */
-require_once __DIR__ . '/match-badge.php';
-
 
 function renderMovieCard($movie, $options = []) {
     $showMeta      = $options['show_meta']       ?? false;
