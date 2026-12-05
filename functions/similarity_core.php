@@ -191,14 +191,17 @@ function sim_rank(array $ref, array $candidates, int $limit = 12): array {
 // ─────────────────────────────────────────────────────────────────────────────
 // RECOMMANDATIONS PERSONNELLES — « voisins notés »
 // ─────────────────────────────────────────────────────────────────────────────
-// Un contenu est recommandé s'il RESSEMBLE (ADN complet + genres + réalisateur) à des contenus que le
-// membre a notés ET aimés. Avant, on comparait le contenu au profil moyen du membre critère par critère :
-// chaque critère saturait à 0, donc un film opposé sur le malaise ne perdait qu'1/8 du score et un seul
-// critère en commun (« la stylisation ») suffisait à faire remonter Shrek chez un fan d'horreur.
-// Ici l'écart est mesuré sur le vecteur complet (RMS), et il faut être proche de films réellement aimés.
+// Un contenu est recommandé s'il remplit DEUX conditions :
+//   1. il ressemble (ADN complet + réalisateur) à des contenus que le spécimen a notés ET aimés ;
+//   2. il est en accord avec TOUT l'ADN du spécimen (son radar), pas seulement avec un film isolé :
+//      avoir aimé un Ghibli ne doit pas transformer les résonances en catalogue d'animation.
+// Les genres (« étiquettes ») ne comptent pas dans la ressemblance : la promesse du site est l'ADN.
+// Avant, on comparait le contenu au profil moyen critère par critère avec un écart plafonné : un film
+// opposé sur le malaise ne perdait qu'1/8 du score (Shrek chez un fan d'horreur). Ici l'écart est
+// mesuré sur le vecteur complet.
 
 const RECO_W_DNA       = 0.65;  // proximité ADN (vecteur complet)
-const RECO_W_GENRE     = 0.27;  // genres communs
+const RECO_W_GENRE     = 0.0;   // genres : hors calcul (promesse « pas d'étiquettes ») ; testé à 0.27 dans le backtest
 const RECO_W_PEOPLE    = 0.08;  // même réalisateur / créateur
 const RECO_K           = 8;     // nombre de voisins notés consultés
 const RECO_CLOSE_N     = 3;     // il faut plusieurs voisins proches, pas une coïncidence isolée
@@ -208,6 +211,28 @@ const RECO_DNA_SIGMA   = 2.0;   // plus exigeant que « Dans le même genre » (
                                 // Backtest du 05/12/2026 (9 spécimens, 188 notes) : meilleure AUC (0.707 ;
                                 // ancien moteur 0.352), P@6 94 %, 3 % de faux pas — voir TEMP/backtest_reco.php
 const RECO_SHARPNESS   = 4;     // poids d'un voisin = proximité^4 : les plus proches décident du goût
+const RECO_PROFILE_SPREAD = 2.0; // tolérance minimale (points) autour de chaque moyenne du radar
+const RECO_PROFILE_POWER  = 2.0; // score final = ressemblance × accord_profil^POWER (2 : un Ghibli isolé ne suffit pas)
+
+/**
+ * Accord d'un contenu avec TOUT l'ADN du spécimen (radar : moyenne + variance par critère) dans [0..1].
+ * Écart de chaque critère rapporté à la dispersion du spécimen (goûts larges = plus tolérant),
+ * puis moyenne quadratique : un critère franchement opposé pèse lourd, il ne sature pas.
+ *
+ * @param array $profile [criterio => ['avg' => float, 'var' => float]]
+ * @return float|null null si moins de SIM_MIN_CRITERIA critères communs
+ */
+function reco_profile_fit(array $candDna, array $profile): ?float {
+    $sumZ = 0.0; $n = 0;
+    foreach ($profile as $c => $p) {
+        if (!isset($candDna[$c])) continue;
+        $z = ((float)$candDna[$c] - (float)$p['avg']) / sqrt(max(0.0, (float)$p['var']) + RECO_PROFILE_SPREAD ** 2);
+        $sumZ += $z * $z;
+        $n++;
+    }
+    if ($n < SIM_MIN_CRITERIA) return null;
+    return exp(-($sumZ / $n) / 2);
+}
 
 /**
  * Proximité de deux contenus dans [0..1] (0 si leurs ADN ne sont pas comparables).
@@ -243,13 +268,14 @@ function reco_item_similarity(array $cand, array $other, array $opt = []): float
  *               pondérée par proximité^RECO_SHARPNESS → « les contenus de ce type, il les aime ou pas ? »
  *               (la puissance sépare deux sous-genres voisins : surnaturel aimé / gore détesté)
  *   proximité = moyenne des RECO_CLOSE_N meilleures proximités → « ressemble-t-il vraiment à ce qu'il a vu ? »
- *   score     = goût × proximité ∈ [-1, +1]
+ *   accord    = reco_profile_fit() avec le radar du spécimen ($opt['profile']), 1 si inconnu
+ *   score     = goût × proximité × accord^RECO_PROFILE_POWER ∈ [-1, +1]
  *
  * Un contenu éloigné de tout ce que le membre a vu a donc un score proche de 0, même si ses voisins
  * lointains sont aimés : c'est ce qui empêche Shrek de sortir chez un fan d'horreur.
  *
  * @param array $neighbours [['dna','samples','genres','people','type','like' => -10..10, ...], ...]
- * @return array|null ['score', 'taste', 'closeness', 'anchor' => index du voisin aimé le plus proche, ou null]
+ * @return array|null ['score', 'taste', 'closeness', 'fit', 'anchor' => index du voisin aimé le plus proche, ou null]
  */
 function reco_predict(array $cand, array $neighbours, array $opt = []): ?array {
     $k      = $opt['k']         ?? RECO_K;
@@ -275,8 +301,11 @@ function reco_predict(array $cand, array $neighbours, array $opt = []): ?array {
     }
     $taste     = $sum > 0 ? $sumW / $sum : 0.0;
     $closeness = array_sum(array_slice($top, 0, $closeN)) / $closeN;
+    $fit       = !empty($opt['profile']) ? (reco_profile_fit($cand['dna'] ?? [], $opt['profile']) ?? 1.0) : 1.0;
+    $power     = $opt['profile_power'] ?? RECO_PROFILE_POWER;
 
-    return ['score' => $taste * $closeness, 'taste' => $taste, 'closeness' => $closeness, 'anchor' => $anchor];
+    return ['score' => $taste * $closeness * ($fit ** $power), 'taste' => $taste, 'closeness' => $closeness,
+            'fit' => $fit, 'anchor' => $anchor];
 }
 
 /**

@@ -266,23 +266,20 @@ function parse_rating_prefs(array $post, array $finalScores): ?array {
 }
 
 /**
- * V3 : Mise à jour de l'ADN UTILISATEUR avec décroissance temporelle.
- * Formule : poids = e^(-TEMPORAL_LAMBDA * jours_écoulés)
+ * ADN d'un membre calculé à partir de ses notes, sans toucher à la base (pur).
+ * Valeur orientée par le goût (oriented_score) ; poids = e^(-TEMPORAL_LAMBDA * jours) x intensité de l'avis.
+ * Sert à update_user_dna() et au backtest des résonances (ADN recalculé sans le film testé).
+ *
+ * @param array $ratings lignes ratings : scores (JSON), rated_at, like_score, prefs
+ * @return array [criterio => ['avg', 'var', 'min', 'max', 'n']]
  */
-function update_user_dna($userId) {
-    $ratings = db_fetch_all(
-        "SELECT scores, rated_at, like_score, prefs FROM ratings WHERE user_id = ? AND scores IS NOT NULL",
-        [$userId]
-    );
-    if (empty($ratings)) return false;
-
+function compute_user_dna_stats(array $ratings, ?int $now = null): array {
+    $now   = $now ?? time();
     $stats = [];
-    $now   = time();
-
     foreach ($ratings as $r) {
-        $data = json_decode($r['scores'], true);
+        $data = is_array($r['scores']) ? $r['scores'] : json_decode((string)$r['scores'], true);
         if (!$data) continue;
-        $daysSince  = ($now - strtotime($r['rated_at'])) / 86400;
+        $daysSince  = ($now - strtotime((string)$r['rated_at'])) / 86400;
         $timeWeight = exp(-TEMPORAL_LAMBDA * $daysSince);
 
         foreach (CRITERIA as $c) {
@@ -294,13 +291,8 @@ function update_user_dna($userId) {
         }
     }
 
-    foreach (CRITERIA as $c) {
-        if (empty($stats[$c])) {
-            db_execute('DELETE FROM user_dna WHERE user_id = ? AND criterio = ?', [$userId, $c]);
-            continue;
-        }
-        $entries     = $stats[$c];
-        $n           = count($entries);
+    $out = [];
+    foreach ($stats as $c => $entries) {
         $totalWeight = array_sum(array_column($entries, 'w'));
         if ($totalWeight <= 0) continue;
 
@@ -310,10 +302,33 @@ function update_user_dna($userId) {
 
         $sumSq = 0.0;
         foreach ($entries as $e) { $sumSq += $e['w'] * pow($e['val'] - $avg, 2); }
-        $variance = $sumSq / $totalWeight;
 
-        $allVals  = array_column($entries, 'val');
-        $strength = abs($avg) >= 4 ? 'primary' : 'secondary';
+        $allVals = array_column($entries, 'val');
+        $out[$c] = ['avg' => $avg, 'var' => $sumSq / $totalWeight, 'min' => min($allVals), 'max' => max($allVals), 'n' => count($entries)];
+    }
+    return $out;
+}
+
+/**
+ * V3 : Mise à jour de l'ADN UTILISATEUR avec décroissance temporelle.
+ * Formule : poids = e^(-TEMPORAL_LAMBDA * jours_écoulés)
+ */
+function update_user_dna($userId) {
+    $ratings = db_fetch_all(
+        "SELECT scores, rated_at, like_score, prefs FROM ratings WHERE user_id = ? AND scores IS NOT NULL",
+        [$userId]
+    );
+    if (empty($ratings)) return false;
+
+    $stats = compute_user_dna_stats($ratings);
+
+    foreach (CRITERIA as $c) {
+        if (empty($stats[$c])) {
+            db_execute('DELETE FROM user_dna WHERE user_id = ? AND criterio = ?', [$userId, $c]);
+            continue;
+        }
+        $st       = $stats[$c];
+        $strength = abs($st['avg']) >= 4 ? 'primary' : 'secondary';
 
         db_execute(
             "INSERT INTO user_dna (user_id, criterio, avg_score, strength, vote_count, variance, min_score, max_score, updated_at)
@@ -321,7 +336,7 @@ function update_user_dna($userId) {
              ON DUPLICATE KEY UPDATE
                 avg_score = VALUES(avg_score), strength = VALUES(strength), vote_count = VALUES(vote_count),
                 variance = VALUES(variance), min_score = VALUES(min_score), max_score = VALUES(max_score), updated_at = NOW()",
-            [$userId, $c, $avg, $strength, $n, $variance, min($allVals), max($allVals)]
+            [$userId, $c, $st['avg'], $strength, $st['n'], $st['var'], $st['min'], $st['max']]
         );
     }
 

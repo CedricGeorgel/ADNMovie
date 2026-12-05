@@ -733,25 +733,18 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
                         <!-- ── Onglet Données ── -->
                         <div id="tab-donnees" style="display:none;">
 
-                            <!-- Shoot -->
-                            <div style="font-size:0.6rem;font-weight:800;letter-spacing:2px;color:var(--text-dim);margin-bottom:10px;">SHOOT</div>
-                            <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:28px;">
-                                <div style="border:1px solid var(--border);border-radius:12px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
-                                    <div>
-                                        <div style="font-size:0.72rem;font-weight:700;color:var(--text-main);margin-bottom:3px;">Films passés ce soir</div>
-                                        <div style="font-size:0.62rem;color:var(--text-dim);line-height:1.5;">Remet en jeu les films écartés avec "Pas ce soir".</div>
-                                    </div>
-                                    <button onclick="resetSkipped('shoot_movies', this)" style="<?= $resetBtnStyle = 'flex-shrink:0;padding:8px 14px;border-radius:8px;border:1px solid rgba(255,180,0,0.3);background:rgba(255,180,0,0.07);color:#fbbf24;font-size:0.62rem;font-weight:700;letter-spacing:1px;cursor:pointer;white-space:nowrap;' ?>">RÉINITIALISER</button>
+                            <!-- Export -->
+                            <div style="font-size:0.6rem;font-weight:800;letter-spacing:2px;color:var(--text-dim);margin-bottom:10px;">EXPORT</div>
+                            <div style="border:1px solid var(--border);border-radius:12px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:28px;">
+                                <div>
+                                    <div style="font-size:0.72rem;font-weight:700;color:var(--text-main);margin-bottom:3px;">Toutes mes notes</div>
+                                    <div style="font-size:0.62rem;color:var(--text-dim);line-height:1.5;">Films et séries, avec vos critères, vos réponses « plu / déplu » et l'ADN de la communauté (CSV).</div>
                                 </div>
-                                <div style="border:1px solid var(--border);border-radius:12px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
-                                    <div>
-                                        <div style="font-size:0.72rem;font-weight:700;color:var(--text-main);margin-bottom:3px;">Séries passées ce soir</div>
-                                        <div style="font-size:0.62rem;color:var(--text-dim);line-height:1.5;">Remet en jeu les séries écartées avec "Pas ce soir".</div>
-                                    </div>
-                                    <button onclick="resetSkipped('shoot_series', this)" style="<?= $resetBtnStyle ?>">RÉINITIALISER</button>
-                                </div>
+                                <a href="api/api_export_ratings.php" download
+                                   style="flex-shrink:0;padding:8px 14px;border-radius:8px;border:1px solid rgba(167,199,231,0.3);background:rgba(167,199,231,0.07);color:var(--pastel-blue);font-size:0.62rem;font-weight:700;letter-spacing:1px;text-decoration:none;white-space:nowrap;">EXPORTER</a>
                             </div>
 
+                            <?php $resetBtnStyle = 'flex-shrink:0;padding:8px 14px;border-radius:8px;border:1px solid rgba(255,180,0,0.3);background:rgba(255,180,0,0.07);color:#fbbf24;font-size:0.62rem;font-weight:700;letter-spacing:1px;cursor:pointer;white-space:nowrap;'; ?>
                             <!-- Séquençage ADN -->
                             <div style="font-size:0.6rem;font-weight:800;letter-spacing:2px;color:var(--text-dim);margin-bottom:10px;">SÉQUENÇAGE ADN</div>
                             <div style="display:flex;flex-direction:column;gap:10px;">
@@ -838,6 +831,16 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
     ) ?>;
     </script>
     <script src="/assets/js/user.js?v=<?= filemtime('assets/js/user.js') ?>" defer></script>
+    <script>
+    // user.php?edit=plateformes : ouvre directement la modale sur l'onglet demandé (lien depuis les résonances)
+    document.addEventListener('DOMContentLoaded', () => {
+        const tab = new URLSearchParams(location.search).get('edit');
+        if (['profil', 'plateformes', 'confidentialite', 'import', 'donnees'].includes(tab)
+            && document.getElementById('editProfileModal')) {
+            openProfileEditor(tab);
+        }
+    });
+    </script>
     <script>
     document.getElementById('import-drop-zone')?.addEventListener('click', () => {
         document.getElementById('import-csv-input').click();

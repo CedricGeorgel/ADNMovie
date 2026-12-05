@@ -96,6 +96,33 @@ check('il distingue surnaturel aimé et gore détesté', $sup > 0.2 && $gore < 0
 $lone = [$n('one', ['Horreur'], [-4, 5, 3, 6, 2, 5, 0, 1], 10)];
 check('un seul voisin ne fait pas une recommandation forte', reco_predict($cand['slasher'], $lone)['score'] < 0.4);
 
+echo "\nAccord avec TOUT l'ADN (cas « j'ai aimé deux Ghibli »)\n";
+$cinephile = [
+  $n('se7en',    ['Thriller','Crime'], [ 5,-4, 6, 9, 5, 4,-2, 7], 8),
+  $n('zodiac',   ['Thriller','Crime'], [ 7,-3, 4, 6, 3, 1,-3, 9], 8),
+  $n('gonegirl', ['Thriller','Drame'], [ 6,-6, 5, 7, 4, 3,-2, 7], 9),
+  $n('mystic',   ['Drame','Crime'],    [ 4,-2, 8, 7, 2, 1,-4, 9], 8),
+  $n('oldboy',   ['Thriller'],         [ 6,-7, 7,10, 8, 6, 1, 3], 9),
+  $n('porco',    ['Animation','Aventure'], [-3, 1, 5,-5, 8, 4, 8,-4], 9),
+  $n('chateau',  ['Animation','Fantastique'], [-2, 2, 6,-5,10, 3,10,-5], 8),
+];
+// Radar = moyenne / variance des contenus aimés (tous aimés ici)
+$profile = [];
+foreach ($crit as $c) {
+    $vals = array_map(fn($x) => $x['dna'][$c], $cinephile);
+    $avg = array_sum($vals) / count($vals);
+    $profile[$c] = ['avg' => $avg, 'var' => array_sum(array_map(fn($v) => ($v - $avg) ** 2, $vals)) / count($vals)];
+}
+$kiki      = $mk('kiki',      ['Animation','Familial'], [-3, 2, 5,-6, 9, 3, 9,-4]);
+$prisoners = $mk('prisoners', ['Thriller','Crime'],     [ 5,-4, 7, 8, 3, 3,-3, 8]);
+$sansProfil = reco_predict($kiki, $cinephile)['score'];
+$avecProfil = reco_predict($kiki, $cinephile, ['profile' => $profile]);
+$pris       = reco_predict($prisoners, $cinephile, ['profile' => $profile]);
+check('sans le radar, un Ghibli ressort (2 Ghibli aimés)', $sansProfil >= RECO_MIN_SCORE, round($sansProfil, 2));
+check('avec tout l\'ADN, le Ghibli est écarté', $avecProfil['score'] < RECO_MIN_SCORE, 'score ' . round($avecProfil['score'], 2) . ', accord ' . round($avecProfil['fit'], 2));
+check('un thriller dans la lignée du radar reste recommandé', $pris['score'] >= RECO_MIN_SCORE, 'score ' . round($pris['score'], 2) . ', accord ' . round($pris['fit'], 2));
+check('accord au profil : critères insuffisants → neutre', reco_profile_fit(['malaise' => 3], $profile) === null);
+
 echo "\nExploration (cheval de Troie, invisible)\n";
 $alien = $mk('alien', ['Science-Fiction','Action'], [-2, 4, 4, 7, 4, 5, 2, 2]);   // genre jamais noté, ADN d'horreur
 $exCands = $cand + ['alien' => $alien];

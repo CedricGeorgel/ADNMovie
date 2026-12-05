@@ -13,6 +13,17 @@ check_auth();
 $userId = $_SESSION['user_id'];
 $user   = get_user_by_id($userId);
 
+// ── « Uniquement depuis mes abonnements » (préférence mémorisée 1 an dans un cookie) ──
+if (isset($_GET['abos'])) {
+    setcookie('reco_abos', $_GET['abos'] === '1' ? '1' : '0', [
+        'expires' => time() + 365 * 86400, 'path' => '/', 'secure' => true, 'httponly' => true, 'samesite' => 'Lax',
+    ]);
+    header('Location: recommendations.php');
+    exit;
+}
+$userPlatforms = reco_user_platforms($userId);
+$onlySubs      = !empty($userPlatforms) && ($_COOKIE['reco_abos'] ?? '0') === '1';
+
 $adn       = get_user_adn($userId)        ?: [];
 $seriesAdn = get_user_series_adn($userId) ?: [];
 
@@ -35,16 +46,23 @@ $seriesHasCached = $showRecos && db_fetch_one(
     "SELECT 1 FROM recommendation_feedback WHERE user_id = ? AND movie_id < 0 AND is_active = 1 AND outcome = 'pending' LIMIT 1",
     [$userId]
 ) !== null;
-$filmNeedsLoading   = $showRecos && !$filmHasCached;
-$seriesNeedsLoading = $showRecos && !$seriesHasCached;
+// Mode abonnements : calculé à la volée, pas de liste mémorisée → pas de loader
+$filmNeedsLoading   = $showRecos && !$onlySubs && !$filmHasCached;
+$seriesNeedsLoading = $showRecos && !$onlySubs && !$seriesHasCached;
 
 $recos       = [];
 $seriesRecos = [];
 
 if ($showRecos) {
     // Les deux s'appuient sur TOUS les contenus notés (films + séries) : voir reco_neighbours()
-    $recos       = getRecommendations($userId, RECO_LIMIT);
-    $seriesRecos = getSeriesRecommendations($userId, RECO_LIMIT);
+    // Aucune raison ni badge « Découverte » affichés : l'exploration reste invisible (cheval de Troie).
+    if ($onlySubs) {
+        $recos       = getRecommendationsOnPlatforms($userId, 'movie', RECO_LIMIT);
+        $seriesRecos = getRecommendationsOnPlatforms($userId, 'tv', RECO_LIMIT);
+    } else {
+        $recos       = getRecommendations($userId, RECO_LIMIT);
+        $seriesRecos = getSeriesRecommendations($userId, RECO_LIMIT);
+    }
 }
 
 // Combien manque-t-il pour débloquer (le plus proche des deux)
@@ -167,6 +185,21 @@ $seriesRefreshState = $showRecos ? get_refresh_state($userId, 'series') : ['can_
 
             <?php else: ?>
 
+                <?php /* ── Filtre abonnements ────────────────────────────────── */ ?>
+                <?php if ($userPlatforms): ?>
+                <label class="mood-platform-switch" style="margin-bottom:24px;">
+                    <input type="checkbox" <?= $onlySubs ? 'checked' : '' ?>
+                           onchange="location.href = 'recommendations.php?abos=' + (this.checked ? 1 : 0)">
+                    <span class="mood-platform-switch-track"></span>
+                    <span class="mood-platform-switch-label">Uniquement depuis mes abonnements</span>
+                </label>
+                <?php else: ?>
+                <a href="user.php?edit=plateformes" class="mood-platform-switch-label"
+                   style="display:inline-block;margin-bottom:24px;text-decoration:underline;text-underline-offset:3px;">
+                    Renseignez vos abonnements pour ne voir que ce qui est disponible chez vous →
+                </a>
+                <?php endif; ?>
+
                 <?php /* ── FILMS ─────────────────────────────────────────────── */ ?>
                 <?php if ($filmNeedsLoading): ?>
                 <div id="reco-loading-film" style="padding:40px 0;text-align:center;">
@@ -188,16 +221,18 @@ $seriesRefreshState = $showRecos ? get_refresh_state($userId, 'series') : ['can_
                             <h3 class="h-section__label" style="font-size:0.75rem;letter-spacing:2px;">RÉSONANCES FILMS</h3>
                         <?php endif; ?>
                     </div>
+                    <?php if (!$onlySubs): ?>
                     <button onclick="recoRefresh('film')"
                             <?= $filmRefreshState['can_refresh'] ? '' : 'disabled' ?>
                             title="<?= $filmRefreshState['can_refresh'] ? 'Recalibrer les résonances films' : h($filmRefreshState['reason']) ?>"
                             class="reco-refresh-btn <?= $filmRefreshState['can_refresh'] ? '' : 'reco-refresh-btn--disabled' ?>">
                         ↺ <?= $filmRefreshState['can_refresh'] ? 'Recalibrer' : h($filmRefreshState['reason']) ?>
                     </button>
+                    <?php endif; ?>
                 </div>
 
                 <?php if (empty($recos)): ?>
-                    <p style="color:var(--text-dim); font-size:0.85rem; margin-bottom:40px;">Aucune résonance film détectée.</p>
+                    <p style="color:var(--text-dim); font-size:0.85rem; margin-bottom:40px;"><?= $onlySubs ? 'Aucune résonance film disponible sur vos abonnements.' : 'Aucune résonance film détectée.' ?></p>
                 <?php else: ?>
                 <div class="movie-grid" style="margin-bottom:48px;">
                     <?php foreach ($recos as $reco):
@@ -240,16 +275,18 @@ $seriesRefreshState = $showRecos ? get_refresh_state($userId, 'series') : ['can_
                             <h3 class="h-section__label" style="font-size:0.75rem;letter-spacing:2px;">RÉSONANCES SÉRIES</h3>
                         <?php endif; ?>
                     </div>
+                    <?php if (!$onlySubs): ?>
                     <button onclick="recoRefresh('series')"
                             <?= $seriesRefreshState['can_refresh'] ? '' : 'disabled' ?>
                             title="<?= $seriesRefreshState['can_refresh'] ? 'Recalibrer les résonances séries' : h($seriesRefreshState['reason']) ?>"
                             class="reco-refresh-btn <?= $seriesRefreshState['can_refresh'] ? '' : 'reco-refresh-btn--disabled' ?>">
                         ↺ <?= $seriesRefreshState['can_refresh'] ? 'Recalibrer' : h($seriesRefreshState['reason']) ?>
                     </button>
+                    <?php endif; ?>
                 </div>
 
                 <?php if (empty($seriesRecos)): ?>
-                    <p style="color:var(--text-dim); font-size:0.85rem;">Aucune résonance série détectée.</p>
+                    <p style="color:var(--text-dim); font-size:0.85rem;"><?= $onlySubs ? 'Aucune résonance série disponible sur vos abonnements.' : 'Aucune résonance série détectée.' ?></p>
                 <?php else: ?>
                 <div class="movie-grid">
                     <?php foreach ($seriesRecos as $reco):
