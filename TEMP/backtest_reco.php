@@ -189,9 +189,11 @@ if ($onlyUser !== null) {
     echo "\nSérie B (invisible pour le spécimen) : " . ($b
         ? sprintf("%s %s — résonance brute %.2f, qualité × notoriété %.2f (%s votes TMDB)", $b['title'], $b['year'] ?? '?', $b['reco']['raw'], $b['reco']['audience'], $b['tmdb_votes'] ?? '?')
         : 'aucune ne résonne assez') . "\n";
-    echo "\nExploration (invisible pour le spécimen) :\n";
+    $dec = array_keys(array_filter($opt['weights'], fn($w) => $w >= 1.0));
+    echo "\nExploration (invisible pour le spécimen) — même cœur (" . ($dec ? implode(', ', $dec) : 'rien d\'appris : repli par genres') . "), autre emballage :\n";
     foreach (reco_explore($cands, $neighbours, 3, array_slice($ranked, 0, 5), $opt + ['min_score' => $best * 0.5]) as $c) {
-        printf("  %-40s [%s]  score %.2f\n", mb_substr($c['title'], 0, 40), implode('/', $c['genres']), $c['reco']['score']);
+        printf("  %-40s %4s [%s]  fidélité %.2f × nouveauté %.2f\n", mb_substr($c['title'], 0, 40), $c['year'] ?? '?',
+            implode('/', $c['genres']), $c['reco']['score'], $c['novelty']);
     }
 
     if ($titre) {

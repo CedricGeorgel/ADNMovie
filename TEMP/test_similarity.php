@@ -131,7 +131,7 @@ check('le thriller dans la lignée est recommandé', in_array('zodiac', $rk));
 check('page jamais vide : des notes modestes produisent quand même un classement', count(reco_rank([$kiki, $zod], $cinephile, 6, $opt)) >= 1);
 check('accord au radar : critères insuffisants → neutre', reco_profile_fit(['malaise' => 3], ['malaise' => ['avg' => 2, 'var' => 4]]) === null);
 
-echo "\nExploration (cheval de Troie, invisible)\n";
+echo "\nExploration — repli par les genres (rien d'appris du spécimen)\n";
 $alien = $mk('alien', ['Science-Fiction','Action'], [-2, 4, 4, 7, 4, 5, 2, 2]);   // genre jamais noté, ADN d'horreur
 $exCands = $cand + ['alien' => $alien];
 // Comme en production : l'exploration doit faire au moins la moitié du meilleur score classique
@@ -147,6 +147,35 @@ check('Horreur + Crime n\'est pas une exploration pour un fan d\'horreur', reco_
 $sf = fn($k) => $mk($k, ['Science-Fiction','Action'], [-2, 4, 4, 7, 4, 5, 2, 2], ['collection_id' => 8091]);
 $taken = [$sf('alien1'), $sf('alien2')];
 check('plafond par saga aussi pour l\'exploration', reco_explore([$sf('alien3')], $horrorFan, 2, $taken) === []);
+
+echo "\nExploration par l'ADN : même cœur, autre emballage\n";
+// Décisifs : imprévisibilité et malaise. Indifférents : rythme, dépaysement (et le reste, constant).
+// ADN : [complexité, prévisibilité, intensité, malaise, stylisation, dynamique, dépaysement, cohérence]
+$thrillerFan = reco_relative_likes([
+  $n('l1', ['Thriller'], [2,-6,5, 8,3, 6, 0,5], 9), $n('l2', ['Thriller'], [2,-5,5, 7,3, 2, 2,5], 9),
+  $n('l3', ['Thriller'], [2,-4,5, 9,3, 7,-1,5], 8), $n('l4', ['Thriller'], [2,-6,5, 8,3, 4, 1,5], 8),
+  $n('d1', ['Comédie'],  [2, 6,5,-3,3, 6, 1,5], 1), $n('d2', ['Comédie'],  [2, 5,5,-2,3, 3, 0,5], 2),
+  $n('d3', ['Comédie'],  [2, 7,5,-4,3, 5, 2,5], 1), $n('d4', ['Comédie'],  [2, 4,5,-1,3, 2,-1,5], 2),
+]);
+$to = reco_options_from_neighbours($thrillerFan);
+$dec = array_keys(array_filter($to['weights'], fn($w) => $w >= 1.0));
+sort($dec);
+check('critères décisifs appris : imprévisibilité et malaise', $dec === ['malaise', 'previsibilite'], implode(', ', $dec));
+$exC = [
+  'polar'   => $mk('polar',   ['Thriller'], [2,-5,5, 8,3, 5, 0,5]),   // le même film, encore : pas une exploration
+  'cheval'  => $mk('cheval',  ['Science-Fiction'], [2,-5,5, 8,3,-6, 9,5]),   // même cœur, lent et dépaysant
+  'western' => $mk('western', ['Western'],  [2, 6,5, 1,3, 4, 7,5]),   // emballage nouveau, mais cœur infidèle
+];
+$ex = array_column(reco_explore($exC, $thrillerFan, 2, [], $to), 'key');
+echo '  → ' . (implode(', ', $ex) ?: '(aucun)') . "\n";
+check('cheval de Troie : même cœur (imprévisible, dérangeant), emballage nouveau (lent, dépaysant)', in_array('cheval', $ex));
+check('un énième polar identique n\'est pas une exploration', !in_array('polar', $ex));
+check('un western prévisible n\'est pas une exploration (étiquette nouvelle, cœur infidèle)', !in_array('western', $ex));
+check('nouveauté : 0 pour un emballage déjà aimé, élevée pour un emballage inédit',
+      reco_explore_novelty($exC['polar'], $thrillerFan, ['dynamique', 'depaysement']) < 0.1
+      && reco_explore_novelty($exC['cheval'], $thrillerFan, ['dynamique', 'depaysement']) > 0.8);
+$sagaC = ['suite' => $mk('suite', ['Science-Fiction'], [2,-5,5, 8,3,-6, 9,5], ['collection_id' => 42])];
+check('la suite d\'une saga notée n\'est jamais une exploration', reco_explore($sagaC, $thrillerFan, 2, [], ['sagas' => [42 => 0.8]] + $to) === []);
 
 echo "\nCatalogue : sorti, long métrage, connu, bien noté\n";
 $today = '2026-12-05';
