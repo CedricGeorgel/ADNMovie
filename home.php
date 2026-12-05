@@ -163,7 +163,6 @@ $classics = db_fetch_all(
     <meta name="twitter:image" content="https://adnmovie.fr/assets/Icons/Named_logo1.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="assets/style.css?v=<?= filemtime('assets/style.css') ?>">
-    <link rel="stylesheet" href="assets/library.css?v=<?= filemtime('assets/library.css') ?>">
     
     <?php 
     if (function_exists('renderScripts')) {

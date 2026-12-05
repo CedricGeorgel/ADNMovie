@@ -116,75 +116,67 @@ function get_badge_library() {
         // ── ADN : TRAITS DE CARACTÈRE ─────────────────────────────────────────────────
         'DNA_COMPLEX_HIGH' => [
             'label' => 'Chercheur de Sens', 'color' => '#ff00ff', 'icon' => 'fa-brain',
-            'description' => "Obsession pour les structures complexes. Le sujet ne s'épanouit que lorsque son cerveau frôle la surchauffe.\nScore Complexité ≥ 9 (après 5 analyses)."
+            'description' => "Obsession pour les structures complexes. Le sujet ne s'épanouit que lorsque son cerveau frôle la surchauffe.\nComplexité ≥ 9 (après 5 analyses)."
         ],
         'DNA_COMPLEX_LOW' => [
             'label' => 'Esprit Linéaire', 'color' => '#a7c7e7', 'icon' => 'fa-arrow-right-long',
-            'description' => "Besoin de séquences simples. Toute ambiguïté narrative est traitée comme une toxine par votre organisme.\nScore Complexité ≤ −9 (après 5 analyses)."
+            'description' => "Besoin de séquences simples. Toute ambiguïté narrative est traitée comme une toxine par votre organisme.\nComplexité ≤ −9 (après 5 analyses)."
         ],
         'DNA_REAL_HIGH' => [
             'label' => 'Ancrage Terrestre', 'color' => '#E8C07A', 'icon' => 'fa-earth-europe',
-            'description' => "Besoin vital de réalisme. Votre système refuse catégoriquement de quitter le plan physique.\nScore Vraisemblance ≥ 9 (après 5 analyses)."
+            'description' => "Besoin vital de réalisme. Votre système refuse catégoriquement de quitter le plan physique.\nAncrage dans le réel ≥ 9 (après 5 analyses)."
         ],
         'DNA_REAL_LOW' => [
             'label' => 'Vibreur de l\'Étrange', 'color' => '#B8A7E7', 'icon' => 'fa-alien-8bit',
-            'description' => "Tolérance maximale aux anomalies. La gravité est pour vous une variable facultative.\nScore Vraisemblance ≤ −9 (après 5 analyses)."
+            'description' => "Tolérance maximale aux anomalies. La gravité est pour vous une variable facultative.\nAncrage dans le réel ≤ −9 (après 5 analyses)."
         ],
         'DNA_FEAR_HIGH' => [
             'label' => 'Somnambule', 'color' => '#ff4d4d', 'icon' => 'fa-skull',
-            'description' => "Addiction aux stimuli anxiogènes. Vos glandes surrénales semblent produire du cortisol en continu.\nScore Effroi ≥ 9 (après 5 analyses)."
+            'description' => "Addiction aux stimuli anxiogènes. Vos glandes surrénales semblent produire du cortisol en continu.\nMalaise ≥ 9 (après 5 analyses)."
         ],
         'DNA_FEAR_LOW' => [
             'label' => 'Zone de Confort', 'color' => '#9dffb0', 'icon' => 'fa-mug-hot',
-            'description' => "Instinct de préservation. Évitement strict de tout pic d'adrénaline pour maintenir un pouls stable.\nScore Effroi ≤ −9 (après 5 analyses)."
+            'description' => "Instinct de préservation. Évitement strict de tout pic d'adrénaline pour maintenir un pouls stable.\nMalaise ≤ −9 (après 5 analyses)."
         ],
         'DNA_ADV_HIGH' => [
             'label' => 'Explorateur Orbital', 'color' => '#ffd700', 'icon' => 'fa-shuttle-space',
-            'description' => "Besoin d'expansion constant. Le sujet ne supporte pas le confinement et cherche sans cesse de nouveaux horizons.\nScore Aventure ≥ 9 (après 5 analyses)."
+            'description' => "Besoin d'expansion constant. Le sujet ne supporte pas le confinement et cherche sans cesse de nouveaux horizons.\nDépaysement ≥ 9 (après 5 analyses)."
         ],
         'DNA_ADV_LOW' => [
             'label' => 'Gardien du Sas', 'color' => '#c0c0c0', 'icon' => 'fa-door-closed',
-            'description' => "Sédentarité sécuritaire. L'organisme juge tout changement d'environnement comme une menace potentielle.\nScore Aventure ≤ −9 (après 5 analyses)."
+            'description' => "Sédentarité sécuritaire. L'organisme juge tout changement d'environnement comme une menace potentielle.\nDépaysement ≤ −9 (après 5 analyses)."
         ],
         'ADRENALINE' => [
             'label' => 'Adrénaline Junkie', 'color' => '#ff4500', 'icon' => 'fa-bolt',
-            'description' => "Dépendance aux rythmes cardiaques élevés. Votre métabolisme réclame des doses massives de tension.\nScore Rythme ≥ 9 (après 5 analyses)."
+            'description' => "Dépendance aux rythmes cardiaques élevés. Votre métabolisme réclame des doses massives de tension.\nDynamique ≥ 9 (après 5 analyses)."
         ],
         'DNA_PACE_LOW' => [
             'label' => 'Chrono-Dilatateur', 'color' => '#a7c7e7', 'icon' => 'fa-hourglass-half',
-            'description' => "Appréciation des cycles lents. Le sujet observe le temps s'écouler.\nScore Rythme ≤ −9 (après 5 analyses)."
+            'description' => "Appréciation des cycles lents. Le sujet observe le temps s'écouler.\nDynamique ≤ −9 (après 5 analyses)."
         ],
         'DNA_SUSP_HIGH' => [
             'label' => 'Chasseur d\'Entropie', 'color' => '#B8A7E7', 'icon' => 'fa-dice-d20',
-            'description' => "Instinct de traqueur. Le sujet est fasciné par l'incertitude et la résolution de mystères complexes.\nScore Suspense ≥ 9 (après 5 analyses)."
+            'description' => "Instinct de traqueur. Le sujet est fasciné par l'incertitude et la résolution de mystères complexes.\nPrévisibilité ≤ −9 (après 5 analyses)."
         ],
         'DNA_SUSP_LOW' => [
             'label' => 'Algorithme Stable', 'color' => '#E8C07A', 'icon' => 'fa-check-double',
-            'description' => "Besoin de prédictibilité. Toute imprévu est ressenti comme une erreur de codage génétique.\nScore Suspense ≤ −9 (après 5 analyses)."
-        ],
-        'DNA_VIBE_HIGH' => [
-            'label' => 'Anomalie Confortable', 'color' => '#ff0055', 'icon' => 'fa-biohazard',
-            'description' => "Goût pour la dissonance. Le sujet trouve un réconfort suspect dans les ambiances les plus dérangeantes.\nScore Vibe ≥ 9 (après 5 analyses)."
-        ],
-        'DNA_VIBE_LOW' => [
-            'label' => 'Filtre Pastel', 'color' => '#ffb6c1', 'icon' => 'fa-cloud-sun',
-            'description' => "Exigence de douceur. Votre organisme réclame un plaid et des ondes positives pour fonctionner.\nScore Vibe ≤ −9 (après 5 analyses)."
+            'description' => "Besoin de prédictibilité. Toute imprévu est ressenti comme une erreur de codage génétique.\nPrévisibilité ≥ 9 (après 5 analyses)."
         ],
         'ESTHETE' => [
             'label' => 'Esthète Radical', 'color' => '#40e0d0', 'icon' => 'fa-eye',
-            'description' => "Hypertrophie du nerf optique. Le sujet pardonne toute carence narrative si la beauté du plan sature sa rétine.\nScore Esthétique ≥ 9 (après 5 analyses)."
+            'description' => "Hypertrophie du nerf optique. Le sujet pardonne toute carence narrative si la beauté du plan sature sa rétine.\nStylisation ≥ 9 (après 5 analyses)."
         ],
         'DNA_AES_LOW' => [
             'label' => 'Puriste du Code', 'color' => '#c0c0c0', 'icon' => 'fa-terminal',
-            'description' => "Rejet de l'artifice. Seule la structure brute et la lumière naturelle parviennent à stimuler vos récepteurs.\nScore Esthétique ≤ −9 (après 5 analyses)."
+            'description' => "Rejet de l'artifice. Seule la structure brute et la lumière naturelle parviennent à stimuler vos récepteurs.\nStylisation ≤ −9 (après 5 analyses)."
         ],
         'DNA_FEEL_HIGH' => [
             'label' => 'Émetteur Empathique', 'color' => '#ff6b6b', 'icon' => 'fa-heart-pulse',
-            'description' => "Surcharge émotionnelle chronique. Vous absorbez la douleur et la joie des autres comme une éponge biologique.\nScore Sentiment ≥ 9 (après 5 analyses)."
+            'description' => "Surcharge émotionnelle chronique. Vous absorbez la douleur et la joie des autres comme une éponge biologique.\nCharge émotionnelle ≥ 9 (après 5 analyses)."
         ],
         'DNA_FEEL_LOW' => [
             'label' => 'Cœur de Silicium', 'color' => '#a7c7e7', 'icon' => 'fa-microchip',
-            'description' => "Isolation thermique parfaite. Votre système limbique semble être protégé par une couche de métal froid.\nScore Sentiment ≤ −9 (après 5 analyses)."
+            'description' => "Isolation thermique parfaite. Votre système limbique semble être protégé par une couche de métal froid.\nCharge émotionnelle ≤ −9 (après 5 analyses)."
         ],
 
         // ── ANOMALIES SYSTÈME ─────────────────────────────────────────────────────────
