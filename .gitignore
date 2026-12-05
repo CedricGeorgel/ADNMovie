@@ -48,3 +48,5 @@ TEMP/nuit_tmdb.pid
 TEMP/nuit_tmdb_sup.lock
 TEMP/nuit_tmdb.want
 TEMP/nuit_tmdb.stop
+TEMP/backfill_audience.log
+TEMP/backfill_audience.pid
