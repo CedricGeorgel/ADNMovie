@@ -797,3 +797,69 @@ function reco_explore(array $candidates, array $neighbours, int $limit, array $t
     }
     return $out;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DÉVERROUILLAGE ET PRÉCISION DU SÉQUENÇAGE (progression affichée au spécimen)
+// ─────────────────────────────────────────────────────────────────────────────
+// Page verrouillée tant que le moteur n'a pas de quoi faire un premier pool juste : 10 contenus notés (films et
+// séries ensemble, avec appréciation et ADN) dont 3 aimés. Avant : 5 « analyses » films OU séries, qui ne comptaient
+// pas ce que le moteur utilise vraiment, et des premières résonances quasi photocopies d'un ou deux films.
+// Ensuite, une jauge de précision pousse à continuer — et à noter aussi ses déceptions (sans jamais les exiger :
+// les exiger pousserait à tricher). Rien n'y trahit l'exploration ni la série B.
+
+const RECO_UNLOCK_NOTES      = 10;   // contenus notés pour déverrouiller
+const RECO_UNLOCK_LIKED      = 3;    // dont « aimés »
+const RECO_LIKED_MIN         = 5;    // « aimé » : appréciation ≥ 5 (sur −10 … +10)
+const RECO_DECEPTION_TARGET  = 5;    // déceptions (« moins aimés » sous sa médiane) pour le bonus de précision complet
+const RECO_PRECISION_LEVELS  = [0 => 'Séquençage amorcé', 35 => 'Séquençage en cours', 55 => 'Séquençage avancé', 75 => 'Séquence complète'];
+
+/** Précision du séquençage en % : nombre de notes (n / (n + 15)) × bonus de déceptions (70 % → 100 %). */
+function reco_precision_percent(int $n, int $deceptions): int {
+    if ($n <= 0) return 0;
+    $base  = $n / ($n + RECO_WEIGHTS_PRIOR_N);
+    $bonus = 0.7 + 0.3 * min(1.0, $deceptions / RECO_DECEPTION_TARGET);
+    return (int)round(100 * $base * $bonus);
+}
+
+/**
+ * Où en est le spécimen ? Déverrouillage, précision, palier, prochaine étape et message d'encouragement.
+ * @param array $neighbours contenus notés exploitables (reco_neighbours : appréciation + ADN)
+ */
+function reco_sequencing_progress(array $neighbours): array {
+    $n          = count($neighbours);
+    $liked      = count(array_filter($neighbours, fn($x) => (int)$x['like'] >= RECO_LIKED_MIN));
+    $deceptions = $n ? reco_learning_confidence($neighbours, true)['low'] : 0;
+    $percent    = reco_precision_percent($n, $deceptions);
+
+    $level = ''; $next = null;
+    foreach (RECO_PRECISION_LEVELS as $min => $label) {
+        if ($percent >= $min) $level = $label; elseif ($next === null) $next = [$min, $label];
+    }
+    // Analyses à ajouter pour le palier suivant, à déceptions constantes (null si inatteignable ainsi)
+    $toNext = null;
+    if ($next) {
+        for ($k = 1; $k <= 300; $k++) if (reco_precision_percent($n + $k, $deceptions) >= $next[0]) { $toNext = $k; break; }
+    }
+
+    if ($deceptions < 3) {
+        $nudge = "Notez aussi vos déceptions : le Séquenceur apprend autant de ce qui vous a déplu que de vos coups de cœur.";
+    } elseif ($next && $toNext !== null) {
+        $nudge = sprintf("Encore %d analyse%s pour atteindre « %s ».", $toNext, $toNext > 1 ? 's' : '', $next[1]);
+    } elseif ($next) {
+        $nudge = "Notez aussi vos déceptions : c'est ce qui affine le plus votre séquence.";
+    } else {
+        $nudge = "Votre séquence est complète. Chaque analyse en affine encore les nuances.";
+    }
+
+    return [
+        'unlocked'   => $n >= RECO_UNLOCK_NOTES && $liked >= RECO_UNLOCK_LIKED,
+        'n'          => $n,
+        'liked'      => $liked,
+        'deceptions' => $deceptions,
+        'percent'    => $percent,
+        'level'      => $level,
+        'next'       => $next ? $next[1] : null,
+        'to_next'    => $toNext,
+        'nudge'      => $nudge,
+    ];
+}

@@ -342,6 +342,23 @@ check('exigence de contraste désactivée par défaut', RECO_CONTRAST_ENABLED ==
 check('sans contraste : critères à égalité et aucune direction (pas de règle tirée d\'un seul film)',
       max(array_map(fn($w) => abs($w - 1), $flat['weights'] ?: [1])) < 1e-9 && max(array_map(fn($p) => abs($p['r']), $flat['taste_model'] ?: [['r' => 0]])) < 1e-9);
 
+echo "\nDéverrouillage et précision du séquençage\n";
+$nb = fn(array $likes) => array_map(fn($l) => ['like' => $l], $likes);
+$p9  = reco_sequencing_progress($nb([8, 9, 7, 6, 8, 9, 10, 7, 8]));
+$p10 = reco_sequencing_progress($nb([8, 9, 7, 6, 8, 9, 10, 7, 8, 9]));
+$pl  = reco_sequencing_progress($nb([2, 3, 4, 1, 0, 4, 3, 2, 6, 5]));
+check('9 contenus : verrouillé', !$p9['unlocked']);
+check('10 contenus dont 3 aimés : déverrouillé', $p10['unlocked']);
+check('10 contenus mais seulement 2 aimés : verrouillé (un premier pool a besoin de films aimés)', !$pl['unlocked'], $pl['liked'] . ' aimés');
+$pAll = reco_sequencing_progress($nb([8, 9, 8, 9, 8, 9, 8, 9, 8, 9]));
+check('que des coups de cœur : le message encourage à noter ses déceptions', $pAll['deceptions'] === 0 && str_contains($pAll['nudge'], 'déceptions'));
+check('notateur généreux : ses 6 et 7 comptent comme déceptions (relatif à sa médiane)', $p10['deceptions'] === 3, $p10['nudge']);
+$big = reco_sequencing_progress($nb(array_merge(array_fill(0, 40, 8), [2, 3, 1, 0, 2, 4, 3, 1])));
+check('avec des déceptions : précision plus haute qu\'à nombre égal sans elles',
+      $big['percent'] > reco_precision_percent(48, 0), $big['percent'] . ' % contre ' . reco_precision_percent(48, 0) . ' %');
+check('paliers : amorcé → en cours → avancé → complète', reco_sequencing_progress($nb(array_merge(array_fill(0, 60, 8), array_fill(0, 8, 0))))['level'] === 'Séquence complète');
+check('prochaine étape chiffrée quand elle est atteignable', $big['next'] === null || $big['to_next'] !== null);
+
 // Perf : 5000 candidats × 200 voisins
 $big = []; mt_srand(1);
 for ($i = 0; $i < 200; $i++) $big[] = $n("n$i", ['Horreur','Drame','Comédie'][$i%3] ? [['Horreur','Drame','Comédie'][$i%3]] : [], array_map(fn() => mt_rand(-10,10), $crit), mt_rand(-10,10));
