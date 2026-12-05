@@ -36,6 +36,11 @@ if (!$seriesId) {
     echo json_encode(['success' => false, 'message' => 'ID Série manquant']);
     exit;
 }
+// Identifiant interne envoyé par la fiche : la série doit exister, on n'en crée jamais ici
+if (!db_fetch_one('SELECT 1 FROM series WHERE id = ?', [$seriesId])) {
+    echo json_encode(['success' => false, 'message' => 'Série introuvable']);
+    exit;
+}
 if ($seasonNumber <= 0) {
     echo json_encode(['success' => false, 'message' => 'Numéro de saison invalide']);
     exit;
@@ -105,11 +110,7 @@ try {
     // 4. Recalcul agrégat série
     _recalc_series_aggregate($userId, $seriesId);
 
-    // 5. S'assurer que la série existe en BDD
-    db_execute(
-        'INSERT IGNORE INTO series (tmdb_id, title, created_at) VALUES (?, \'\', NOW())',
-        [$seriesId]
-    );
+    // 5. (supprimé : créait une « série fantôme » avec l'identifiant interne pris pour un identifiant TMDB)
 
     // 6. ADN série utilisateur
     update_user_series_dna($userId);

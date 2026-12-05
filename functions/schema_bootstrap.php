@@ -28,6 +28,7 @@ function schema_bootstrap_once(): void {
     $done = true;
 
     $dir    = __DIR__ . '/../sessions_data';
+    series_ghosts_cleanup_once($dir); // indépendant de la version : ne relance pas les autres migrations
     $marker = $dir . '/.schema_v' . SCHEMA_BOOTSTRAP_VERSION;
     if (is_file($marker)) return;
 
@@ -256,6 +257,58 @@ function schema_bootstrap_once(): void {
     if ($ok && !$recalcBusy) {
         if (!is_dir($dir)) @mkdir($dir, 0700, true);
         @file_put_contents($marker, date('c') . "\n");
+    }
+}
+
+/**
+ * Supprime UNE FOIS les « séries fantômes » créées par api_rate.php (saison) et api_rate_episode.php :
+ * ils faisaient INSERT IGNORE INTO series (tmdb_id …) avec l'identifiant INTERNE de la série, d'où des lignes
+ * sans titre dont le tmdb_id vaut l'id d'une autre série. Corrigé le 06/12/2026.
+ *
+ * Ne touche qu'aux lignes : sans titre, sans affiche, sans résumé, dont le tmdb_id correspond à l'id d'une
+ * série existante, et que rien ne référence (notes, ADN, envies, suivis, résonances).
+ * Sauvegarde avant suppression dans bak_series_ghosts_v1 (jamais écrasée). Retour arrière (phpMyAdmin) :
+ *   INSERT INTO series SELECT * FROM bak_series_ghosts_v1;
+ * Témoin : sessions_data/.series_ghosts_v1 (avec le nombre et la liste des lignes supprimées).
+ */
+function series_ghosts_cleanup_once(string $dir): void {
+    $marker = $dir . '/.series_ghosts_v1';
+    if (is_file($marker)) return;
+    try {
+        $pdo = getPDO();
+        $ids = $pdo->query(
+            "SELECT g.id FROM series g
+             JOIN series real_s ON real_s.id = g.tmdb_id AND real_s.id <> g.id
+             WHERE (g.title IS NULL OR g.title = '') AND (g.poster IS NULL OR g.poster = '') AND g.synopsis IS NULL
+               AND NOT EXISTS (SELECT 1 FROM series_ratings  x WHERE x.series_id = g.id)
+               AND NOT EXISTS (SELECT 1 FROM season_ratings  x WHERE x.series_id = g.id)
+               AND NOT EXISTS (SELECT 1 FROM episode_ratings x WHERE x.series_id = g.id)
+               AND NOT EXISTS (SELECT 1 FROM series_dna      x WHERE x.series_id = g.id)
+               AND NOT EXISTS (SELECT 1 FROM user_wishlist   x WHERE x.series_id = g.id)
+               AND NOT EXISTS (SELECT 1 FROM user_series_follow x WHERE x.series_id = g.id)
+               AND NOT EXISTS (SELECT 1 FROM recommendation_feedback x WHERE x.movie_id = -g.id)"
+        )->fetchAll(PDO::FETCH_COLUMN);
+        $ids = array_map('intval', $ids);
+
+        if ($ids) {
+            $in = implode(',', $ids); // entiers issus de la base
+            $exists = $pdo->query("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bak_series_ghosts_v1'")->fetchColumn();
+            if (!$exists) {
+                $pdo->exec("CREATE TABLE bak_series_ghosts_v1 AS SELECT * FROM series WHERE id IN ({$in})");
+            } else {
+                $pdo->exec("INSERT IGNORE INTO bak_series_ghosts_v1 SELECT * FROM series WHERE id IN ({$in})");
+            }
+            $pdo->exec("DELETE FROM series WHERE id IN ({$in})");
+        }
+        if (!is_dir($dir)) @mkdir($dir, 0700, true);
+        @file_put_contents($marker, date('c') . ' — ' . count($ids) . " série(s) fantôme(s) supprimée(s)" . ($ids ? ' : ' . implode(', ', $ids) : '') . "\n");
+        if ($ids) error_log('series_ghosts_cleanup_once : ' . count($ids) . ' série(s) fantôme(s) supprimée(s), sauvegarde bak_series_ghosts_v1');
+    } catch (Throwable $e) {
+        // Témoin posé quand même (avec l'erreur) : un échec ne doit pas relancer la requête à chaque visite.
+        // Pour rejouer : supprimer sessions_data/.series_ghosts_v1.
+        error_log('series_ghosts_cleanup_once : ' . $e->getMessage());
+        if (!is_dir($dir)) @mkdir($dir, 0700, true);
+        @file_put_contents($marker, date('c') . ' — échec : ' . $e->getMessage() . "\n");
     }
 }
 

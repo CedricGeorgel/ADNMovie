@@ -34,6 +34,11 @@ if ($contentKind === 'tv') {
         echo json_encode(['success' => false, 'message' => 'ID Série manquant']);
         exit;
     }
+    // Identifiant interne envoyé par la fiche : la série doit exister, on n'en crée jamais ici
+    if (!db_fetch_one('SELECT 1 FROM series WHERE id = ?', [$seriesId])) {
+        echo json_encode(['success' => false, 'message' => 'Série introuvable']);
+        exit;
+    }
 
     // ── ACTION : seen / liked (Toggle rapide — niveau série) ──────────────
     if ($action === 'seen' || $action === 'liked') {
@@ -113,19 +118,13 @@ if ($contentKind === 'tv') {
         //    = moyenne des scores par critère sur toutes ses saisons notées
         _recalc_series_aggregate($userId, $seriesId);
 
-        // 3. S'assurer que la série existe en BDD
-        db_execute(
-            'INSERT IGNORE INTO series (tmdb_id, title, created_at) VALUES (?, \'\', NOW())',
-            [$seriesId]
-        );
-
-        // 4. Mise à jour ADN série utilisateur
+        // 3. Mise à jour ADN série utilisateur
         update_user_series_dna($userId);
 
-        // 5. Mise à jour series_dna (ADN collectif de la série)
+        // 4. Mise à jour series_dna (ADN collectif de la série)
         update_series_dna($seriesId);
 
-        // 6. Mise à jour des stats agrégées sur la table series
+        // 5. Mise à jour des stats agrégées sur la table series
         $mDna = db_fetch_all(
             'SELECT variance FROM series_dna WHERE series_id = ?',
             [$seriesId]
@@ -146,7 +145,7 @@ if ($contentKind === 'tv') {
             [$voteCount, $polarization, $seriesId]
         );
 
-        // 7. Mise à jour exploration_rate utilisateur
+        // 6. Mise à jour exploration_rate utilisateur
         $totalRated = (int)(db_fetch_one(
             'SELECT (SELECT COUNT(*) FROM ratings WHERE user_id = ?)
                   + (SELECT COUNT(DISTINCT series_id) FROM season_ratings WHERE user_id = ?)
@@ -156,7 +155,7 @@ if ($contentKind === 'tv') {
         $explorationRate = $totalRated > 0 ? round(1 / (1 + log($totalRated)), 2) : 0.15;
         db_execute('UPDATE users SET exploration_rate = ? WHERE id = ?', [$explorationRate, $userId]);
 
-        // 8. Préparation du retour ADN pour le radar
+        // 7. Préparation du retour ADN pour le radar
         $userDnaRows = db_fetch_all(
             'SELECT criterio, avg_score FROM user_series_dna WHERE user_id = ?',
             [$userId]

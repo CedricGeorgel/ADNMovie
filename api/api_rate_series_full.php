@@ -36,6 +36,11 @@ if (!$seriesId) {
     echo json_encode(['success' => false, 'message' => 'ID Série manquant']);
     exit;
 }
+// Identifiant interne envoyé par la fiche : la série doit exister
+if (!db_fetch_one('SELECT 1 FROM series WHERE id = ?', [$seriesId])) {
+    echo json_encode(['success' => false, 'message' => 'Série introuvable']);
+    exit;
+}
 
 // ── Lecture du formulaire ─────────────────────────────────────────────────────
 ['scores' => $finalScores, 'filled' => $filledCount, 'like_score' => $likeScore, 'is_liked' => $isLiked,
