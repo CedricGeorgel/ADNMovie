@@ -9,6 +9,17 @@ require_once __DIR__ . '/api_tmdb.php';
 const CW_ENDED_STATUSES   = ['Ended', 'Canceled', 'Cancelled'];
 const CW_NEW_EPISODE_DAYS = 14;
 
+// Un film ou un épisode est « terminé » à 95 % de visionnage : personne n'attend la fin du générique.
+const CW_DONE_RATIO = 0.95;
+
+/**
+ * Condition SQL « terminé » pour une ligne de watch_progress (alias donné) : marquée terminée,
+ * ou vue à 95 % ou plus. Évite de dépendre d'une dernière sauvegarde qui aurait manqué le seuil.
+ */
+function cw_done_sql(string $a): string {
+    return "({$a}.completed = 1 OR ({$a}.duration > 0 AND {$a}.progress / {$a}.duration >= " . CW_DONE_RATIO . "))";
+}
+
 /**
  * Enregistre (ou met à jour) la progression d'un utilisateur.
  * Les films sont stockés avec season/episode = 0 : MySQL autorise plusieurs NULL
@@ -18,9 +29,9 @@ function save_watch_progress(string $userId, string $type, int $tmdbId, ?int $se
                              float $progress, float $duration, bool $completed): void {
     if ($type === 'movie') {
         $season = $episode = 0;
-        // Générique de fin : 95 % = film terminé
-        if ($duration > 0 && $progress / $duration >= 0.95) $completed = true;
     }
+    // Générique de fin : 95 % = terminé (film comme épisode)
+    if ($duration > 0 && $progress / $duration >= CW_DONE_RATIO) $completed = true;
 
     db_execute("
         INSERT INTO watch_progress
@@ -79,7 +90,7 @@ function get_continue_watching(string $userId, int $limit = 10): array {
             WHERE user_id = ? AND content_type = 'movie'
             GROUP BY tmdb_id
         ) dedup ON dedup.tmdb_id = wp.tmdb_id AND dedup.latest_at = wp.updated_at
-        WHERE wp.user_id = ? AND wp.content_type = 'movie' AND wp.completed = 0 AND wp.progress > 60
+        WHERE wp.user_id = ? AND wp.content_type = 'movie' AND NOT " . cw_done_sql('wp') . " AND wp.progress > 60
           AND NOT EXISTS (SELECT 1 FROM cw_dismissed d
                           WHERE d.user_id = wp.user_id AND d.content_type = 'movie'
                             AND d.tmdb_id = wp.tmdb_id AND d.dismissed_at >= wp.updated_at)
@@ -93,7 +104,7 @@ function get_continue_watching(string $userId, int $limit = 10): array {
                s.title, s.poster, s.year
         FROM watch_progress wp
         JOIN series s ON s.tmdb_id = wp.tmdb_id
-        WHERE wp.user_id = ? AND wp.content_type = 'tv' AND wp.completed = 0 AND wp.progress > 60
+        WHERE wp.user_id = ? AND wp.content_type = 'tv' AND NOT " . cw_done_sql('wp') . " AND wp.progress > 60
           AND NOT EXISTS (SELECT 1 FROM cw_dismissed d
                           WHERE d.user_id = wp.user_id AND d.content_type = 'tv'
                             AND d.tmdb_id = wp.tmdb_id AND d.dismissed_at >= wp.updated_at)
@@ -107,14 +118,14 @@ function get_continue_watching(string $userId, int $limit = 10): array {
                s.title, s.poster, s.status AS series_status
         FROM watch_progress wp
         JOIN series s ON s.tmdb_id = wp.tmdb_id
-        WHERE wp.user_id = ? AND wp.content_type = 'tv' AND wp.completed = 1
+        WHERE wp.user_id = ? AND wp.content_type = 'tv' AND " . cw_done_sql('wp') . "
           AND NOT EXISTS (SELECT 1 FROM cw_dismissed d
                           WHERE d.user_id = wp.user_id AND d.content_type = 'tv'
                             AND d.tmdb_id = wp.tmdb_id AND d.dismissed_at >= wp.updated_at)
           AND NOT EXISTS (
               SELECT 1 FROM watch_progress wp2
               WHERE wp2.user_id = wp.user_id AND wp2.content_type = 'tv'
-                AND wp2.tmdb_id = wp.tmdb_id AND wp2.completed = 1
+                AND wp2.tmdb_id = wp.tmdb_id AND " . cw_done_sql('wp2') . "
                 AND (wp2.season_number > wp.season_number
                      OR (wp2.season_number = wp.season_number AND wp2.episode_number > wp.episode_number))
           )
