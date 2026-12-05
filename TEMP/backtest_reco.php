@@ -79,6 +79,7 @@ $variants = [
     'en ligne avant (absolu, radar^2)'  => ['absolute' => true, 'w_genre' => 0.0, 'profile_power' => 2.0, 'audience' => false],
     'actuel'                            => ['sagas_on' => true,  'audience' => true],
     'actuel sans axe caché (notoriété)' => ['sagas_on' => true,  'audience' => true, 'no_fame_axis' => true],
+    'axe caché SANS plafond'            => ['sagas_on' => true,  'audience' => true, 'fame_uncapped' => true],
     'actuel sans qualité/notoriété'     => ['sagas_on' => true,  'audience' => false],
     'actuel sans sagas'                 => ['sagas_on' => false, 'audience' => true],
     'goût seul (ni sagas ni audience)'  => ['sagas_on' => false, 'audience' => false],
@@ -122,12 +123,13 @@ foreach ($byUser as $uid => $items) {
         $relNoFame = array_map($strip, $relOthers);
         $itemNoFame = $strip($item);
         $optNoFame  = reco_options_from_neighbours($relNoFame);
+        $optUncap   = reco_options_from_neighbours($relOthers, false);
         foreach ($variants as $name => $v) {
             if (!empty($v['absolute'])) {
                 $p = reco_predict($item, $others, $v + ['profile' => $profile, 'direction_weight' => 0.0]);
             } else {
                 $noFame = !empty($v['no_fame_axis']);
-                $o = $noFame ? $optNoFame : $userOpt;
+                $o = $noFame ? $optNoFame : (!empty($v['fame_uncapped']) ? $optUncap : $userOpt);
                 if (empty($v['sagas_on'])) $o['sagas'] = [];
                 $p = reco_predict($noFame ? $itemNoFame : $item, $noFame ? $relNoFame : $relOthers, $v + $o);
                 if ($p && $p['score'] > 0 && $v['audience']) $p['score'] *= reco_audience_factor($item);
