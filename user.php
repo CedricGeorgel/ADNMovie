@@ -261,7 +261,7 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
                         <button id="user-history-btn" onclick="openHistoryModal()" style="display:none;font-size:0.6rem;color:var(--pastel-blue);font-weight:700;background:none;border:none;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:2px;letter-spacing:0.3px;">Mon historique</button>
                     </div>
                     <div id="desc-mois" style="display:none;font-size:0.6rem;color:var(--text-dim);line-height:1.6;margin-bottom:12px;padding:10px 12px;background:rgba(255,255,255,0.03);border-radius:8px;border:1px solid var(--border);">
-                        Ce que vous avez regardé ce mois-ci sur chaque plateforme, comparé à ce que vous payez. Un abonnement est « rentable » si la valeur des films et séries notés ce mois-ci et disponibles dessus (au prix moyen de la location VOD) dépasse le prix mensuel. Valeur calculée sur la base de 4,99 € par film ou par série (prix moyen constaté de location VOD).
+                        Ce que vous avez regardé ce mois-ci sur chaque plateforme, comparé à ce que vous payez. Un abonnement est « rentable » si la valeur des films et séries notés ce mois-ci et disponibles dessus (aux prix moyens de la VOD) dépasse le prix mensuel. Valeur calculée sur la base de 4,99 € par film et 1,99 € par épisode, au plus une saison par série et par mois (prix moyens constatés en VOD : location d'un film, achat d'un épisode).
                     </div>
 
                     <div id="user-renta-subs"></div>
@@ -454,10 +454,10 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
                                 const barColor = s.roi === null ? '#444' : s.roi >= 1.5 ? '#4ade80' : s.roi >= 0.8 ? '#E8C07A' : '#ff6b6b';
                                 const price    = s.monthly_price !== null ? s.monthly_price.toFixed(2).replace('.', ',') + ' €/mois' : '';
                                 const nFilms   = s.watched_movies ?? s.watched_month;
-                                const nSeries  = s.watched_series ?? 0;
+                                const nEps     = s.watched_episodes ?? 0;
                                 const parts    = [];
-                                if (nFilms)  parts.push(`${nFilms} film${nFilms > 1 ? 's' : ''}`);
-                                if (nSeries) parts.push(`${nSeries} série${nSeries > 1 ? 's' : ''}`);
+                                if (nFilms) parts.push(`${nFilms} film${nFilms > 1 ? 's' : ''}`);
+                                if (nEps)   parts.push(`${nEps} épisode${nEps > 1 ? 's' : ''}`);
                                 const detail   = s.watched_month === 0
                                     ? `${s.unseen_count} films disponibles non vus`
                                     : `${parts.join(' et ')} noté${s.watched_month > 1 ? 's' : ''} ce mois-ci · ${s.rental_value.toFixed(2).replace('.', ',')} €`;

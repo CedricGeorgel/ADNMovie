@@ -9,6 +9,7 @@ require_once 'auth_helpers.php';
 start_persistent_session();
 require_once __DIR__ . '/../config/settings.php';
 require_once __DIR__ . '/../functions/core_db.php';
+require_once __DIR__ . '/../functions/renta_logic.php';
 
 header('Content-Type: application/json');
 
@@ -123,6 +124,21 @@ foreach ($ratings as $r) {
     }
 }
 
+// ── Séries : épisodes comptés par mois (au plus une saison par série et par mois) ──
+$monthlyEpisodes = []; // [month][provider_id] = épisodes
+$seriesByMonth   = renta_series_episodes_by_month($userId, $since);
+$seriesProviders = renta_series_providers(array_merge([], ...array_map('array_keys', array_values($seriesByMonth))));
+foreach ($seriesByMonth as $month => $bySeries) {
+    if (!isset($monthlyWatched[$month])) continue;
+    foreach ($bySeries as $sid => $n) {
+        foreach ($seriesProviders[$sid] ?? [] as $pid) {
+            if (isset($monthlyWatched[$month][$pid])) {
+                $monthlyEpisodes[$month][$pid] = ($monthlyEpisodes[$month][$pid] ?? 0) + $n;
+            }
+        }
+    }
+}
+
 // ── Labels ────────────────────────────────────────────────────
 $monthsFr = ['Jan','Fév','Mar','Avr','Mai','Juin','Juil','Août','Sep','Oct','Nov','Déc'];
 $labels   = [];
@@ -155,7 +171,8 @@ foreach ($providers as $p) {
         if ($monthPrice === null || $monthPrice <= 0) {
             $roiData[] = null;
         } else {
-            $roiData[] = round(($watched * RENTAL_PRICE) - $monthPrice, 2);
+            $episodes  = $monthlyEpisodes[$month][$pid] ?? 0;
+            $roiData[] = round(($watched * RENTAL_PRICE) + ($episodes * RENTA_EPISODE_PRICE) - $monthPrice, 2);
         }
     }
 

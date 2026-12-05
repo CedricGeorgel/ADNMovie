@@ -3,8 +3,8 @@
  * API_RENTA_SUBSCRIPTIONS.PHP
  * Pour chaque abonnement actif de l'utilisateur :
  *   - prix mensuel (custom ou défaut)
- *   - films et séries notés ce mois, disponibles sur la plateforme (une série = un contenu)
- *   - valeur équivalente en location (× 4.99€)
+ *   - films et séries notés ce mois, disponibles sur la plateforme (séries comptées à l'épisode)
+ *   - valeur équivalente en VOD (films × 4,99 €, épisodes × 1,99 €, au plus une saison par série et par mois)
  *   - ratio de rentabilité
  *   - nombre de films disponibles non encore vus
  */
@@ -12,6 +12,7 @@ require_once 'auth_helpers.php';
 start_persistent_session();
 require_once __DIR__ . '/../config/settings.php';
 require_once __DIR__ . '/../functions/core_db.php';
+require_once __DIR__ . '/../functions/renta_logic.php';
 
 header('Content-Type: application/json');
 
@@ -86,24 +87,13 @@ foreach ($allRatings as $r) {
 
 $ratedAllIds = array_unique($ratedAllIds);
 
-// ── Séries notées ce mois (note de série, de saison ou d'épisode) ─────────────
-// Une série suivie ce mois compte comme un contenu, au même prix moyen qu'une location de film.
-$seriesThisMonth = db_fetch_all(
-    "SELECT s.id, s.providers_data
-     FROM series s
-     JOIN (
-         SELECT series_id FROM series_ratings  WHERE user_id = ? AND rated_at >= ?
-         UNION SELECT series_id FROM season_ratings  WHERE user_id = ? AND rated_at >= ?
-         UNION SELECT series_id FROM episode_ratings WHERE user_id = ? AND rated_at >= ?
-     ) t ON t.series_id = s.id
-     WHERE s.providers_data IS NOT NULL",
-    [$userId, $startOfMonth, $userId, $startOfMonth, $userId, $startOfMonth]
-);
-$providerSeriesMonth = []; // provider_id => [series_ids notées ce mois]
-foreach ($seriesThisMonth as $s) {
-    $data = json_decode($s['providers_data'], true) ?: [];
-    foreach (array_column($data['flatrate'] ?? [], 'provider_id') as $pid) {
-        $providerSeriesMonth[$pid][] = (int)$s['id'];
+// ── Séries notées ce mois : comptées à l'épisode (voir functions/renta_logic.php) ──
+$seriesEpisodes      = renta_series_episodes_by_month($userId, $startOfMonth)[date('Y-m')] ?? [];
+$seriesProviders     = renta_series_providers(array_keys($seriesEpisodes));
+$providerSeriesMonth = []; // provider_id => [series_id => épisodes comptés]
+foreach ($seriesEpisodes as $sid => $n) {
+    foreach ($seriesProviders[$sid] ?? [] as $pid) {
+        $providerSeriesMonth[$pid][$sid] = $n;
     }
 }
 
@@ -129,10 +119,11 @@ $result = [];
 foreach ($providers as $p) {
     $pid          = (int)$p['provider_id'];
     $price        = $p['price'] !== null ? (float)$p['price'] : null;
-    $moviesCount  = count(array_unique($providerMoviesMonth[$pid] ?? []));
-    $seriesCount  = count(array_unique($providerSeriesMonth[$pid] ?? []));
-    $watchedCount = $moviesCount + $seriesCount;
-    $rentalValue  = round($watchedCount * RENTAL_PRICE_AVG, 2);
+    $moviesCount   = count(array_unique($providerMoviesMonth[$pid] ?? []));
+    $seriesCount   = count($providerSeriesMonth[$pid] ?? []);
+    $episodesCount = array_sum($providerSeriesMonth[$pid] ?? []);
+    $watchedCount  = $moviesCount + $seriesCount;
+    $rentalValue   = round($moviesCount * RENTAL_PRICE_AVG + $episodesCount * RENTA_EPISODE_PRICE, 2);
     $roi          = ($price && $price > 0) ? round($rentalValue / $price, 2) : null;
 
     $result[] = [
@@ -143,6 +134,7 @@ foreach ($providers as $p) {
         'watched_month'  => $watchedCount,
         'watched_movies' => $moviesCount,
         'watched_series' => $seriesCount,
+        'watched_episodes' => $episodesCount,
         'rental_value'   => $rentalValue,
         'roi'            => $roi,
         'unseen_count'   => $providerUnseenCount[$pid] ?? 0,
