@@ -12,7 +12,10 @@
  *   current_role()                   // Retourne le rôle actuel
  */
 
-const ROLE_HIERARCHY = ['user' => 0, 'vip' => 0, 'moderator' => 1, 'admin' => 2, 'superadmin' => 3];
+// Durée (secondes) pendant laquelle le rôle lu en BDD est réutilisé depuis la session.
+const ROLE_CACHE_TTL = 300;
+
+const ROLE_HIERARCHY =['user' => 0, 'vip' => 0, 'moderator' => 1, 'admin' => 2, 'superadmin' => 3];
 
 // Configuration visuelle par rôle
 const ROLE_CONFIG = [
@@ -29,12 +32,18 @@ const ROLE_CONFIG = [
 function current_role(): string {
     if (!isset($_SESSION['user_id'])) return 'guest';
 
-    if (isset($_SESSION['user_role'])) return $_SESSION['user_role'];
+    // Cache court : la session dure 30 jours, un rôle retiré (ou un compte supprimé)
+    // doit cesser de donner accès rapidement, pas à l'expiration de la session.
+    if (isset($_SESSION['user_role'], $_SESSION['user_role_at'])
+        && time() - (int)$_SESSION['user_role_at'] < ROLE_CACHE_TTL) {
+        return $_SESSION['user_role'];
+    }
 
     $row = db_fetch_one('SELECT role FROM users WHERE id = ?', [$_SESSION['user_id']]);
     $role = $row['role'] ?? 'user';
 
-    $_SESSION['user_role'] = $role;
+    $_SESSION['user_role']    = $role;
+    $_SESSION['user_role_at'] = time();
     return $role;
 }
 
@@ -78,7 +87,7 @@ function has_vip_access(): bool {
  * À appeler après un changement de rôle en BDD.
  */
 function invalidate_role_cache(): void {
-    unset($_SESSION['user_role']);
+    unset($_SESSION['user_role'], $_SESSION['user_role_at']);
 }
 
 /**
