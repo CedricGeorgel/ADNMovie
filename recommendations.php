@@ -32,7 +32,7 @@ $seriesVotes = (int)($seriesAdn['count'] ?? 0);
 
 // Déverrouillage : 10 contenus notés (films + séries, avec appréciation et ADN) dont 3 aimés ; ensuite, jauge de
 // précision du séquençage et message d'encouragement (voir reco_sequencing_progress)
-$progress  = reco_sequencing_progress(reco_neighbours($userId));
+$progress  = reco_sequencing_progress(reco_neighbours($userId), reco_user_axis_counts($userId));
 $showRecos = $progress['unlocked'];
 
 // Type peu noté, pour l'avertissement « basé sur votre profil films/séries »
@@ -169,10 +169,11 @@ $seriesRefreshState = $showRecos ? get_refresh_state($userId, 'series') : ['can_
                     <h3 style="color:var(--pastel-blue); margin-bottom:12px;">SÉQUENÇAGE INCOMPLET</h3>
                     <p style="color:var(--text-dim); max-width:450px; margin:0 auto 20px; font-size:0.9rem;">
                         Analysez <strong><?= RECO_UNLOCK_NOTES ?> films ou séries</strong>, dont <strong><?= RECO_UNLOCK_LIKED ?> que vous avez aimés</strong>,
-                        pour débloquer vos résonances.
+                        en décrivant au fil de vos notes <strong>les <?= RECO_UNLOCK_AXES ?> critères</strong>, pour débloquer vos résonances.
                     </p>
                     <div style="display:flex; flex-direction:column; gap:10px; max-width:320px; margin:0 auto 28px;">
-                        <?php foreach ([['Analyses', $progress['n'], RECO_UNLOCK_NOTES], ['Contenus aimés', $progress['liked'], RECO_UNLOCK_LIKED]] as [$label, $have, $need]): ?>
+                        <?php foreach ([['Analyses', $progress['n'], RECO_UNLOCK_NOTES], ['Contenus aimés', $progress['liked'], RECO_UNLOCK_LIKED],
+                                        ['Critères décrits', $progress['axes'], RECO_UNLOCK_AXES]] as [$label, $have, $need]): ?>
                         <div>
                             <div style="display:flex; justify-content:space-between; font-size:0.65rem; color:var(--text-dim); margin-bottom:4px; text-transform:uppercase; letter-spacing:1px;">
                                 <span><?= $label ?></span><span><?= min($have, $need) ?> / <?= $need ?></span>
@@ -183,6 +184,13 @@ $seriesRefreshState = $showRecos ? get_refresh_state($userId, 'series') : ['can_
                         </div>
                         <?php endforeach; ?>
                     </div>
+                    <?php if ($progress['axes_missing']): ?>
+                    <p style="color:var(--text-dim); max-width:420px; margin:0 auto 12px; font-size:0.75rem;">
+                        Encore jamais décrit<?= count($progress['axes_missing']) > 1 ? 's' : '' ?> :
+                        <strong><?= h(implode(', ', array_map(fn($k) => criterion_name($k), $progress['axes_missing']))) ?></strong>.
+                        Le Séquenceur vous les proposera lors de vos prochaines notes.
+                    </p>
+                    <?php endif; ?>
                     <p style="color:var(--text-dim); max-width:420px; margin:0 auto 20px; font-size:0.72rem; opacity:.8;">
                         Films et séries comptent ensemble. Un contenu est « aimé » à partir de <?= RECO_LIKED_MIN ?>/10.
                     </p>

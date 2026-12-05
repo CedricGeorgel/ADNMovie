@@ -802,13 +802,15 @@ function reco_explore(array $candidates, array $neighbours, int $limit, array $t
 // DÉVERROUILLAGE ET PRÉCISION DU SÉQUENÇAGE (progression affichée au spécimen)
 // ─────────────────────────────────────────────────────────────────────────────
 // Page verrouillée tant que le moteur n'a pas de quoi faire un premier pool juste : 10 contenus notés (films et
-// séries ensemble, avec appréciation et ADN) dont 3 aimés. Avant : 5 « analyses » films OU séries, qui ne comptaient
+// séries ensemble, avec appréciation et ADN) dont 3 aimés, et les 8 critères décrits au moins une fois (le radar
+// du spécimen doit couvrir tous les axes). Avant : 5 « analyses » films OU séries, qui ne comptaient
 // pas ce que le moteur utilise vraiment, et des premières résonances quasi photocopies d'un ou deux films.
 // Ensuite, une jauge de précision pousse à continuer — et à noter aussi ses déceptions (sans jamais les exiger :
 // les exiger pousserait à tricher). Rien n'y trahit l'exploration ni la série B.
 
 const RECO_UNLOCK_NOTES      = 10;   // contenus notés pour déverrouiller
 const RECO_UNLOCK_LIKED      = 3;    // dont « aimés »
+const RECO_UNLOCK_AXES       = 8;    // critères décrits au moins une fois (tous)
 const RECO_LIKED_MIN         = 5;    // « aimé » : appréciation ≥ 5 (sur −10 … +10)
 const RECO_DECEPTION_TARGET  = 5;    // déceptions (« moins aimés » sous sa médiane) pour le bonus de précision complet
 const RECO_PRECISION_LEVELS  = [0 => 'Séquençage amorcé', 35 => 'Séquençage en cours', 55 => 'Séquençage avancé', 75 => 'Séquence complète'];
@@ -823,9 +825,10 @@ function reco_precision_percent(int $n, int $deceptions): int {
 
 /**
  * Où en est le spécimen ? Déverrouillage, précision, palier, prochaine étape et message d'encouragement.
- * @param array $neighbours contenus notés exploitables (reco_neighbours : appréciation + ADN)
+ * @param array      $neighbours contenus notés exploitables (reco_neighbours : appréciation + ADN)
+ * @param array|null $axisCounts [criterio => nombre de notes du spécimen qui le décrivent] (null : non vérifié)
  */
-function reco_sequencing_progress(array $neighbours): array {
+function reco_sequencing_progress(array $neighbours, ?array $axisCounts = null): array {
     $n          = count($neighbours);
     $liked      = count(array_filter($neighbours, fn($x) => (int)$x['like'] >= RECO_LIKED_MIN));
     $deceptions = $n ? reco_learning_confidence($neighbours, true)['low'] : 0;
@@ -851,8 +854,13 @@ function reco_sequencing_progress(array $neighbours): array {
         $nudge = "Votre séquence est complète. Chaque analyse en affine encore les nuances.";
     }
 
+    $axesDone    = $axisCounts === null ? RECO_UNLOCK_AXES : count(array_filter($axisCounts, fn($v) => $v > 0));
+    $axesMissing = $axisCounts === null ? [] : array_keys(array_filter($axisCounts, fn($v) => $v <= 0));
+
     return [
-        'unlocked'   => $n >= RECO_UNLOCK_NOTES && $liked >= RECO_UNLOCK_LIKED,
+        'unlocked'   => $n >= RECO_UNLOCK_NOTES && $liked >= RECO_UNLOCK_LIKED && $axesDone >= RECO_UNLOCK_AXES,
+        'axes'       => $axesDone,
+        'axes_missing' => $axesMissing,
         'n'          => $n,
         'liked'      => $liked,
         'deceptions' => $deceptions,

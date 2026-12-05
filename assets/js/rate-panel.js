@@ -1,7 +1,7 @@
 /**
  * RATE-PANEL.JS — Panneau de notation (remplace l'ancienne modale).
  *
- * Parcours : 1. appréciation globale  ->  2. critères (au moins un), avec pour chacun
+ * Parcours : 1. appréciation globale  ->  2. critères (au moins un, sans maximum), avec pour chacun
  *   « ce film est… » (curseur, description) ET « pour vous, c'est… » (ça m'a plu / neutre / ça m'a déplu).
  * Les deux réponses sont envoyées séparément : scores[critère] (description) et prefs[critère] (goût).
  * Le radar de la colonne de gauche bouge en direct (bureau). Fin : mutation animée de l'ADN du membre.
@@ -17,7 +17,6 @@
 
     var KEYS   = ['complexite', 'previsibilite', 'intensite', 'malaise', 'stylisation', 'dynamique', 'depaysement', 'coherence'];
     var LABELS = KEYS.map(function (k) { return (window.ADN_CRITERIA && window.ADN_CRITERIA[k]) ? window.ADN_CRITERIA[k].name : k; });
-    var MAX_CRITERIA = 3;
 
     var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     var mobile = window.matchMedia ? window.matchMedia('(max-width: 850px)') : { matches: false };
@@ -31,6 +30,7 @@
         likeBox:   q('.rate-like'),
         likeValue: q('#rateLikeValue'),
         count:     q('#rateCount'),
+        countLbl:  q('#rateCountLabel'),
         empty:     q('#rateEmpty'),
         label:     q('#rateStepLabel'),
         bar:       q('#rateProgress'),
@@ -38,6 +38,9 @@
         submit:    q('[data-rate-submit]')
     };
     var state = { open: false, step: 1, opener: null, busy: false };
+    // Critère proposé par le Séquenceur : il faut y répondre (curseur ou goût) ou dire « ne s'applique pas »
+    var forced = cfg.forced || null;
+    var forcedDone = !forced;
 
     // ── Utilitaires ─────────────────────────────────────────────────────────
     function fmt(v) {
@@ -189,20 +192,18 @@
     function updateCriteriaUi() {
         var n = selected().length;
         els.count.textContent = n;
+        if (els.countLbl) els.countLbl.textContent = n > 1 ? 'critères décrits' : 'critère décrit';
         els.empty.hidden = n > 0;
     }
 
     function toggleChip(key) {
         var chip = chipOf(key), card = cardOf(key);
+        if (key === forced) forcedDone = true;   // le retirer vaut « ne s'applique pas »
         if (isOn(key)) {
             chip.classList.remove('is-on');
             chip.setAttribute('aria-pressed', 'false');
             card.hidden = true;
         } else {
-            if (selected().length >= MAX_CRITERIA) {
-                toast('Vous ne pouvez choisir que ' + MAX_CRITERIA + ' critères.');
-                return;
-            }
             chip.classList.add('is-on');
             chip.setAttribute('aria-pressed', 'true');
             card.hidden = false;
@@ -216,6 +217,13 @@
     // ── Envoi ───────────────────────────────────────────────────────────────
     function submit() {
         var keys = selected();
+        if (forced && isOn(forced) && !forcedDone) {
+            var fc = cardOf(forced), name = q('.rate-card__title', fc).textContent;
+            toast('Placez le curseur « ' + name + ' », ou indiquez qu\'il ne s\'applique pas.');
+            fc.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+            sliderOf(forced).focus({ preventScroll: true });
+            return;
+        }
         if (!keys.length) {
             toast('Choisissez au moins un critère.');
             return;
@@ -354,13 +362,18 @@
         if (t.closest('[data-rate-prev]'))   { goStep(1, 'back'); return; }
         if (t.closest('[data-rate-submit]')) { submit(); return; }
         if (t.closest('[data-rate-finish]')) { finish(); return; }
+        if (t.closest('[data-rate-unknown]')) { if (forced && isOn(forced)) toggleChip(forced); forcedDone = true; return; }
         var chip = t.closest('.rate-chip');
         if (chip) { toggleChip(chip.dataset.key); return; }
         var pref = t.closest('.rate-pref__btn');
-        if (pref) { setPref(pref.closest('.rate-card'), parseInt(pref.dataset.pref, 10), true); }
+        if (pref) {
+            var pc = pref.closest('.rate-card');
+            if (pc.dataset.key === forced) forcedDone = true;
+            setPref(pc, parseInt(pref.dataset.pref, 10), true);
+        }
     });
     els.like.addEventListener('input', updateLike);
-    KEYS.forEach(function (k) { sliderOf(k).addEventListener('input', function () { updateSlider(k); }); });
+    KEYS.forEach(function (k) { sliderOf(k).addEventListener('input', function () { if (k === forced) forcedDone = true; updateSlider(k); }); });
 
     document.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape' || !state.open) return;

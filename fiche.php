@@ -557,6 +557,9 @@ if ($currentUser) {
         $dnaTable = ($contentType === 'movie') ? 'user_dna' : 'user_series_dna';
         $rateCfg['dnaBefore'] = array_column(db_fetch_all("SELECT criterio, avg_score FROM {$dnaTable} WHERE user_id = ?", [$userId]), 'avg_score', 'criterio');
         $hasRated = !empty($rateCfg['existing']['scores']) || $rateCfg['existing']['like'] !== null;
+        // Critère proposé par le Séquenceur (radar du spécimen, contenu jamais décrit) : voir rating_axis_for()
+        $rateCfg['forced'] = rating_axis_for((string)$userId, $contentType,
+            $contentType === 'movie' ? (int)$movieId : (int)$localSeriesId, $rateCfg['existing']['scores']);
     }
 }
 ?>

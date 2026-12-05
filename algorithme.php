@@ -83,7 +83,7 @@ if ($userId) {
             <span class="algo-label">Étape 01</span>
             <h2 class="algo-title">Vous décrivez l'œuvre sur 8 axes bipolaires</h2>
             <p class="algo-body">
-                Après une appréciation globale, vous choisissez de <strong>1 à 3 axes</strong> qui décrivent le mieux ce que vous venez de voir,
+                Après une appréciation globale, vous décrivez <strong>au moins un axe</strong>, et autant que vous le souhaitez, parmi ceux qui décrivent le mieux ce que vous venez de voir,
                 et vous placez un curseur entre deux pôles, de −10 à +10.
                 Vous décrivez l'œuvre telle que <strong>vous la percevez</strong> : c'est la somme de toutes les perceptions qui en fait une mesure objective.
                 Les axes que vous ne choisissez pas restent vides : ils n'influencent pas votre ADN.
