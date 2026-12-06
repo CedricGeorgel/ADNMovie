@@ -224,8 +224,9 @@ hr.section-divider { border: none; border-top: 1px solid var(--border); margin: 
         border-radius: 8px; font-size: 0.75em; font-weight: 800;
         text-transform: uppercase; letter-spacing: 1px; cursor: pointer; transition: 0.3s ease;
     }
+    /* L'espace libre va entre la recherche et la cloche : cloche collée à la pastille profil */
+    .header-actions .notif-bell-wrapper { margin-left: auto; }
     .header-actions .user-pill {
-        margin-left: auto;
         width: auto;
         flex-grow: 0;
         flex-shrink: 0;
