@@ -420,6 +420,8 @@ hr.section-divider { border: none; border-top: 1px dashed var(--border); margin:
 
 .h-scroll {
     display: flex; gap: 20px; overflow-x: auto; padding-bottom: 15px;
+    /* Marge pour le soulèvement des cartes au survol (overflow-x coupe aussi en vertical) */
+    padding-top: 8px; margin-top: -8px;
     scrollbar-width: thin; scrollbar-color: var(--pastel-blue) transparent;
 }
 .h-scroll::-webkit-scrollbar       { height: 6px; }
