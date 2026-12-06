@@ -21,6 +21,22 @@ function cw_done_sql(string $a): string {
 }
 
 /**
+ * Texte d'une carte « à jour » : date du prochain épisode si TMDB la connaît.
+ * Ex. « Prochain épisode le 14 janv. », « … demain », « … à venir ».
+ */
+function cw_next_episode_label(?string $airDate): string {
+    $ts = $airDate ? strtotime($airDate) : false;
+    if (!$ts) return 'Prochain épisode à venir';
+    $today = strtotime('today');
+    if ($ts <= $today) return 'Prochain épisode imminent';
+    if ($ts === strtotime('tomorrow')) return 'Prochain épisode demain';
+    $months = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+    $label  = 'Prochain épisode le ' . (int)date('j', $ts) . ' ' . $months[(int)date('n', $ts) - 1];
+    if (date('Y', $ts) !== date('Y', $today)) $label .= ' ' . date('Y', $ts);
+    return $label;
+}
+
+/**
  * Enregistre (ou met à jour) la progression d'un utilisateur.
  * Les films sont stockés avec season/episode = 0 : MySQL autorise plusieurs NULL
  * dans un UNIQUE KEY, ce qui créait une ligne par sauvegarde.
@@ -150,9 +166,12 @@ function get_continue_watching(string $userId, int $limit = 10): array {
             // Dernier épisode diffusé visionné : série finie → on retire, sinon → en attente
             $status = $ep['series_status'] ?: (fetch_tmdb_series($seriesId)['status'] ?? '');
             if (in_array($status, CW_ENDED_STATUSES, true)) continue;
+            // Prochain épisode annoncé (saisons déjà en cache via l'appel précédent)
+            $upcoming = find_next_episode($seriesId, (int)$ep['season_number'], (int)$ep['episode_number'], false);
             $nextCards[] = $card + [
                 'season_number' => (int)$ep['season_number'], 'episode_number' => (int)$ep['episode_number'],
                 'is_next' => 0, 'is_waiting' => 1, 'is_new_episode' => 0,
+                'next_air_date' => $upcoming['air_date'] ?? null,
             ];
             continue;
         }

@@ -2758,7 +2758,12 @@ main.main-untitled { padding-top: 32px; }
 
 /* Série à jour, épisode suivant pas encore sorti : carte grisée (rien à lancer pour l'instant) */
 .cw-card--waiting .poster-wrapper img { filter: grayscale(1) brightness(.7); }
-.cw-card--waiting .movie-details { opacity: .55; }
+.cw-card--waiting .movie-details { opacity: .75; }
+.cw-uptodate {
+    padding: 4px 10px; border-radius: 20px; font-size: 0.65rem; font-weight: 800;
+    letter-spacing: 0.5px; text-transform: uppercase; white-space: nowrap;
+    color: #000; background: var(--pastel-blue);
+}
 
 /* Croix « terminer cette lecture » : coin supérieur droit, visible au survol (toujours sur écran tactile) */
 .cw-end {

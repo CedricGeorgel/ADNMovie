@@ -230,7 +230,7 @@ $classics = db_fetch_all(
                     ?>
                     <div class="movie-card cw-card<?= $isNewEpisode ? ' card-new-episode' : '' ?><?= $isWaiting ? ' cw-card--waiting' : '' ?>"
                          style="<?= $cardStyle ?>"
-                         <?= $isWaiting ? 'title="Le prochain épisode n\'est pas encore sorti"' : '' ?>
+                         <?= $isWaiting ? 'title="Vous êtes à jour : ' . h(cw_next_episode_label($item['next_air_date'] ?? null)) . '"' : '' ?>
                          data-url="<?= h($vsUrl) ?>" data-ctx="<?= $vsCtx ?>"
                          <?= $clickAttr ?>>
                         <div class="poster-wrapper" style="position:relative;width:100%;aspect-ratio:2/3;overflow:hidden;border-radius:12px 12px 0 0;background:#111;">
@@ -254,7 +254,7 @@ $classics = db_fetch_all(
                             <?php endif; ?>
                             <?php if ($isWaiting): ?>
                             <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.5);">
-                                <div style="font-size:1.3rem;">⏳</div>
+                                <span class="cw-uptodate">À jour ✓</span>
                             </div>
                             <?php else: ?>
                             <div class="cw-hover" aria-hidden="true">
@@ -270,7 +270,7 @@ $classics = db_fetch_all(
                                 <?php if ($isEp && !$isWaiting): ?><span class="cw-ep-code"><?= $epCode ?></span><?= h($item['episode_title'] ?? $title) ?><?php else: ?><?= h($title) ?><?php endif; ?>
                             </h4>
                             <?php if ($isWaiting): ?>
-                            <p class="movie-meta" style="margin:0;font-size:0.65rem;color:var(--text-dim);font-weight:600;font-style:italic;">En attente…</p>
+                            <p class="movie-meta" style="margin:0;font-size:0.65rem;color:var(--text-dim);font-weight:600;"><?= h(cw_next_episode_label($item['next_air_date'] ?? null)) ?></p>
                             <?php else: ?>
                             <p class="movie-meta" style="margin:0;font-size:0.7rem;color:var(--text-dim);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><?= h($isEp ? (!empty($item['episode_title']) ? $title : '') : ($item['year'] ?? '')) ?></p>
                             <?php endif; ?>
