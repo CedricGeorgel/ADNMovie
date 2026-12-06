@@ -32,6 +32,9 @@ assets/*
 !assets/default-avatar.png
 !assets/fond.png
 !assets/no-poster.svg
+!assets/Icons/
+assets/Icons/*
+!assets/Icons/Logo_mark.svg
 
 # Réglages locaux de Claude Code (permissions propres à chaque poste)
 .claude/settings.local.json
