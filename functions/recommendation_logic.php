@@ -167,18 +167,23 @@ function _reco_select(string $userId, string $type, int $limit, ?array $onlyKeys
     // Résonances classiques + exploration (qui ne reprend pas les classiques retenues) + une « série B ».
     // Goût appris : quels critères font monter / baisser SES notes (voir reco_learn_weights).
     $opt     = reco_user_options($userId, $neighbours);
+    $sameType = array_filter($neighbours, fn($n) => ($n['type'] ?? 'movie') === $type);
+    // Plafond par genre calibré sur ce qu'il aime DANS CE TYPE ; sans assez de notes de ce type, pas de plafond
+    if (count($sameType) >= RECO_EXPLORE_MIN_TYPE_NOTES) $opt['genre_caps'] = reco_genre_caps($sameType, $limit);
     $slots   = _reco_explore_slots($userId, $limit);
     $scored  = reco_score_candidates($candidates, $neighbours, $opt);   // un seul passage sur le catalogue
     $main    = reco_rank_scored($scored, $limit, $opt);
     $best    = $main[0]['reco']['score'] ?? 0.0;
-    // Exploration : au moins la moitié du meilleur score classique (un cheval de Troie, pas un pis-aller)
-    $explore = reco_explore($candidates, $neighbours, $slots, array_slice($main, 0, $limit - $slots),
-                            $opt + ['min_score' => $best * 0.5]);
+    // Exploration : au moins RECO_EXPLORE_MIN_RATIO du meilleur score classique (un cheval de Troie, pas un pis-aller)
+    // Explorer seulement un type qu'il connaît assez : sinon l'exploration d'un cinéphile tombe sur n'importe quelle série
+    $explore = count($sameType) < RECO_EXPLORE_MIN_TYPE_NOTES ? [] :
+               reco_explore($candidates, $neighbours, $slots, array_slice($main, 0, $limit - $slots),
+                            $opt + ['min_score' => $best * RECO_EXPLORE_MIN_RATIO]);
     foreach ($explore as &$e) $e['is_exploration'] = true;
     unset($e);
     // Série B : 1 place pour un film modeste qui résonne fort (sinon la place revient aux classiques)
     $keepN   = $limit - count($explore) - 1;
-    $serieB  = $keepN > 0 ? reco_pick_serie_b($scored, array_merge(array_slice($main, 0, $keepN), $explore)) : null;
+    $serieB  = $keepN > 0 ? reco_pick_serie_b($scored, array_merge(array_slice($main, 0, $keepN), $explore), $opt['genre_caps'] ?? null) : null;
     $specials = $explore;
     if ($serieB) { $serieB['is_serie_b'] = true; $specials[] = $serieB; }
     $mainKeep = array_slice($main, 0, $limit - count($specials));

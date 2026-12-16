@@ -239,6 +239,11 @@ const RECO_HIDDEN_FAME     = true;  // critère caché « notoriété » ajouté
 const RECO_FAME_KEY        = 'notoriete';
 const RECO_MIN_RUNTIME     = 60;    // minutes : en dessous, court-métrage (durée inconnue = 0 → accepté)
 const RECO_MIN_TMDB_VOTES  = 20;    // votes TMDB : en dessous (si connu), trop confidentiel pour être recommandé
+const RECO_MIN_TV_VOTES    = 50;    // séries : en dessous, trop confidentiel (éval. 16/12/2026 : 6 séries sur 6 sous 70 votes pour un amateur de documentaires)
+const RECO_PER_COLLECTION_CAP = 1;  // résonances : une seule carte par saga (avant 2 : Scream 2 + Scream 4, After 1 + After 2)
+const RECO_PER_ANCHOR_CAP  = 2;     // au plus 2 cartes rattachées au même contenu aimé (effet tunnel : 5 documentaires musicaux pour un seul « Ennio »)
+const RECO_GENRE_CAP_MIN   = 2;     // plafond par genre, proportionnel à la place du genre dans ce qu'il aime (jamais sous 2) :
+                                    // un amateur de documentaires en garde 5, un éclectique qui en aime un peu en garde 2
 const RECO_FAME_FULL       = 3000;  // votes TMDB à partir desquels un film est « connu » (notoriété maximale)
 const RECO_FAME_FLOOR      = 0.7;   // facteur notoriété fixe ADOUCI (0,7 → 1) : simple garde-fou contre le confidentiel.
                                     // L'appétence de chacun pour le connu / le confidentiel est apprise par l'axe caché.
@@ -277,7 +282,65 @@ function reco_is_eligible(array $c, ?string $today = null): bool {
     $rt = (int)($c['runtime'] ?? 0);
     if ($rt > 0 && $rt < RECO_MIN_RUNTIME) return false;
     if (isset($c['tmdb_votes']) && $c['tmdb_votes'] !== null && (int)$c['tmdb_votes'] < RECO_MIN_TMDB_VOTES) return false;
+    if (($c['type'] ?? '') === 'tv' && isset($c['tmdb_votes']) && $c['tmdb_votes'] !== null && (int)$c['tmdb_votes'] < RECO_MIN_TV_VOTES) return false;
     return true;
+}
+
+/**
+ * Plafond de cartes par genre, calibré sur ce que le spécimen aime : [genre => nombre max sur RECO_LIMIT cartes].
+ * Part du genre parmi ses contenus aimés (au-dessus de sa médiane), arrondie, + 1 de marge, jamais sous
+ * RECO_GENRE_CAP_MIN. Un genre absent de la liste n'est pas plafonné au-delà du minimum.
+ * L'appelant ne passe que les contenus du type recommandé : TMDB ne range pas films et séries dans les mêmes genres
+ * (« Science-Fiction & Fantastique »), et un amateur d'anime qui note surtout des films n'aurait plus droit qu'à 2 anime.
+ */
+function reco_genre_caps(array $neighbours, int $limit = 6): array {
+    $liked = array_filter($neighbours, fn($n) => ($n['w'] ?? ((float)$n['like'] / 10)) > 0);
+    if (!$liked) return [];
+    $count = [];
+    foreach ($liked as $n) foreach (array_unique($n['genres'] ?? []) as $g) $count[$g] = ($count[$g] ?? 0) + 1;
+    $caps = [];
+    foreach ($count as $g => $k) $caps[$g] = max(RECO_GENRE_CAP_MIN, (int)round($limit * $k / count($liked)) + 1);
+    return $caps;
+}
+
+/**
+ * Garde-fou de diversité commun aux résonances, à la série B et à l'exploration : une carte par saga, pas deux
+ * contenus de même titre (remake, version US d'une série). En plus : au plus RECO_PER_ANCHOR_CAP cartes
+ * rattachées au même contenu aimé si $anchors est vrai, et le plafond par genre si $caps est fourni (voir
+ * reco_genre_caps). $state est mis à jour si la carte est acceptée.
+ */
+function reco_diversity_take(array $c, array &$state, bool $anchors = true, ?array $caps = null): bool {
+    $cid    = (int)($c['collection_id'] ?? 0);
+    $title  = preg_replace('/[^a-z0-9]+/', '', mb_strtolower((string)($c['title'] ?? '')));
+    $anc    = $anchors ? ($c['reco']['anchor'] ?? null) : null;
+    $genres = array_unique($c['genres'] ?? []);
+    if ($cid > 0 && ($state['col'][$cid] ?? 0) >= RECO_PER_COLLECTION_CAP) return false;
+    if ($title !== '' && isset($state['title'][$title])) return false;
+    if ($anc !== null && ($state['anchor'][$anc] ?? 0) >= RECO_PER_ANCHOR_CAP) return false;
+    if ($caps !== null) {
+        foreach ($genres as $g) if (($state['genre'][$g] ?? 0) >= ($caps[$g] ?? RECO_GENRE_CAP_MIN)) return false;
+    }
+    if ($cid > 0) $state['col'][$cid] = ($state['col'][$cid] ?? 0) + 1;
+    if ($title !== '') $state['title'][$title] = true;
+    if ($anc !== null) $state['anchor'][$anc] = ($state['anchor'][$anc] ?? 0) + 1;
+    foreach ($genres as $g) $state['genre'][$g] = ($state['genre'][$g] ?? 0) + 1;
+    return true;
+}
+
+/** État du garde-fou de diversité pré-rempli avec des cartes déjà retenues. */
+function reco_diversity_state(array $taken, bool $anchors = false): array {
+    $state = [];
+    foreach ($taken as $t) reco_diversity_take($t, $state, $anchors);
+    return $state;
+}
+
+/** Note de qualité sur 10 : TMDB (au moins 10 votes), sinon appréciation de l'Oracle convertie, sinon null. */
+function reco_quality_avg(array $c): ?float {
+    $avg = $c['tmdb_avg'] ?? null;
+    if ($avg === null || (int)($c['tmdb_votes'] ?? 0) < 10) {
+        $avg = isset($c['oracle_like']) && $c['oracle_like'] !== null ? 5.0 + (float)$c['oracle_like'] / 2 : null;
+    }
+    return $avg === null ? null : (float)$avg;
 }
 
 /**
@@ -287,10 +350,7 @@ function reco_is_eligible(array $c, ?string $today = null): bool {
  * L'appétence personnelle pour le connu ou le confidentiel passe par le critère caché (reco_hidden_fame).
  */
 function reco_audience_factor(array $c): float {
-    $avg = $c['tmdb_avg'] ?? null;
-    if ($avg === null || (int)($c['tmdb_votes'] ?? 0) < 10) {
-        $avg = isset($c['oracle_like']) && $c['oracle_like'] !== null ? 5.0 + (float)$c['oracle_like'] / 2 : null;
-    }
+    $avg = reco_quality_avg($c);
     $quality = $avg === null ? RECO_QUALITY_UNKNOWN : 0.55 + 0.45 * max(0.0, min(1.0, ((float)$avg - 5.5) / 2.5));
 
     $votes = $c['tmdb_votes'] ?? null;
@@ -583,7 +643,7 @@ function reco_predict(array $cand, array $neighbours, array $opt = []): ?array {
 /**
  * Classe les candidats pour un membre : uniquement des contenus recommandables (reco_is_eligible), score
  * positif pondéré par qualité × notoriété (reco_audience_factor), au moins RECO_REL_FLOOR du meilleur candidat
- * (pas de seuil absolu : l'échelle des scores dépend du spécimen), max SIM_PER_COLLECTION_CAP par saga.
+ * (pas de seuil absolu : l'échelle des scores dépend du spécimen), garde-fou de diversité (reco_diversity_take).
  * $opt['audience'] = false : sans filtre ni pondération d'audience (backtest).
  * @return array candidats triés, enrichis de 'reco' (sortie de reco_predict)
  */
@@ -623,15 +683,18 @@ function reco_rank_scored(array $scored, int $limit, array $opt = []): array {
         $scored = array_values(array_filter($scored, fn($c) => $c['reco']['score'] >= $floor));
     }
 
-    $out = []; $perCollection = [];
+    // Une carte par saga, pas de doublon, pas d'effet tunnel (même contenu aimé, même genre au-delà de sa part).
+    // Si la liste reste trop courte (peu de notes, goût très étroit), on la complète sans les plafonds de
+    // tunnel : mieux vaut deux films proches du même coup de cœur qu'une page à moitié vide.
+    $out = []; $state = []; $rest = [];
     foreach ($scored as $c) {
-        $cid = (int)($c['collection_id'] ?? 0);
-        if ($cid > 0) {
-            if (($perCollection[$cid] ?? 0) >= SIM_PER_COLLECTION_CAP) continue;
-            $perCollection[$cid] = ($perCollection[$cid] ?? 0) + 1;
-        }
-        $out[] = $c;
         if (count($out) >= $limit) break;
+        if (reco_diversity_take($c, $state, true, $opt['genre_caps'] ?? null)) $out[] = $c;
+        else $rest[] = $c;
+    }
+    foreach ($rest as $c) {
+        if (count($out) >= $limit) break;
+        if (reco_diversity_take($c, $state, false)) $out[] = $c;
     }
     return $out;
 }
@@ -644,29 +707,28 @@ function reco_rank_scored(array $scored, int $limit, array $opt = []): array {
 
 const RECO_B_MAX_AUDIENCE = 0.7;   // « série B » : qualité × notoriété sous 0,7 (sinon il est déjà dans la liste)
 const RECO_B_MIN_RATIO    = 0.8;   // sa résonance brute doit valoir au moins 80 % de la meilleure de la liste
+const RECO_B_MIN_QUALITY  = 6.0;   // « modeste », pas mauvais : note TMDB ≥ 6/10 (éval. 16/12/2026 : Les Pierrafeu à Rock Vegas, 4,8 ; l'horreur de niche tourne autour de 6,4)
 
 /**
  * Meilleure « série B » parmi les candidats déjà scorés (reco_score_candidates), hors contenus retenus.
  * @return array|null le candidat (avec 'reco') ou null si aucun ne résonne assez
  */
-function reco_pick_serie_b(array $scored, array $taken): ?array {
+function reco_pick_serie_b(array $scored, array $taken, ?array $genreCaps = null): ?array {
     if (!$taken) return null;
     $takenKeys = array_flip(array_column($taken, 'key'));
     // Résonance brute SANS bonus de saga (sinon une suite très attendue fixe la barre trop haut)
     $pure      = fn($c) => ($c['reco']['raw'] ?? $c['reco']['score']) - ($c['reco']['saga'] ?? 0.0);
     $bestRaw   = max(array_map($pure, $taken));
-    $perCollection = [];
-    foreach ($taken as $t) {
-        $cid = (int)($t['collection_id'] ?? 0);
-        if ($cid > 0) $perCollection[$cid] = ($perCollection[$cid] ?? 0) + 1;
-    }
+    $state = reco_diversity_state($taken);
     $pick = null;
     foreach ($scored as $c) {
         if (isset($takenKeys[$c['key'] ?? ''])) continue;
         if (($c['reco']['audience'] ?? 1.0) >= RECO_B_MAX_AUDIENCE) continue;
         if ($pure($c) < $bestRaw * RECO_B_MIN_RATIO) continue;
-        $cid = (int)($c['collection_id'] ?? 0);
-        if ($cid > 0 && ($perCollection[$cid] ?? 0) >= SIM_PER_COLLECTION_CAP) continue;
+        $q = reco_quality_avg($c);
+        if ($q !== null && $q < RECO_B_MIN_QUALITY) continue;           // modeste, pas mauvais
+        $probe = $state;
+        if (!reco_diversity_take($c, $probe, false, $genreCaps)) continue; // même saga, même titre, genre déjà assez présent
         if ($pick === null || $pure($c) > $pure($pick)) $pick = $c;
     }
     return $pick;
@@ -702,6 +764,10 @@ const RECO_EXPLORE_INDIFFERENT   = 0.8;  // critère indifférent : importance a
 const RECO_EXPLORE_INDIFF_WEIGHT = 0.1;  // poids des critères indifférents pour juger la fidélité du « cœur »
 const RECO_EXPLORE_SIGMA         = 3.0;  // écart (points) sur les critères indifférents pour être « autre chose »
 const RECO_EXPLORE_MIN_NOVELTY   = 0.35; // nouveauté minimale (0 = déjà vu, 1 = rien de tel parmi ses films aimés)
+const RECO_EXPLORE_MIN_RATIO     = 0.65; // fidélité minimale : part du meilleur score classique (0,5 jusqu'au 16/12/2026 : Wonder Woman
+                                         // pour un amateur de westerns ; 0,65 garde 5 explorations sur 6, 0,8 n'en laisse qu'une)
+const RECO_EXPLORE_MIN_TYPE_NOTES = 5;   // pas d'exploration de séries pour qui a noté moins de 5 séries (idem films) :
+                                         // l'exploration croisée tombait à côté (Young Sheldon, Naruto pour des cinéphiles)
 
 /**
  * Nouveauté d'un contenu sur les critères indifférents : 1 − proximité au film aimé le plus proche sur ces
@@ -737,7 +803,7 @@ function reco_explore_core(array $neighbours, array $weights): ?array {
  * Les suites de sagas notées en sont exclues (ce n'est pas explorer).
  * $opt['min_score'] : fidélité minimale (l'appelant passe une fraction du meilleur score classique).
  *
- * @param array $taken contenus déjà retenus : exclus, et comptés pour le plafond SIM_PER_COLLECTION_CAP par saga
+ * @param array $taken contenus déjà retenus : exclus, et pris en compte par le garde-fou de diversité (saga, titre)
  * @return array candidats triés, enrichis de 'reco' (sortie de reco_predict) et 'novelty'
  */
 function reco_explore(array $candidates, array $neighbours, int $limit, array $taken = [], array $opt = []): array {
@@ -758,11 +824,7 @@ function reco_explore(array $candidates, array $neighbours, int $limit, array $t
     $sagas  = $opt['sagas'] ?? [];
 
     $exclude = array_flip(array_column($taken, 'key'));
-    $perCollection = [];
-    foreach ($taken as $t) {
-        $cid = (int)($t['collection_id'] ?? 0);
-        if ($cid > 0) $perCollection[$cid] = ($perCollection[$cid] ?? 0) + 1;
-    }
+    $state   = reco_diversity_state($taken);
 
     $scored = [];
     foreach ($candidates as $c) {
@@ -787,11 +849,7 @@ function reco_explore(array $candidates, array $neighbours, int $limit, array $t
 
     $out = [];
     foreach ($scored as $c) {
-        $cid = (int)($c['collection_id'] ?? 0);
-        if ($cid > 0) {
-            if (($perCollection[$cid] ?? 0) >= SIM_PER_COLLECTION_CAP) continue;
-            $perCollection[$cid] = ($perCollection[$cid] ?? 0) + 1;
-        }
+        if (!reco_diversity_take($c, $state, false)) continue;
         $out[] = $c;
         if (count($out) >= $limit) break;
     }

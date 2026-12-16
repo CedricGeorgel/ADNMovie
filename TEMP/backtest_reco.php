@@ -198,7 +198,7 @@ if ($onlyUser !== null) {
     echo "\nExploration (invisible pour le spécimen) — " . ($core
         ? 'même cœur (' . implode(', ', $core[0]) . '), autre emballage (' . implode(', ', $core[1]) . ') :'
         : sprintf('aucune : cœur pas encore fiable (%d notes, il en faut %d avec des critères nettement tranchés)', count($neighbours), RECO_EXPLORE_MIN_NOTES)) . "\n";
-    foreach (reco_explore($cands, $neighbours, 3, array_slice($ranked, 0, 5), $opt + ['min_score' => $best * 0.5]) as $c) {
+    foreach (reco_explore($cands, $neighbours, 3, array_slice($ranked, 0, 5), $opt + ['min_score' => $best * RECO_EXPLORE_MIN_RATIO]) as $c) {
         printf("  %-40s %4s [%s]  fidélité %.2f × nouveauté %.2f\n", mb_substr($c['title'], 0, 40), $c['year'] ?? '?',
             implode('/', $c['genres']), $c['reco']['score'], $c['novelty']);
     }
