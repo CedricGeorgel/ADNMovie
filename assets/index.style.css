@@ -39,7 +39,6 @@
 /* Algo Section */
 .algo-details {
     padding: 80px 0;
-    border-top: 1px solid var(--border);
 }
 
 .section-title {
@@ -56,8 +55,12 @@
 
 .algo-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    grid-template-columns: repeat(3, 1fr);   /* deux lignes de trois */
     gap: 20px;
+}
+
+@media (max-width: 1000px) and (min-width: 769px) {
+    .algo-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
 .algo-card {
@@ -72,13 +75,6 @@
     border-color: var(--pastel-blue);
     background: rgba(167, 199, 231, 0.05);
     transform: translateY(-5px);
-}
-
-.algo-num {
-    font-size: 0.7rem;
-    font-weight: 900;
-    color: var(--pastel-blue);
-    margin-bottom: 15px;
 }
 
 .algo-card h3 {
@@ -122,4 +118,41 @@
         width: 100%;            /* Boutons pleine largeur sur mobile */
         max-width: 300px;
     }
+}
+
+/* Engagement sur les données + appel final */
+.landing-promise,
+.landing-start {
+    padding: 80px 0;
+    max-width: 800px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.landing-promise h2,
+.landing-start h2 {
+    font-size: clamp(1.4rem, 4vw, 2rem);
+    font-weight: 900;
+    letter-spacing: -1px;
+    margin-bottom: 20px;
+}
+
+.landing-promise p,
+.landing-start p {
+    font-size: 1.05rem;
+    line-height: 1.6;
+    color: var(--text-dim);
+}
+
+.landing-promise strong { color: var(--text-main, #fff); }
+
+/* Page d'accueil : aucune barre horizontale (ni sous le menu, ni au-dessus du pied de page) */
+.page-landing .main-header { border-bottom: none; }
+.page-landing .main-footer { border-top: none; }
+
+.landing-start .hero-actions { margin-top: 30px; }
+
+@media (max-width: 768px) {
+    .landing-promise,
+    .landing-start { padding: 60px 20px; }
 }
