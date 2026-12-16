@@ -242,8 +242,9 @@ const RECO_MIN_TMDB_VOTES  = 20;    // votes TMDB : en dessous (si connu), trop 
 const RECO_MIN_TV_VOTES    = 50;    // séries : en dessous, trop confidentiel (éval. 16/12/2026 : 6 séries sur 6 sous 70 votes pour un amateur de documentaires)
 const RECO_PER_COLLECTION_CAP = 1;  // résonances : une seule carte par saga (avant 2 : Scream 2 + Scream 4, After 1 + After 2)
 const RECO_PER_ANCHOR_CAP  = 2;     // au plus 2 cartes rattachées au même contenu aimé (effet tunnel : 5 documentaires musicaux pour un seul « Ennio »)
+const RECO_GENRE_CAP_MARGIN = 2;    // marge ajoutée à la part du genre dans ce qu'il aime (1 laissait 4 anime à un fan d'animation adulte, éval. jeu 4)
 const RECO_GENRE_CAP_MIN   = 2;     // plafond par genre, proportionnel à la place du genre dans ce qu'il aime (jamais sous 2) :
-                                    // un amateur de documentaires en garde 5, un éclectique qui en aime un peu en garde 2
+                                    // un amateur de documentaires en garde 6, un éclectique qui en aime un peu en garde 3
 const RECO_FAME_FULL       = 3000;  // votes TMDB à partir desquels un film est « connu » (notoriété maximale)
 const RECO_FAME_FLOOR      = 0.7;   // facteur notoriété fixe ADOUCI (0,7 → 1) : simple garde-fou contre le confidentiel.
                                     // L'appétence de chacun pour le connu / le confidentiel est apprise par l'axe caché.
@@ -288,7 +289,7 @@ function reco_is_eligible(array $c, ?string $today = null): bool {
 
 /**
  * Plafond de cartes par genre, calibré sur ce que le spécimen aime : [genre => nombre max sur RECO_LIMIT cartes].
- * Part du genre parmi ses contenus aimés (au-dessus de sa médiane), arrondie, + 1 de marge, jamais sous
+ * Part du genre parmi ses contenus aimés (au-dessus de sa médiane), arrondie, + RECO_GENRE_CAP_MARGIN, jamais sous
  * RECO_GENRE_CAP_MIN. Un genre absent de la liste n'est pas plafonné au-delà du minimum.
  * L'appelant ne passe que les contenus du type recommandé : TMDB ne range pas films et séries dans les mêmes genres
  * (« Science-Fiction & Fantastique »), et un amateur d'anime qui note surtout des films n'aurait plus droit qu'à 2 anime.
@@ -299,7 +300,7 @@ function reco_genre_caps(array $neighbours, int $limit = 6): array {
     $count = [];
     foreach ($liked as $n) foreach (array_unique($n['genres'] ?? []) as $g) $count[$g] = ($count[$g] ?? 0) + 1;
     $caps = [];
-    foreach ($count as $g => $k) $caps[$g] = max(RECO_GENRE_CAP_MIN, (int)round($limit * $k / count($liked)) + 1);
+    foreach ($count as $g => $k) $caps[$g] = max(RECO_GENRE_CAP_MIN, (int)round($limit * $k / count($liked)) + RECO_GENRE_CAP_MARGIN);
     return $caps;
 }
 
@@ -708,6 +709,8 @@ function reco_rank_scored(array $scored, int $limit, array $opt = []): array {
 const RECO_B_MAX_AUDIENCE = 0.7;   // « série B » : qualité × notoriété sous 0,7 (sinon il est déjà dans la liste)
 const RECO_B_MIN_RATIO    = 0.8;   // sa résonance brute doit valoir au moins 80 % de la meilleure de la liste
 const RECO_B_MIN_QUALITY  = 6.0;   // « modeste », pas mauvais : note TMDB ≥ 6/10 (éval. 16/12/2026 : Les Pierrafeu à Rock Vegas, 4,8 ; l'horreur de niche tourne autour de 6,4)
+const RECO_B_MIN_QUALITY_TV = 7.0; // séries : TMDB les note plus haut (médiane 7,5 contre 6,7) ; 6 écartait 18 % des films mais 2 % des séries,
+                                   // 7 en écarte 21 % (éval. 16/12/2026 : Somewhere Between, 6,4, au 23e centile chez un critique sévère)
 
 /**
  * Meilleure « série B » parmi les candidats déjà scorés (reco_score_candidates), hors contenus retenus.
@@ -725,8 +728,9 @@ function reco_pick_serie_b(array $scored, array $taken, ?array $genreCaps = null
         if (isset($takenKeys[$c['key'] ?? ''])) continue;
         if (($c['reco']['audience'] ?? 1.0) >= RECO_B_MAX_AUDIENCE) continue;
         if ($pure($c) < $bestRaw * RECO_B_MIN_RATIO) continue;
+        if (empty($c['genres'])) continue;                              // sans genre renseigné : mal documenté, et échappe au plafond par genre
         $q = reco_quality_avg($c);
-        if ($q !== null && $q < RECO_B_MIN_QUALITY) continue;           // modeste, pas mauvais
+        if ($q !== null && $q < (($c['type'] ?? '') === 'tv' ? RECO_B_MIN_QUALITY_TV : RECO_B_MIN_QUALITY)) continue; // modeste, pas mauvais
         $probe = $state;
         if (!reco_diversity_take($c, $probe, false, $genreCaps)) continue; // même saga, même titre, genre déjà assez présent
         if ($pick === null || $pure($c) > $pure($pick)) $pick = $c;
@@ -766,6 +770,7 @@ const RECO_EXPLORE_SIGMA         = 3.0;  // écart (points) sur les critères in
 const RECO_EXPLORE_MIN_NOVELTY   = 0.35; // nouveauté minimale (0 = déjà vu, 1 = rien de tel parmi ses films aimés)
 const RECO_EXPLORE_MIN_RATIO     = 0.65; // fidélité minimale : part du meilleur score classique (0,5 jusqu'au 16/12/2026 : Wonder Woman
                                          // pour un amateur de westerns ; 0,65 garde 5 explorations sur 6, 0,8 n'en laisse qu'une)
+const RECO_EXPLORE_GENRE_SHARE  = 0.5;  // part minimale des genres d'une exploration déjà présents dans ce qu'il aime (0 = sans condition)
 const RECO_EXPLORE_MIN_TYPE_NOTES = 5;   // pas d'exploration de séries pour qui a noté moins de 5 séries (idem films) :
                                          // l'exploration croisée tombait à côté (Young Sheldon, Naruto pour des cinéphiles)
 
@@ -821,6 +826,8 @@ function reco_explore(array $candidates, array $neighbours, int $limit, array $t
     foreach ($weights as $c => $w) $coreW[$c] = isset($indiffSet[$c]) ? RECO_EXPLORE_INDIFF_WEIGHT : $w;
     $liked  = array_values(array_filter($neighbours, fn($n) => ($n['w'] ?? ((float)$n['like'] / 10)) >= 0.3));
     if (!$liked) return [];
+    $likedGenres = [];
+    foreach ($liked as $n) foreach ($n['genres'] ?? [] as $g) $likedGenres[$g] = true;
     $sagas  = $opt['sagas'] ?? [];
 
     $exclude = array_flip(array_column($taken, 'key'));
@@ -832,6 +839,11 @@ function reco_explore(array $candidates, array $neighbours, int $limit, array $t
         if (isset($sagas[(int)($c['collection_id'] ?? 0)])) continue;          // suite d'une saga notée
         if ($audience && !reco_is_eligible($c, $opt['today'] ?? null)) continue;
 
+        // Autre emballage, mais pas un genre qu'il ne regarde jamais (éval. 16/12/2026 : Les Maîtres du temps,
+        // animation, pour un amateur d'espionnage) ; un contenu sans genre renseigné n'est pas proposé
+        $genres = array_unique($c['genres'] ?? []);
+        if (!$genres) continue;
+        if (count(array_filter($genres, fn($g) => isset($likedGenres[$g]))) < RECO_EXPLORE_GENRE_SHARE * count($genres)) continue;
         $novelty = reco_explore_novelty($c, $liked, $indiff);
         if ($novelty < RECO_EXPLORE_MIN_NOVELTY) continue;
 

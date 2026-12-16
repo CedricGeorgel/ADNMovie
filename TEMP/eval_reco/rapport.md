@@ -137,16 +137,195 @@ Chez les 9 vrais membres, environ 4 cartes sur 6 restent identiques. Les changem
 
 Ce qui reste : l'exploration de séries ne tient presque plus qu'au profil Sériephile, et une seule de ses cartes est passable (centile 49). Le profil Western et guerre n'a plus d'exploration en séries plutôt qu'une mauvaise. Je préfère ce compromis, conforme à la règle « mieux vaut 3 justes que 6 dont 3 fausses ».
 
-## 5. Limites de l'exercice
+## 5. Contre-épreuve : 12 nouveaux profils
+
+Les corrections ont été réglées sur les 12 premiers profils. Pour vérifier qu'elles tiennent ailleurs, 12 autres archétypes ont été générés avec une autre graine (`personas.php --set=2`) :
+- comédies romantiques ;
+- SF cérébrale ;
+- mélomane ;
+- soirées en famille ;
+- fresques historiques ;
+- action années 80-90, avec 8 notes seulement ;
+- fantasy ;
+- thriller psychologique ;
+- sériephile anime ;
+- sériephile comédie ;
+- âge d'or hollywoodien ;
+- critique sévère, qui note en moyenne +0,5.
+
+| Moyenne des 12 profils | Ancien moteur | Nouveau moteur | Top qualité TMDB | Hasard |
+|---|---|---|---|---|
+| Films | 93,3 | **93,9** | 78,8 | 47,5 |
+| Séries | 83,3 | **86,0** | 68,2 | 54,1 |
+
+Le gain tient, plus modeste sur les films. C'est attendu : le premier jeu avait servi au réglage.
+- **Progressent nettement** :
+  - Critique sévère, films : 91,2 → 97,1 ;
+  - Mélomane, séries : 78,7 → 86,1 ;
+  - Action 80-90, séries : 44,8 → 62,2 ;
+  - Sériephile comédie, séries : 78,0 → 88,9.
+- **Reculent** :
+  - Action 80-90, films : 89,8 → 85,4. Le profil n'a que 8 notes et aime des sagas (une seule carte par saga désormais) ; le goût caché ne récompense pas la variété ;
+  - Fresques historiques, séries : 84,0 → 74,8 ;
+  - Critique sévère, séries : 79,6 → 76,5.
+- **Point faible restant : la série B en séries** (centile 63). Les séries sont mieux notées que les films sur TMDB, donc un plancher à 6/10 est trop bas pour elles : *Somewhere Between* (6,4) tombe au 23e centile chez le critique sévère. Piste : un plancher propre aux séries, vers 7/10. Il faudra le valider sur un troisième jeu, et non sur celui-ci.
+
+### Gemini sur le jeu 2
+
+Gemini a reçu `prompt_gemini_2.md`, à l'aveugle (codes et notes seulement, 6 films et 6 séries par profil). Je n'ai pas fait de liste moi-même cette fois : j'ai écrit ces archétypes, je ne serais pas un juge honnête.
+
+Ses titres ont été retrouvés dans le catalogue, avec 15 titres anglais ramenés au titre français TMDB (*Il était temps*, *Les Soprano*, *Sur écoute*…).
+- Absents du catalogue : *Populaire*, *Fosse/Verdon*, *La Maison hibou*, *Over the Garden Wall*.
+- Déjà noté par le profil, donc ignoré : *Dans ses yeux*.
+- Titre déformé et corrigé : « Le fabuleux voyage de Lola » pour *Cours, Lola, cours*.
+
+| Moyenne des 12 profils | Séquenceur (nouveau) | Séquenceur (ancien) | Gemini |
+|---|---|---|---|
+| Films | **93,9** | 93,3 | 92,8 |
+| Séries | **86,0** | 83,3 | 84,6 |
+
+Le Séquenceur bat Gemini :
+- en films sur 7 profils sur 12 ;
+- en séries sur 8 sur 12.
+
+L'ancien moteur était derrière Gemini en séries ; le nouveau passe devant.
+
+**Gemini gagne nettement sur les profils « canon »** :
+
+| Profil | Gemini | Séquenceur |
+|---|---|---|
+| Âge d'or hollywoodien, films | 97,4 | 87,4 |
+| Âge d'or hollywoodien, séries | 88,6 | 75,8 |
+| Critique sévère, séries | 95,7 | 76,5 |
+| Fresques historiques, séries | 93,1 | 74,8 |
+
+Ce sont des goûts portés par la qualité, et une série B à 6/10 y coûte cher. Cela recoupe la piste d'un plancher de série B plus haut pour les séries.
+
+**Le Séquenceur gagne nettement** quand le goût est un mélange d'ambiances plutôt qu'un canon :
+
+| Profil | Séquenceur | Gemini |
+|---|---|---|
+| Mélomane, films | 93,2 | 68,0 |
+| Fantasy, séries | 93,2 | 77,4 |
+| SF cérébrale, séries | 96,3 | 85,1 |
+| Thriller psychologique, séries | 97,5 | 89,4 |
+
+## 6. Seuil de série B propre aux séries, et troisième jeu
+
+Sur TMDB, les séries sont bien mieux notées que les films : médiane 7,5 contre 6,7.
+- Le seuil de 6/10 écartait 18 % des films, mais seulement 2 % des séries.
+- Nouveau seuil pour les séries : `RECO_B_MIN_QUALITY_TV` = 7. Il en écarte 21 %, une proportion comparable.
+- Sur le jeu 2, où le problème avait été repéré, les séries passent de 86,0 à 88,4.
+
+Pour vérifier sans biais, un troisième jeu de 12 archétypes a été créé (`personas.php --set=3`), avec une autre graine :
+- humour absurde ;
+- drame social réaliste ;
+- espionnage ;
+- films d'ados ;
+- space opera ;
+- comédie dramatique indé ;
+- Nouvel Hollywood ;
+- débutant à 10 notes ;
+- spectateur indulgent (moyenne +7,8) ;
+- sériephile documentaires ;
+- sériephile polars ;
+- sériephile romance.
+
+| Moyenne des 12 profils | Ancien moteur | Corrections (commit 9aabebd) | + seuil séries | Top qualité TMDB | Hasard |
+|---|---|---|---|---|---|
+| Films | 90,6 | **91,8** | **91,8** | 70,0 | 49,0 |
+| Séries | 82,9 | 88,4 | **89,5** | 63,5 | 56,6 |
+
+**Bilan sur trois jeux indépendants**, ancien → nouveau moteur :
+
+| Jeu | Films | Séries |
+|---|---|---|
+| Jeu 1 | 95,7 → 97,0 | 88,0 → 89,5 |
+| Jeu 2 | 93,3 → 93,9 | 83,3 → 88,4 |
+| Jeu 3 | 90,6 → 91,8 | 82,9 → 89,5 |
+
+Le gain est toujours dans le même sens. Il est fort sur les séries (+6 points sur les deux jeux de contrôle) et plus faible sur les films.
+
+Les plus fortes progressions du jeu 3 :
+
+| Profil | Ancien | Nouveau |
+|---|---|---|
+| Humour absurde, films | 77,2 | 91,5 |
+| Humour absurde, séries | 70,2 | 88,1 |
+| Spectateur indulgent, séries | 65,3 | 86,5 |
+| Débutant, films | 91,6 | 98,6 |
+| Space opera, séries | 84,2 | 95,6 |
+
+Ce qui reste faible :
+- **L'exploration de films** tombe parfois à côté : centile 63 sur 5 cartes.
+  - *Les Maîtres du temps* (animation) pour l'amateur d'espionnage : 11e centile.
+  - *Monte et descend* (comédie de 1956) pour les films d'ados : 18e centile.
+- **Nouvel Hollywood, films : 89,6 → 80,7.**
+  - Le plafond par genre a déjà rempli les 5 places du drame. La série B ne peut donc plus être *Susana la perverse* (un drame, 89e centile).
+  - Elle tombe sur *Trafficked*, que rien ne retient : ce film n'a aucun genre dans le catalogue et échappe au plafond. Résultat : 37e centile.
+  - Pistes : exclure de la série B un film sans genre, ou ne pas appliquer le plafond par genre à la série B. À vérifier sur un quatrième jeu, pas sur celui-ci.
+- **Espionnage et films d'ados** restent vers 75-79, en films comme en séries.
+
+## 7. Quatrième jeu et bilan sur les 48 profils
+
+Un quatrième jeu de 12 archétypes a été créé (`personas.php --set=4`) :
+- auteurs asiatiques et violence stylisée, deux profils portés par leurs réalisateurs ;
+- comédies musicales ;
+- survie et catastrophe ;
+- biopics ;
+- animation adulte ;
+- horreur atmosphérique ;
+- films de casse ;
+- cinéma expérimental ;
+- débutant horreur à 10 notes ;
+- sériephile grand public ;
+- sériephile jeunesse animée.
+
+Les 4 jeux cohabitent dans la base locale : l'ADN du catalogue ne dépend pas de leurs notes. Les jeux 1 et 2, recréés, sont identiques à l'octet près.
+
+Deux correctifs supplémentaires ont été réglés sur les jeux 1 à 3, puis vérifiés sur le jeu 4 :
+1. **Série B et exploration écartent les contenus sans genre renseigné.** C'est le cas de *Trafficked* chez le profil Nouvel Hollywood.
+2. **L'exploration garde au moins la moitié de ses genres dans ce que le membre aime** (`RECO_EXPLORE_GENRE_SHARE` = 0,5). Exemple écarté : *Les Maîtres du temps*, de l'animation, pour un amateur d'espionnage. Un genre nouveau reste possible, comme de la SF-thriller pour un amateur de thrillers : c'est le principe du « cheval de Troie ».
+
+Le jeu 4 a révélé un défaut des corrections du premier jour : **le plafond par genre était trop serré** pour un profil centré sur un genre. Le fan d'animation adulte n'avait droit qu'à 4 animations, et *Moonwalker* (62e centile) prenait la sixième place. La marge passe de +1 à +2 (`RECO_GENRE_CAP_MARGIN`). Le profil éclectique reçoit 3 documentaires, contre 2 avec +1 et 5 avec l'ancien moteur.
+
+Centile moyen des 6 recos :
+
+| Version | Films j1-j3 | Films j4 | Films 48 | Séries j1-j3 | Séries j4 | Séries 48 | Exploration films | Série B séries |
+|---|---|---|---|---|---|---|---|---|
+| Ancien moteur | 93,2 | 93,2 | 93,2 | 84,7 | 83,1 | 84,3 | 76,0 | 71,1 |
+| Commit 9aabebd | 94,2 | 92,7 | 93,8 | 88,0 | 84,4 | 87,1 | 74,7 | 72,4 |
+| + seuil séries | 94,2 | 92,7 | 93,8 | 89,8 | 84,8 | 88,5 | 74,7 | 73,4 |
+| + sans genre, exploration 0,5 | 94,7 | 92,9 | 94,3 | 89,8 | 84,8 | 88,5 | 79,4 | 73,4 |
+| **+ marge de genre 2 (retenu)** | **94,8** | **93,7** | **94,5** | **89,8** | **85,1** | **88,6** | **79,4** | **75,0** |
+| Variante : exploration 100 % genres aimés | 95,3 | 94,1 | 95,0 | 89,9 | 85,1 | 88,7 | 84,7 | 75,0 |
+
+Sur les 48 profils, le moteur retenu passe de 93,2 à 94,5 en films et de 84,3 à 88,6 en séries. Sur le jeu 4, qui n'a servi à aucun réglage, il passe de 93,2 à 93,7 en films et de 83,1 à 85,1 en séries.
+
+La variante « exploration 100 % genres aimés » obtient le meilleur score, mais elle n'est pas retenue. Elle n'autorise plus aucun genre nouveau, ce qui supprime l'idée même d'exploration. Et ce test la favorise mécaniquement : le goût caché des profils est fixé par genres, donc toute découverte hors genre y est pénalisée, alors qu'un vrai spectateur peut l'apprécier.
+
+Vrais membres :
+- backtest inchangé (AUC 0,718 / 0,828, P@6 54 %) ;
+- 69 cartes sur 108 identiques à l'ancien moteur.
+
+Reste faible :
+- le Débutant horreur (10 notes), à 85 en films et 68 en séries ;
+- la Violence stylisée en séries (66, contre 43 avec l'ancien moteur) ;
+- les Biopics en séries (77).
+
+Peu de notes ou un goût porté par des réalisateurs de cinéma se transposent mal aux séries.
+
+## 8. Limites de l'exercice
 
 - **Le goût caché s'appuie en partie sur l'ADN de l'Oracle**, que le Séquenceur utilise aussi. Il part donc avec un avantage sur les juges humains ou IA, qui ne voient que les titres.
 - **Je ne suis pas un juge à l'aveugle**, puisque j'ai écrit les archétypes. Seules les marottes tirées au hasard m'étaient inconnues. Gemini, lui, ne voit que des codes et des notes : c'est le juge le plus aveugle des trois.
 - **9 vrais membres, c'est peu.** Le backtest dit « nettement mieux que le hasard et que l'ancien moteur », sans permettre d'affiner davantage.
 
-## 6. Fichiers
+## 9. Fichiers
 
 Tout est dans `TEMP/eval_reco/` (scripts one-shot, à lancer uniquement sur la copie locale) :
 - `personas.php` crée les profils fictifs ;
 - `run.php` calcule les recos du Séquenceur et des références ;
 - `score_lists.php` note une liste externe (Claude, Gemini) ;
-- `prompt_gemini.md` est le prompt à envoyer à Gemini.
+- `prompt_gemini.md` et `prompt_gemini_2.md` sont les prompts envoyés à Gemini (jeux 1 et 2) ;
+- `make_prompt.php` génère un prompt à partir des notes d'un jeu de profils.

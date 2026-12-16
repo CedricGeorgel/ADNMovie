@@ -155,13 +155,15 @@ check('critères décisifs appris : imprévisibilité et malaise', $dec === ['ma
 check('16 notes, critères tranchés → cœur fiable', reco_explore_core($thrillerFan, $to['weights']) !== null);
 $exC = [
   'polar'   => $mk('polar',   ['Thriller'], [2,-5,5, 8,3, 5, 0,5]),   // le même film, encore : pas une exploration
-  'cheval'  => $mk('cheval',  ['Science-Fiction'], [2,-5,5, 8,3,-6, 9,5]),   // même cœur, lent et dépaysant
+  'cheval'  => $mk('cheval',  ['Science-Fiction', 'Thriller'], [2,-5,5, 8,3,-6, 9,5]),   // même cœur, lent et dépaysant, un genre nouveau
+  'ailleurs' => $mk('ailleurs', ['Animation'], [2,-5,5, 8,3,-6, 9,5]),     // même cœur, mais un genre qu'il ne regarde jamais
   'western' => $mk('western', ['Western'],  [2, 6,5, 1,3, 4, 7,5]),   // emballage nouveau, mais cœur infidèle
 ];
 $ex = array_column(reco_explore($exC, $thrillerFan, 2, [], $to), 'key');
 echo '  → ' . (implode(', ', $ex) ?: '(aucun)') . "\n";
 check('cheval de Troie : même cœur (imprévisible, dérangeant), emballage nouveau (lent, dépaysant)', in_array('cheval', $ex));
 check('un énième polar identique n\'est pas une exploration', !in_array('polar', $ex));
+check('pas d\'exploration entièrement hors de ses genres (moins de la moitié des genres déjà aimés)', !in_array('ailleurs', $ex));
 check('un western prévisible n\'est pas une exploration (étiquette nouvelle, cœur infidèle)', !in_array('western', $ex));
 check('nouveauté : 0 pour un emballage déjà aimé, élevée pour un emballage inédit',
       reco_explore_novelty($exC['polar'], $thrillerFan, ['dynamique', 'depaysement']) < 0.1
