@@ -533,6 +533,43 @@ function mut_purge(string $userId, string $media): ?string {
     return null;
 }
 
+/**
+ * Purges CAS9 en place (widget « Purges CAS9 » de l'admin), les plus récentes d'abord, avec le nombre de notes
+ * qu'elles font ignorer.
+ */
+function mut_purges(int $limit = 50): array {
+    try {
+        $rows = db_fetch_all('SELECT m.user_id, m.media, m.purged_at, m.purge_lock_until, u.username
+                                FROM user_mutations m LEFT JOIN users u ON u.id = m.user_id
+                               WHERE m.purged_at IS NOT NULL ORDER BY m.purged_at DESC LIMIT ' . max(1, $limit));
+    } catch (Throwable $e) {
+        return [];
+    }
+    foreach ($rows as &$r) {
+        $table = $r['media'] === 'film' ? 'ratings' : 'series_ratings';
+        $r['hidden'] = (int)(db_fetch_one("SELECT COUNT(*) AS n FROM {$table} WHERE user_id = ? AND rated_at < ?",
+                                          [$r['user_id'], $r['purged_at']])['n'] ?? 0);
+    }
+    unset($r);
+    return $rows;
+}
+
+/**
+ * Annule une purge CAS9 (admin) : les notes d'avant comptent de nouveau, ADN et recos recalculés.
+ * Les notes n'ont jamais été effacées. La recharge de 30 jours reste : pas de nouvelle purge tout de suite.
+ */
+function mut_unpurge(string $userId, string $media): ?string {
+    if (!in_array($media, MUT_MEDIA, true)) return 'ADN inconnu.';
+    $row = mut_row($userId, $media);
+    if (!$row['purged_at']) return 'Aucune purge sur cet ADN.';
+    $row['purged_at'] = null;
+    mut_save($row);
+    require_once __DIR__ . '/ratings_logic.php';
+    if ($media === 'film') update_user_dna($userId); else update_user_series_dna($userId);
+    mut_invalidate_recos($userId, $media);
+    return null;
+}
+
 /** Phénotype : badge dont le titre s'affiche sous le pseudo (null pour l'enlever). */
 function mut_set_phenotype(string $userId, ?string $badgeId): ?string {
     if (mut_lock($userId, 'mrk')) return 'Ce mutagène n\'est pas encore disponible.';

@@ -8,6 +8,7 @@ require_once 'config/settings.php';
 require_once 'functions/core_db.php';
 require_once 'functions/badges.php';
 require_once 'functions/kofi.php';
+require_once 'functions/mutations_logic.php';
 require_once 'components/header.php';
 require_once 'components/nav.php';
 require_once 'components/footer.php';
@@ -20,6 +21,7 @@ require_role('admin');
 $currentUser  = get_user_by_id($_SESSION['user_id']);
 $bannerConfig = get_site_banner_config();
 $kofiPayments = kofi_recent(15);
+$purges       = mut_purges(50);   // purges CAS9 du laboratoire, annulables
 $kofiPending  = kofi_pending_count();
 $kofiLabels   = ['pseudo' => 'pseudo', 'email' => 'e-mail', 'manuel' => 'à la main',
                  'ambigu' => 'Plusieurs pseudos dans le message', 'aucun' => 'Aucun Spécimen reconnu', 'ecarte' => 'Écarté'];
@@ -234,6 +236,30 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
                         <?php if ($kofiPending): ?>
                         <datalist id="kofiUsers"><?php foreach ($allUsers as $u): ?><option value="<?= h($u['username']) ?>"><?php endforeach; ?></datalist>
                         <?php endif; ?>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="widget" id="purges">
+                        <div class="widget-title">
+                            <span>Purges CAS9</span>
+                            <?php if ($purges): ?><span class="wt-push" style="color:var(--text-dim);font-size:0.65rem;"><?= count($purges) ?></span><?php endif; ?>
+                        </div>
+                        <p style="font-size:0.72rem;color:var(--text-dim);margin-bottom:12px;">Une purge n'efface aucune note : celles d'avant ne comptent plus pour l'ADN ni pour les recos. Annuler la purge les remet en jeu et recalcule l'ADN. La recharge de 30 jours reste.</p>
+                        <?php if (!$purges): ?>
+                        <p style="font-size:0.75rem;color:var(--text-dim);">Aucune purge en place.</p>
+                        <?php else: ?>
+                        <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto;">
+                            <?php foreach ($purges as $p): ?>
+                            <li style="padding:8px 10px;border-radius:8px;background:var(--card-bg);border:1px solid var(--border);font-size:0.72rem;display:flex;align-items:center;gap:10px;">
+                                <div style="flex:1;min-width:0;">
+                                    <a href="adn.php?id=<?= urlencode($p['user_id']) ?>" target="_blank" rel="noopener" style="color:var(--text-main);font-weight:700;"><?= h($p['username'] ?? $p['user_id']) ?></a>
+                                    <span style="color:var(--text-dim);">ADN <?= $p['media'] === 'film' ? 'films' : 'séries' ?>, le <?= h(date('d/m/Y à H:i', strtotime($p['purged_at']))) ?></span>
+                                    <div style="color:var(--text-dim);margin-top:2px;"><?= (int)$p['hidden'] ?> note<?= $p['hidden'] > 1 ? 's' : '' ?> ignorée<?= $p['hidden'] > 1 ? 's' : '' ?></div>
+                                </div>
+                                <button type="button" class="btn-base" style="font-size:0.68rem;padding:6px 10px;white-space:nowrap;" onclick="unpurge('<?= h($p['user_id']) ?>', '<?= h($p['media']) ?>', this)">Annuler la purge</button>
+                            </li>
+                            <?php endforeach; ?>
+                        </ul>
                         <?php endif; ?>
                     </div>
 
@@ -575,6 +601,24 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
             adnToast('Une erreur est survenue. Veuillez réessayer.');
         }
         row.querySelectorAll('button').forEach(b => b.disabled = false);
+    }
+
+    async function unpurge(userId, media, btn) {
+        const who = btn.closest('li').querySelector('a').textContent.trim();
+        if (!confirm(`Annuler la purge de l'ADN ${media === 'film' ? 'films' : 'séries'} de ${who} ? Ses anciennes notes compteront de nouveau.`)) return;
+        btn.disabled = true;
+        try {
+            const res = await fetch('api/api_admin_unpurge.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ target_id: userId, media })
+            }).then(r => r.json());
+            adnToast(res.message || 'Une erreur est survenue. Veuillez réessayer.', res.success ? 'success' : undefined);
+            if (res.success) { location.hash = 'purges'; location.reload(); return; }
+        } catch (e) {
+            adnToast('Une erreur est survenue. Veuillez réessayer.');
+        }
+        btn.disabled = false;
     }
 
     async function pushBroadcast() {
