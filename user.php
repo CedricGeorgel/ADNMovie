@@ -11,6 +11,7 @@ require_once 'components/adn-chart.php';
 require_once 'components/content-row.php';
 require_once 'components/event-card.php';
 require_once 'components/room-card.php';
+require_once 'components/mutation-lab.php';
 require_once 'config/settings.php';
 
 check_auth();
@@ -39,6 +40,11 @@ $userBadgesRaw = db_fetch_all(
     [$userId]
 ) ?: [];
 $userBadges = array_column($userBadgesRaw, 'badge_id');
+
+// Phénotype (mutagène EX-01) : titre d'un badge obtenu, affiché sous le pseudo
+$phenotype      = $user['phenotype_badge'] ?? null;
+$phenotypeLabel = ($phenotype && in_array($phenotype, $userBadges, true) && isset($badgeLibrary[$phenotype])) ? $badgeLibrary[$phenotype]['label'] : null;
+$showLab        = $isOwnProfile;   // le laboratoire n'apparaît que sur son propre profil
 
 $myActiveRooms = array_slice(get_user_rooms($userId) ?: [], 0, 4);
 
@@ -95,6 +101,9 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
     <meta name="twitter:image" content="https://adnmovie.fr/assets/Icons/Named_logo1.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="assets/style.css?v=<?= filemtime('assets/style.css') ?>">
+    <?php if ($showLab || $phenotypeLabel): ?>
+    <link rel="stylesheet" href="assets/mutagenes.css?v=<?= filemtime('assets/mutagenes.css') ?>">
+    <?php endif; ?>
     <?php if (function_exists('renderScripts')) renderScripts(); else echo '<script src="https://cdn.jsdelivr.net/npm/chart.js"></script><script src="assets/js/radars.js" defer></script>'; ?>
     <meta name="theme-color" content="#050505">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -117,6 +126,9 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
                     </div>
                     <div>
                         <h1 id="mainUsername" class="user-name" style="margin:0 0 5px 0; font-size:1.4rem;"><?= h($user['username']) ?></h1>
+                        <?php if ($showLab || $phenotypeLabel): ?>
+                        <div class="mut-marker-line" id="mutMarkerLine"<?= $phenotypeLabel ? '' : ' hidden' ?>><?= h($phenotypeLabel ?? '') ?></div>
+                        <?php endif; ?>
                         <?= render_role_badge($user['role'] ?? 'user') ?>
                     </div>
                     <span style="color:var(--text-dim); font-size:0.7em;">Spécimen depuis le <?= $accountCreationDate ?></span>
@@ -173,13 +185,33 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
                 $seriesStats    = $seriesAdnData['stats']  ?? [];
                 $hasPlatforms   = $isOwnProfile && !empty(json_decode($user['user_platforms'] ?? '[]', true));
             ?>
+            <?php if ($showLab): ?>
+            <!-- En-tête commun : le switch bascule entre l'ADN (hélice + badges) et le laboratoire de mutation -->
+            <div class="dash-card-header adn-head">
+                <h4 class="adn-head-title"><span id="adnHeadTitle">ANALYSE &amp; DISTINCTIONS</span></h4>
+                <div class="adn-switch" id="adnSwitch" role="group" aria-label="Affichage de la séquence">
+                    <span class="adn-switch-thumb" aria-hidden="true"></span>
+                    <button type="button" class="adn-switch-btn" data-view="adn" aria-pressed="true">ADN</button>
+                    <button type="button" class="adn-switch-btn" data-view="lab" aria-pressed="false">
+                        Laboratoire<span class="adn-switch-dot" id="adnSwitchDot" aria-hidden="true"></span>
+                        <span class="mut-sr" id="adnSwitchState"></span>
+                    </button>
+                </div>
+            </div>
+            <?php else: ?>
             <div class="dash-card-header"><h4>ANALYSE &amp; DISTINCTIONS</h4></div>
+            <?php endif; ?>
             <?php if ($signalPerdu): ?>
             <div class="signal-perdu-banner" id="signal-perdu-banner">
                 Réinitialisation de la séquence… Bon retour parmi nous, <strong><?= h($user['username']) ?></strong>.
             </div>
             <?php endif; ?>
+            <?php if ($showLab): ?>
+            <div class="adn-views" id="adnViews">
+            <section class="user-adn adn-view is-active" data-view="adn" aria-label="Analyse et distinctions">
+            <?php else: ?>
             <section class="user-adn">
+            <?php endif; ?>
                 <div class="adn-flex-container">
                     <div class="adn-radar-wrapper">
                         <div class="adn-radar-container">
@@ -487,6 +519,9 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
                 })();
                 </script>
             </section>
+            <?php if ($showLab): renderMutationLab((string)$userId); ?>
+            </div><!-- /.adn-views -->
+            <?php endif; ?>
 
             <?php if (false): // SOCIAL — agenda & sessions ?>
             <!-- ═══════════════ AGENDA & SESSIONS ═══════════════ -->
@@ -828,6 +863,11 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
     ) ?>;
     </script>
     <script src="/assets/js/user.js?v=<?= filemtime('assets/js/user.js') ?>" defer></script>
+<?php if ($showLab):
+    renderMutationLabData((string)$userId, $adnData['scores'] ?? [], $seriesAdnData['scores'] ?? [], $userBadges, $badgeLibrary); ?>
+<script src="assets/js/molecules.js?v=<?= filemtime('assets/js/molecules.js') ?>"></script>
+<script src="assets/js/mutagenes.js?v=<?= filemtime('assets/js/mutagenes.js') ?>"></script>
+<?php endif; ?>
     <script>
     // user.php?edit=plateformes : ouvre directement la modale sur l'onglet demandé (lien depuis les résonances)
     document.addEventListener('DOMContentLoaded', () => {

@@ -64,7 +64,7 @@ $mutNote = function (string $media) use ($mutUntil, $userId): string {
     $left = max(0, $mutUntil[$media] - time());
     $txt  = sprintf('ADN %s muté, encore %d h %02d', $media === 'film' ? 'films' : 'séries', intdiv($left, 3600), intdiv($left % 3600, 60));
     return '<p class="reco-mutated-note" style="font-size:0.6rem;color:#B8A7E7;margin:3px 0 0;letter-spacing:.5px;text-transform:uppercase;">'
-         . h($txt) . ' <a href="adn.php?id=' . h($userId) . '" style="color:inherit;">Laboratoire</a></p>';
+         . h($txt) . ' <a href="user.php" style="color:inherit;">Laboratoire</a></p>';
 };
 
 $recos       = [];
