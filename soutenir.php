@@ -14,6 +14,9 @@ require_once 'components/footer.php';
 $currentUser = isset($_SESSION['user_id']) ? get_user_by_id($_SESSION['user_id']) : null;
 $isSymbiote  = !empty($currentUser['is_symbiote']);
 $contactUrl  = $currentUser ? 'report.php' : 'login.php';
+// Ko-fi : le webhook (api/kofi_webhook.php) active le statut Symbiote d'après le pseudo écrit dans le message
+const KOFI_PAGE  = 'https://ko-fi.com/cedricgeorgel';
+const KOFI_EMBED = 'https://ko-fi.com/cedricgeorgel/?hidefeed=true&widget=true&embed=true&preview=true';
 
 $gifts = [
     ['code' => 'SÉQ', 'mol' => null, 'name' => 'Séquence accélérée',
@@ -70,6 +73,17 @@ $gifts = [
         .sp-code { display: block; font: 700 0.58rem/1 monospace; letter-spacing: 0.8px; color: #f0c27f; margin-bottom: 4px; }
         .sp-name { display: block; font-weight: 800; font-size: 0.88rem; color: var(--text-main); margin-bottom: 4px; }
         .sp-text { font-size: 0.78rem; line-height: 1.55; color: var(--text-muted); margin: 0; }
+        .sp-how { margin-top: 36px; padding: 20px; border-radius: 16px; border: 1px solid rgba(240,194,127,0.3); background: rgba(240,194,127,0.04); }
+        .sp-how p { margin: 0 0 12px; font-size: 0.85rem; line-height: 1.7; color: var(--text-muted); }
+        .sp-how strong { color: var(--text-main); }
+        .sp-pseudo { color: #f0c27f !important; }
+        .sp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 16px; }
+        .sp-btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 10px; border: 1px solid rgba(240,194,127,0.55); background: rgba(240,194,127,0.12); color: #f0c27f; font-weight: 800; font-size: 0.8rem; letter-spacing: 0.5px; cursor: pointer; text-decoration: none; }
+        .sp-btn:hover { background: rgba(240,194,127,0.2); }
+        .sp-btn:focus-visible { outline: 2px solid #f0c27f; outline-offset: 3px; }
+        .sp-link { font-size: 0.78rem; color: var(--text-dim); }
+        .sp-kofi { margin-top: 16px; border-radius: 12px; overflow: hidden; background: #f9f9f9; }
+        .sp-kofi iframe { display: block; border: none; width: 100%; height: 620px; }
         .sp-note { margin-top: 30px; font-size: 0.85rem; line-height: 1.7; color: var(--text-muted); }
         .sp-note a { color: var(--pastel-blue); }
         @media (max-width: 600px) { .sp-gifts { grid-template-columns: minmax(0, 1fr); } }
@@ -102,8 +116,24 @@ $gifts = [
             <?php endforeach; ?>
         </div>
 
+        <h2 class="sp-h2">Comment faire</h2>
+        <div class="sp-how">
+            <p>Le soutien passe par Ko-fi, du montant que tu veux.
+            <strong>Écris ton pseudo ADN Movie dans le message</strong> (ou utilise la même adresse e-mail que ton compte) : ton statut Symbiote s'active tout seul.</p>
+            <?php if ($currentUser): ?>
+            <p>Ton pseudo : <strong class="sp-pseudo"><?= h($currentUser['username'] ?? '') ?></strong></p>
+            <?php else: ?>
+            <p>Pas encore de compte ? <a href="login.php" style="color:var(--pastel-blue);">Crée-le d'abord</a>, pour qu'on puisse te reconnaître.</p>
+            <?php endif; ?>
+            <div class="sp-actions">
+                <button type="button" class="sp-btn" id="spKofiBtn" aria-expanded="false" aria-controls="spKofi">Soutenir sur Ko-fi</button>
+                <a class="sp-link" href="<?= h(KOFI_PAGE) ?>" target="_blank" rel="noopener">ou ouvrir Ko-fi dans un nouvel onglet</a>
+            </div>
+            <div class="sp-kofi" id="spKofi" hidden></div>
+        </div>
+
         <p class="sp-note">
-            Tu veux soutenir le projet ? <a href="<?= h($contactUrl) ?>">Écris-nous en envoyant un ticket</a>, on te répond pour voir comment faire.
+            Un souci, ou ton statut ne s'est pas activé ? <a href="<?= h($contactUrl) ?>">Envoie-nous un ticket</a>, on s'en occupe.
             Et si tu préfères simplement noter des films et en parler autour de toi, c'est déjà un très beau soutien.
         </p>
     </main>
@@ -112,6 +142,26 @@ $gifts = [
 <script src="assets/js/molecules.js?v=<?= filemtime('assets/js/molecules.js') ?>"></script>
 <script>
 document.querySelectorAll('.sp-glyph[data-mol]').forEach(function (g) { g.innerHTML = window.MUT_MOL(g.dataset.mol); });
+
+// Panneau Ko-fi : chargé seulement quand on le demande
+(function () {
+    var btn = document.getElementById('spKofiBtn'), box = document.getElementById('spKofi');
+    if (!btn || !box) return;
+    btn.addEventListener('click', function () {
+        var open = box.hidden;
+        if (open && !box.firstChild) {
+            var f = document.createElement('iframe');
+            f.id = 'kofiframe';
+            f.src = <?= json_encode(KOFI_EMBED) ?>;
+            f.title = 'Soutenir ADN Movie sur Ko-fi';
+            box.appendChild(f);
+        }
+        box.hidden = !open;
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        btn.textContent = open ? 'Fermer Ko-fi' : 'Soutenir sur Ko-fi';
+        if (open) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+})();
 </script>
 </body>
 </html>
