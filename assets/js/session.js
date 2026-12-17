@@ -13,7 +13,7 @@ async function loadGroupAdn() {
 
         if (!data.success || data.no_data) {
             const msg = '<p style="color:var(--text-dim);font-size:0.8rem;text-align:center;padding:10px 0;">'
-                      + (data.message || 'Données ADN insuffisantes.') + '</p>';
+                      + (data.message || __('seance.donnees_adn_insuffisantes')) + '</p>';
             targets.forEach(t => t.innerHTML = msg);
             return;
         }
@@ -23,7 +23,7 @@ async function loadGroupAdn() {
         const scores = criteriaKeys.map(k => data.group_adn_assoc[k] ?? 0);
 
         function filmCard(film, label, labelColor) {
-            if (!film) return `<p style="font-size:0.7rem;color:var(--text-dim);font-style:italic;margin-top:6px;">Aucun film disponible.</p>`;
+            if (!film) return `<p style="font-size:0.7rem;color:var(--text-dim);font-style:italic;margin-top:6px;">${__('seance.aucun_film_disponible')}</p>`;
             return `<div style="display:flex;align-items:center;gap:10px;padding:8px;background:rgba(255,255,255,0.04);border-radius:8px;margin-top:6px;">
                 <img alt="" src="${film.poster || 'assets/no-poster.svg'}" onerror="this.src='assets/no-poster.svg'"
                      style="width:30px;height:44px;object-fit:cover;border-radius:4px;flex-shrink:0;">
@@ -35,10 +35,10 @@ async function loadGroupAdn() {
         }
 
         const recoHtml = `
-            <div style="font-size:0.6rem;text-transform:uppercase;font-weight:900;color:var(--text-dim);letter-spacing:1.5px;margin-top:10px;">Scrutin</div>
-            ${filmCard(data.closest_proposal, 'Meilleure correspondance au vote', 'var(--pastel-blue)')}
-            <div style="font-size:0.6rem;text-transform:uppercase;font-weight:900;color:var(--text-dim);letter-spacing:1.5px;margin-top:10px;">Catalogue</div>
-            ${filmCard(data.closest_catalogue, 'Meilleure correspondance catalogue', 'var(--text-dim)')}
+            <div style="font-size:0.6rem;text-transform:uppercase;font-weight:900;color:var(--text-dim);letter-spacing:1.5px;margin-top:10px;">${__('seance.scrutin')}</div>
+            ${filmCard(data.closest_proposal, __('seance.meilleure_correspondance_vote'), 'var(--pastel-blue)')}
+            <div style="font-size:0.6rem;text-transform:uppercase;font-weight:900;color:var(--text-dim);letter-spacing:1.5px;margin-top:10px;">${__('seance.catalogue')}</div>
+            ${filmCard(data.closest_catalogue, __('seance.meilleure_correspondance_catalogue'), 'var(--text-dim)')}
         `;
 
         targets.forEach((target, idx) => {

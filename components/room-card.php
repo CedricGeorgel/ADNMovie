@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * ROOM-CARD.PHP
  * @param array $room Données de la session
@@ -16,10 +17,7 @@ function renderRoomCard($room) {
         <div class="room-info">
             <h3 class="room-name"><?= h($room['name']) ?></h3>
             <p class="room-meta">
-                <strong style="color:<?= !empty($room['is_public']) ? 'var(--pastel-blue)' : 'var(--text-dim)' ?>;">
-                    <?= !empty($room['is_public']) ? 'Public' : 'Privé' ?>
-                </strong>
-                · Hébergé par <span><?= h($room['host_name'] ?? 'Inconnu') ?></span>
+                <?= __('seances.heberge_par', ['strong' => ('<strong style="color:' . (!empty($room['is_public']) ? 'var(--pastel-blue)' : 'var(--text-dim)') . ';">'), 'room' => !empty($room['is_public']) ? __('seances.public') : __('seances.prive'), '/strong' => '</strong>']) ?> <span><?= h($room['host_name'] ?? __('commun.inconnu')) ?></span>
             </p>
         </div>
         <div class="room-stats">

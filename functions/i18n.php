@@ -1,0 +1,92 @@
+<?php
+/**
+ * I18N.PHP : textes de l'interface dans la langue du visiteur.
+ *
+ * Les textes sont rangés par écran dans lang/fr.php (référence) et lang/<langue>.php (mêmes clés).
+ * Une clé absente d'une traduction retombe sur le français.
+ *
+ *   __('section.cle', ['nom' => $valeur])  texte brut (code PHP, texte avec balises de mise en forme)
+ *   _h('section.cle', ['nom' => $valeur])  texte échappé pour le HTML ; les valeurs {nom} sont insérées
+ *                                          telles quelles (à échapper avant, comme avant le branchement)
+ *
+ * Côté JavaScript, i18n_head() charge api/i18n.php, qui définit la même fonction __('section.cle', {nom: valeur}).
+ *
+ * Langue : cookie adn_lang, posé par ?lang=fr|en sur n'importe quelle page. Français par défaut.
+ */
+
+const I18N_LANGS   = ['fr', 'en'];
+const I18N_DEFAULT = 'fr';
+const I18N_COOKIE  = 'adn_lang';
+
+/** Langue de la requête en cours. */
+function i18n_lang(): string {
+    static $lang = null;
+    if ($lang !== null) return $lang;
+    $asked = $_GET['lang'] ?? null;
+    if (is_string($asked) && in_array($asked, I18N_LANGS, true)) {
+        if (!headers_sent()) {
+            setcookie(I18N_COOKIE, $asked, [
+                'expires' => time() + 365 * 86400, 'path' => '/', 'samesite' => 'Lax',
+                'secure' => !empty($_SERVER['HTTPS']) || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'),
+            ]);
+        }
+        $_COOKIE[I18N_COOKIE] = $asked;
+    }
+    $c = $_COOKIE[I18N_COOKIE] ?? I18N_DEFAULT;
+    $lang = (is_string($c) && in_array($c, I18N_LANGS, true) && is_file(__DIR__ . "/../lang/$c.php")) ? $c : I18N_DEFAULT;
+    return $lang;
+}
+
+/** Dictionnaire à plat (« section.cle » => texte) d'une langue, complété par le français. */
+function i18n_dict(?string $lang = null): array {
+    static $cache = [];
+    $lang = $lang ?? i18n_lang();
+    if (isset($cache[$lang])) return $cache[$lang];
+    $flat = function (string $l): array {
+        $f = __DIR__ . "/../lang/$l.php";
+        $d = is_file($f) ? (require $f) : [];
+        $out = [];
+        foreach ((array)$d as $sec => $keys) foreach ((array)$keys as $k => $v) $out["$sec.$k"] = (string)$v;
+        return $out;
+    };
+    $dict = $flat(I18N_DEFAULT);
+    if ($lang !== I18N_DEFAULT) $dict = array_replace($dict, array_filter($flat($lang), fn($v) => $v !== ''));
+    return $cache[$lang] = $dict;
+}
+
+/** Remplit les {nom} d'un texte. */
+function i18n_fill(string $s, array $vars): string {
+    if (!$vars) return $s;
+    $map = [];
+    foreach ($vars as $k => $v) $map['{' . $k . '}'] = (string)$v;
+    return strtr($s, $map);
+}
+
+/** Texte brut. */
+function __(string $key, array $vars = []): string {
+    $s = i18n_dict()[$key] ?? $key;
+    return i18n_fill($s, $vars);
+}
+
+/** Texte échappé pour le HTML (les valeurs insérées ne sont pas ré-échappées). */
+function _h(string $key, array $vars = []): string {
+    $s = htmlspecialchars(i18n_dict()[$key] ?? $key, ENT_QUOTES, 'UTF-8');
+    return i18n_fill($s, $vars);
+}
+
+/** Version des fichiers de langue (pour le cache du navigateur). */
+function i18n_version(): string {
+    $v = 0;
+    foreach (glob(__DIR__ . '/../lang/*.php') ?: [] as $f) $v = max($v, (int)filemtime($f));
+    return (string)$v;
+}
+
+/** Balise <script> du dictionnaire JavaScript, une seule fois par page (dans le <head>). */
+function i18n_head(): void {
+    static $done = false;
+    if ($done) return;
+    $done = true;
+    echo '<script src="/api/i18n.php?l=' . i18n_lang() . '&amp;v=' . i18n_version() . '"></script>';
+}
+
+i18n_lang();   // pose le cookie tôt, avant toute sortie, si ?lang= est demandé

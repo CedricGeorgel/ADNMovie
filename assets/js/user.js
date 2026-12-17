@@ -21,7 +21,7 @@ async function resetSkipped(type, btn) {
         });
         const d = await r.json();
         if (d.success) {
-            btn.textContent = d.reset > 0 ? `✓ ${d.reset} remis en jeu` : '✓ Rien à réinitialiser';
+            btn.textContent = d.reset > 0 ? __('profil.remis_jeu', {reset: d.reset}) : __('profil.rien_reinitialiser');
             btn.style.color = '#6ee7b7';
             btn.style.borderColor = 'rgba(110,231,183,0.3)';
             btn.style.background = 'rgba(110,231,183,0.07)';
@@ -87,7 +87,7 @@ document.addEventListener('DOMContentLoaded', function() {
 function saveProfile() {
     const newUsername    = document.getElementById('editUsernameInput').value.trim();
     const newDescription = document.getElementById('editDescriptionInput').value.trim();
-    if (!newUsername) { adnToast("Pseudo requis."); return; }
+    if (!newUsername) { adnToast(__('profil.pseudo_requis')); return; }
 
     const formData = new URLSearchParams();
     formData.append('username', newUsername);
@@ -106,11 +106,11 @@ function saveProfile() {
             if (res.avatar) document.getElementById('mainAvatar').src = res.avatar;
             // Même rendu que le serveur (nl2br(h(...))) : texte échappé, sauts de ligne en <br>
             const descEl = document.getElementById('mainDescription');
-            descEl.textContent = newDescription || "Aucune description fournie.";
+            descEl.textContent = newDescription || __('profil.aucune_description_fournie');
             descEl.innerHTML = descEl.innerHTML.replace(/\n/g, "<br>");
             closeModal('editProfileModal');
         } else {
-            adnToast(res.message || 'Une erreur est survenue. Veuillez réessayer.');
+            adnToast(res.message || __('commun.erreur_survenue_veuillez_reessayer'));
         }
     })
     .catch(err => console.error("Erreur requête :", err));
@@ -136,7 +136,7 @@ function savePrivacy() {
         if (res.success) {
             closeModal('editProfileModal');
         } else {
-            adnToast(res.message || "Impossible de sauvegarder.");
+            adnToast(res.message || __('profil.impossible_sauvegarder'));
         }
     })
     .catch(err => console.error("Erreur confidentialité :", err));
@@ -145,11 +145,11 @@ function savePrivacy() {
 async function loadPlatforms() {
     if (_allProviders !== null) { renderPlatformGrid(); return; }
     const grid = document.getElementById('platformsGrid');
-    if (grid) grid.innerHTML = '<p class="platforms-loading">Chargement…</p>';
+    if (grid) grid.innerHTML = ('<p class="platforms-loading">' + __('commun.chargement') + '</p>');
     try {
         const res  = await fetch('api/api_get_providers.php');
         const data = await res.json();
-        if (!data.success) { if (grid) grid.innerHTML = '<p class="platforms-loading">Erreur de chargement.</p>'; return; }
+        if (!data.success) { if (grid) grid.innerHTML = ('<p class="platforms-loading">' + __('commun.erreur_chargement') + '</p>'); return; }
         _allProviders = data.providers;
         renderPlatformGrid();
     } catch(e) { console.error('loadPlatforms:', e); }
@@ -174,7 +174,7 @@ function renderPlatformGrid(filter = '') {
         const active      = _userPlatforms.includes(p.provider_id);
         const name        = p.provider_name.replace(/"/g, '&quot;');
         const priceVal    = p.price != null ? parseFloat(p.price).toFixed(2) : (p.default_price != null ? parseFloat(p.default_price).toFixed(2) : '');
-        const priceDisplay = priceVal ? priceVal.replace('.', ',') + '&nbsp;€/mois' : 'Prix inconnu';
+        const priceDisplay = priceVal ? priceVal.replace('.', ',') + '&nbsp;€/mois' : __('profil.prix_inconnu');
 
         return `<div class="platform-card ${active ? 'active' : ''}" data-id="${p.provider_id}">
             <img src="https://image.tmdb.org/t/p/original${p.logo_path}"
@@ -197,11 +197,11 @@ function renderPlatformGrid(filter = '') {
             <button class="platform-card-toggle ${active ? 'active' : ''}"
                     onclick="togglePlatformCard(this, ${p.provider_id})"
                     type="button"
-                    title="${active ? 'Retirer' : 'Ajouter'}">
+                    title="${active ? __('commun.retirer') : __('profil.ajouter')}">
                 ${active ? '✓' : '+'}
             </button>
         </div>`;
-    }).join('') || '<p style="font-size:0.7rem;color:var(--text-dim);">Aucune plateforme trouvée.</p>';
+    }).join('') || ('<p style="font-size:0.7rem;color:var(--text-dim);">' + __('profil.aucune_plateforme_trouvee') + '</p>');
 }
 
 window.filterPlatforms = function(value) {
@@ -223,7 +223,7 @@ function togglePlatformCard(btn, id) {
     card.classList.toggle('active', active);
     btn.classList.toggle('active', active);
     btn.textContent = active ? '✓' : '+';
-    btn.title       = active ? 'Retirer' : 'Ajouter';
+    btn.title       = active ? __('commun.retirer') : __('profil.ajouter');
     if (active) {
         if (!_userPlatforms.includes(id)) _userPlatforms.push(id);
     } else {
@@ -252,6 +252,6 @@ async function savePlatforms() {
         });
         const data = await res.json();
         if (data.success) closeModal('editProfileModal');
-        else adnToast(data.message || 'Impossible de sauvegarder.');
+        else adnToast(data.message || __('profil.impossible_sauvegarder'));
     } catch(e) { console.error('savePlatforms:', e); }
 }

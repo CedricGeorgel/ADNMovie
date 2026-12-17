@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/functions/i18n.php';
 require_once 'functions/utils.php';
 require_once 'functions/auth.php';
 require_once 'components/header.php';
@@ -18,8 +19,8 @@ $targetUser = get_user_by_id($targetId);
 if (!$targetUser || !$currentUser) { header('Location: index.php'); exit; }
 
 $isOwnCollection = ((string)$targetId === (string)$currentUserId);
-$pageTitle = $isOwnCollection ? "Ma Collection" : "Archives de " . h($targetUser['username']);
-$pageDesc  = $isOwnCollection ? "Retrouvez votre historique et vos coups de cœur." : "Exploration du registre de " . h($targetUser['username']) . ".";
+$pageTitle = $isOwnCollection ? __('collection.ma_collection') : __('collection.archives_de') . h($targetUser['username']);
+$pageDesc  = $isOwnCollection ? __('collection.retrouvez_historique_coups_cur') : __('collection.exploration_registre') . h($targetUser['username']) . ".";
 
 $filter = $_GET['filter'] ?? 'liked';
 if (!in_array($filter, ['liked', 'seen', 'wishlist'])) $filter = 'liked';
@@ -100,16 +101,17 @@ $totalSeries = count($series);
 $totalAll    = $totalMovies + $totalSeries;
 ?>
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= i18n_lang() ?>">
 <head>
+    <?php i18n_head(); ?>
     <meta charset="UTF-8">
-    <title><?= $pageTitle ?> · ADN Movie</title>
+    <title><?= _h('commun.titre_onglet', ['pageTitle' => $pageTitle]) ?></title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">
     <meta property="og:site_name" content="ADN Movie">
     <meta property="og:type" content="website">
     <meta property="og:title" content="ADN Movie">
-    <meta property="og:description" content="Découvrez vos résonances cinématographiques">
+    <meta property="og:description" content="<?= _h('commun.decouvrez_resonances') ?>">
     <meta property="og:image" content="https://adnmovie.fr/assets/Icons/Named_logo1.png">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:image" content="https://adnmovie.fr/assets/Icons/Named_logo1.png">
@@ -131,29 +133,29 @@ $totalAll    = $totalMovies + $totalSeries;
         </div>
 
         <div class="search-area-collection" style="margin-bottom:24px;">
-            <?php renderSearchBar("Filtrer cette collection..."); ?>
+            <?php renderSearchBar(__('collection.filtrer_collection')); ?>
         </div>
 
         <!-- Filtre liked/seen/wishlist -->
         <div class="dash-links" style="max-width:550px;margin:0 auto 16px auto;display:flex;gap:15px;">
-            <a href="collection.php?id=<?= h($targetId) ?>&filter=liked"    class="btn-base <?= $filter === 'liked'    ? 'active' : '' ?>" style="flex:1;text-align:center;">❤️ Likés</a>
-            <a href="collection.php?id=<?= h($targetId) ?>&filter=seen"     class="btn-base <?= $filter === 'seen'     ? 'active' : '' ?>" style="flex:1;text-align:center;">✓ Vus</a>
+            <a href="collection.php?id=<?= h($targetId) ?>&filter=liked"    class="btn-base <?= $filter === 'liked'    ? 'active' : '' ?>" style="flex:1;text-align:center;"><?= _h('collection.likes') ?></a>
+            <a href="collection.php?id=<?= h($targetId) ?>&filter=seen"     class="btn-base <?= $filter === 'seen'     ? 'active' : '' ?>" style="flex:1;text-align:center;"><?= _h('collection.vus') ?></a>
             <?php if ($isOwnCollection || $wishlistPublic): ?>
-            <a href="collection.php?id=<?= h($targetId) ?>&filter=wishlist" class="btn-base <?= $filter === 'wishlist' ? 'active' : '' ?>" style="flex:1;text-align:center;">🔖 Watchlist</a>
+            <a href="collection.php?id=<?= h($targetId) ?>&filter=wishlist" class="btn-base <?= $filter === 'wishlist' ? 'active' : '' ?>" style="flex:1;text-align:center;"><?= _h('commun.watchlist') ?></a>
             <?php endif; ?>
         </div>
 
         <!-- Filtre type (JS) -->
         <div style="max-width:550px;margin:0 auto 32px auto;display:flex;gap:10px;justify-content:center;">
-            <button class="btn-base active" id="type-all"    onclick="filterType('all')"    style="flex:1;text-align:center;font-size:0.75rem;">Tout</button>
-            <button class="btn-base"        id="type-movies" onclick="filterType('movies')" style="flex:1;text-align:center;font-size:0.75rem;">🎬 Films</button>
-            <button class="btn-base"        id="type-series" onclick="filterType('series')" style="flex:1;text-align:center;font-size:0.75rem;">📺 Séries</button>
+            <button class="btn-base active" id="type-all"    onclick="filterType('all')"    style="flex:1;text-align:center;font-size:0.75rem;"><?= _h('collection.tout') ?></button>
+            <button class="btn-base"        id="type-movies" onclick="filterType('movies')" style="flex:1;text-align:center;font-size:0.75rem;"><?= _h('collection.films') ?></button>
+            <button class="btn-base"        id="type-series" onclick="filterType('series')" style="flex:1;text-align:center;font-size:0.75rem;"><?= _h('collection.series') ?></button>
         </div>
 
         <div id="collectionGrid" class="movie-grid">
             <?php if ($totalAll === 0): ?>
                 <div class="empty-state" style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text-dim);">
-                    <p>Aucun contenu dans cette catégorie pour le moment.</p>
+                    <p><?= _h('collection.aucun_contenu_dans_categorie_moment') ?></p>
                 </div>
             <?php else: ?>
                 <?php foreach ($movies as $movie): ?>

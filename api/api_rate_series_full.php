@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API_RATE_SERIES_FULL.PHP — Notation d'une série complète
  *
@@ -22,7 +23,7 @@ require_once __DIR__ . '/../functions/notifications_logic.php';
 require_once __DIR__ . '/../functions/badges.php';
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Non connecté']);
+    echo json_encode(['success' => false, 'message' => __('commun.non_connecte')]);
     exit;
 }
 
@@ -33,12 +34,12 @@ $criteria = CRITERIA;
 $seriesId = (int)($_POST['series_id'] ?? 0);
 
 if (!$seriesId) {
-    echo json_encode(['success' => false, 'message' => 'ID Série manquant']);
+    echo json_encode(['success' => false, 'message' => __('notation.id_serie_manquant')]);
     exit;
 }
 // Identifiant interne envoyé par la fiche : la série doit exister
 if (!db_fetch_one('SELECT 1 FROM series WHERE id = ?', [$seriesId])) {
-    echo json_encode(['success' => false, 'message' => 'Série introuvable']);
+    echo json_encode(['success' => false, 'message' => __('notation.serie_introuvable')]);
     exit;
 }
 
@@ -55,7 +56,7 @@ $knownSeasons = db_fetch_all(
 );
 
 if (empty($knownSeasons)) {
-    echo json_encode(['success' => false, 'message' => 'Aucune saison connue pour cette série. ORACLE n\'a pas encore analysé cette série.']);
+    echo json_encode(['success' => false, 'message' => __('notation.aucune_saison_connue_serie_oracle')]);
     exit;
 }
 

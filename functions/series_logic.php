@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/i18n.php';
 require_once __DIR__ . '/formatting.php'; // content_url()
 /**
  * functions/series_logic.php
@@ -310,8 +311,8 @@ function check_watchlist_provider_and_notify(): void
             );
             if ($already) continue;
 
-            $providerName = $p['provider_name'] ?? "votre plateforme";
-            $notifTitle   = "« {$title} » est disponible sur {$providerName}";
+            $providerName = $p['provider_name'] ?? __('notifications.votre_plateforme');
+            $notifTitle   = __('notifications.est_disponible_sur', ['title' => $title, 'providerName' => $providerName]);
             $notifLink    = '/' . content_url('movie', (int)$movieId);
 
             db_execute(

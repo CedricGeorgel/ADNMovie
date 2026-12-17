@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 require_once __DIR__ . '/../config/features.php';
 require_feature('content_comments');
 /**
@@ -62,15 +63,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $comments = [];
     foreach ($rows as $r) {
         $shield = '';
-        if (in_array($r['role'], ['admin','superadmin'])) $shield = '<span title="Administrateur" style="color:#f87171;font-size:0.65em;margin-left:3px;vertical-align:middle;">🛡</span>';
-        elseif ($r['role'] === 'moderator')               $shield = '<span title="Modérateur" style="color:#6ee7b7;font-size:0.65em;margin-left:3px;vertical-align:middle;">🛡</span>';
+        if (in_array($r['role'], ['admin','superadmin'])) $shield = ('<span title="' . _h('commun.administrateur') . '" style="color:#f87171;font-size:0.65em;margin-left:3px;vertical-align:middle;">🛡</span>');
+        elseif ($r['role'] === 'moderator')               $shield = ('<span title="' . _h('commun.moderateur') . '" style="color:#6ee7b7;font-size:0.65em;margin-left:3px;vertical-align:middle;">🛡</span>');
 
         $resolved = resolve_refs($r['body']);
         $comments[] = [
             'id'           => (int)$r['id'],
             'parent_id'    => $r['parent_id'] ? (int)$r['parent_id'] : null,
             'user_id'      => $r['user_id'],
-            'username'     => $r['username'] ?? 'Anonyme',
+            'username'     => $r['username'] ?? __('commun.anonyme'),
             'avatar'       => $r['avatar']   ?? 'assets/default-avatar.png',
             'role_badge'   => $shield,
             'content_html' => nl2br(formatCommentContent($resolved)),
@@ -85,7 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 }
 
 // ── POST ──────────────────────────────────────────────────────────────────────
-if (!$userId) { echo json_encode(['success' => false, 'message' => 'Non connecté']); exit; }
+if (!$userId) { echo json_encode(['success' => false, 'message' => __('commun.non_connecte')]); exit; }
 
 $action = $_POST['action'] ?? '';
 
@@ -95,11 +96,11 @@ if ($action === 'post') {
     $parentId  = !empty($_POST['parent_id']) ? (int)$_POST['parent_id'] : null;
 
     if (!$contentId || $body === '') {
-        echo json_encode(['success' => false, 'message' => 'Données manquantes']); exit;
+        echo json_encode(['success' => false, 'message' => __('commentaires.donnees_manquantes')]); exit;
     }
 
     $content = db_fetch_one('SELECT id, is_public FROM user_content WHERE id = ?', [$contentId]);
-    if (!$content) { echo json_encode(['success' => false, 'message' => 'Contenu introuvable']); exit; }
+    if (!$content) { echo json_encode(['success' => false, 'message' => __('commentaires.contenu_introuvable')]); exit; }
 
     $body = censor_content($body)['content'];
 
@@ -126,13 +127,13 @@ if ($action === 'delete') {
     if (!$commentId) { echo json_encode(['success' => false]); exit; }
 
     $com = db_fetch_one('SELECT id, user_id FROM content_comments WHERE id = ?', [$commentId]);
-    if (!$com) { echo json_encode(['success' => false, 'message' => 'Introuvable']); exit; }
+    if (!$com) { echo json_encode(['success' => false, 'message' => __('commun.introuvable')]); exit; }
 
     $currentUser = db_fetch_one('SELECT role FROM users WHERE id = ?', [$userId]);
     $isAdmin     = in_array($currentUser['role'] ?? '', ['admin', 'superadmin', 'moderator']);
 
     if ($com['user_id'] !== $userId && !$isAdmin) {
-        echo json_encode(['success' => false, 'message' => 'Accès refusé']); exit;
+        echo json_encode(['success' => false, 'message' => __('commun.acces_refuse')]); exit;
     }
 
     db_execute('DELETE FROM content_comments WHERE id = ?', [$commentId]);
@@ -140,4 +141,4 @@ if ($action === 'delete') {
     exit;
 }
 
-echo json_encode(['success' => false, 'message' => 'Action inconnue']);
+echo json_encode(['success' => false, 'message' => __('commun.action_inconnue')]);

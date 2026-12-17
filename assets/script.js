@@ -84,7 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     .then(res => res.json())
                     .then(data => {
                         grid.classList.add('search-results-mode');
-                        grid.innerHTML = data.length ? '' : '<p class="empty-state">Aucune archive trouvée...</p>';
+                        grid.innerHTML = data.length ? '' : ('<p class="empty-state">' + __('commun.aucune_archive_trouvee') + '</p>');
                         data.forEach(movie => {
                             grid.innerHTML += isSessionPage ? createMovieRowSessionHTML(movie, roomId) : createMovieRowHTML(movie);
                         });

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * COMPONENTS/MUTATION-LAB.PHP — Laboratoire de mutation, sur la page ADN de son propre profil.
  * Logique et vérifications : functions/mutations_logic.php ; API : api/api_mutations.php ;
@@ -30,7 +31,7 @@ function renderMutationLabData(string $userId, array $filmScores, array $serieSc
 
     // Images de l'hélice : quelques fichiers ont une espace avant « .png », on les retrouve par leur nom propre
     $files = [];
-    foreach (['Barres', 'Reflets'] as $dir) {
+    foreach ([__('laboratoire.barres'), __('laboratoire.reflets')] as $dir) {
         foreach (glob(__DIR__ . "/../assets/ADN/$dir/*.png") ?: [] as $f) {
             $name = basename($f);
             $files["$dir/" . str_replace(' .png', '.png', $name)] = "/assets/ADN/$dir/" . rawurlencode($name);
@@ -56,43 +57,44 @@ function mut_seq_label(string $userId): string {
 function renderMutationLab(string $userId): void {
     $seqId = mut_seq_label($userId);
 ?>
-            <section class="mut-panel adn-view" data-view="lab" id="mutPanel" aria-label="Laboratoire de mutation" hidden>
+            <section class="mut-panel adn-view" data-view="lab" id="mutPanel" aria-label="<?= _h('laboratoire.laboratoire_mutation') ?>" hidden>
 
                 <!-- Barre d'état -->
                 <div class="mut-statusbar">
                     <div class="mut-status-left">
-                        <p class="mut-title">Mutez votre ADN pour 24 h</p>
-                        <p class="mut-subtitle">Vos recos changent, votre vrai profil reste intact.</p>
+                        <p class="mut-title"><?= _h('laboratoire.mutez_adn_24_h') ?></p>
+                        <p class="mut-subtitle"><?= _h('laboratoire.recos_changent_vrai_profil_reste') ?></p>
                         <div class="mut-status-line">
                             <span class="mut-dot" id="mutDot" aria-hidden="true"></span>
-                            <span id="mutState">ADN PUR</span>
-                            <span class="mut-mono" id="mutSeqId" title="Identifiant de la séquence du jour, renouvelé à minuit">SÉQ. <?= h($seqId) ?></span>
+                            <span id="mutState"><?= _h('laboratoire.adn_pur') ?></span>
+                            <span class="mut-mono" id="mutSeqId" title="<?= _h('laboratoire.identifiant_sequence_jour_renouvele') ?>"><?= _h('laboratoire.seq', ['seqId' => h($seqId)]) ?></span>
                         </div>
                     </div>
                     <div class="mut-status-right">
-                        <div class="mut-integrity" title="Ressemblance entre votre ADN réel et l'ADN muté (même calcul que le comparateur ADN)">
-                            <span class="mut-label">Intégrité</span>
+                        <div class="mut-integrity" title="<?= _h('laboratoire.ressemblance_entre_adn_reel_adn_mute') ?>">
+                            <span class="mut-label"><?= _h('laboratoire.integrite') ?></span>
                             <div class="mut-integrity-row" data-media="serie">
-                                <span class="mut-integrity-name">Séries</span>
+                                <span class="mut-integrity-name"><?= _h('laboratoire.series') ?></span>
                                 <div class="mut-integrity-bar" aria-hidden="true"></div>
                                 <span class="mut-mono mut-integrity-val">100 %</span>
                             </div>
                             <div class="mut-integrity-row" data-media="film">
-                                <span class="mut-integrity-name">Films</span>
+                                <span class="mut-integrity-name"><?= _h('commun.films') ?></span>
                                 <div class="mut-integrity-bar" aria-hidden="true"></div>
                                 <span class="mut-mono mut-integrity-val">100 %</span>
                             </div>
                         </div>
-                        <div class="mut-sidefx" role="group" aria-labelledby="mutSidefxLabel" title="Les mutagènes forts ont une contrepartie. Coupez-la côté séries ou côté films, avant d'appliquer.">
-                            <span class="mut-label" id="mutSidefxLabel">Effets secondaires</span>
+                        <div class="mut-sidefx" role="group" aria-labelledby="mutSidefxLabel" title="<?= _h('laboratoire.mutagenes_forts_ont_contrepartie') ?>">
+                            <span class="mut-label" id="mutSidefxLabel"><?= _h('laboratoire.effets_secondaires') ?></span>
                             <div class="mut-chips">
-                                <button type="button" class="mut-chip" data-media="serie" aria-pressed="true">Séries</button>
-                                <button type="button" class="mut-chip" data-media="film" aria-pressed="true">Films</button>
+                                <button type="button" class="mut-chip" data-media="serie" aria-pressed="true"><?= _h('laboratoire.series') ?></button>
+                                <button type="button" class="mut-chip" data-media="film" aria-pressed="true"><?= _h('commun.films') ?></button>
                             </div>
                         </div>
-                        <button type="button" class="mut-btn mut-btn--ghost" id="mutReset" disabled title="Retire tous les mutagènes. Votre ADN réel ne bouge pas, le délai de 24 h continue.">
+                        <button type="button" class="mut-btn mut-btn--ghost" id="mutReset" disabled title="<?= _h('laboratoire.retire_tous_mutagenes_adn_reel_bouge') ?>">
                             <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M2.2 2.2v3h3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                            Réinitialiser
+                            <?= _h('laboratoire.reinitialiser') ?>
+
                         </button>
                     </div>
                 </div>
@@ -102,18 +104,18 @@ function renderMutationLab(string $userId): void {
                     <!-- ── Colonne 1 : écart génomique ── -->
                     <div class="mut-col mut-col--tracks">
                         <div class="mut-col-head">
-                            <span class="mut-label">Écart génomique</span>
-                            <div class="mut-media" id="mutMedia" role="group" aria-label="ADN affiché">
+                            <span class="mut-label"><?= _h('laboratoire.ecart_genomique') ?></span>
+                            <div class="mut-media" id="mutMedia" role="group" aria-label="<?= _h('laboratoire.adn_affiche') ?>">
                                 <span class="mut-media-thumb" aria-hidden="true"></span>
-                                <button type="button" data-media="serie" aria-pressed="false">Séries</button>
-                                <button type="button" data-media="film" aria-pressed="true">Films</button>
+                                <button type="button" data-media="serie" aria-pressed="false"><?= _h('laboratoire.series') ?></button>
+                                <button type="button" data-media="film" aria-pressed="true"><?= _h('commun.films') ?></button>
                             </div>
                         </div>
                         <div class="mut-filters" id="mutFilters" aria-live="polite"></div>
                         <div class="mut-tracks" id="mutTracks"></div>
                         <div class="mut-legend">
-                            <span class="mut-legend-item"><i class="mut-lg-ghost"></i>ADN réel</span>
-                            <span class="mut-legend-item"><i class="mut-lg-live"></i>ADN muté</span>
+                            <span class="mut-legend-item"><?= __('laboratoire.adn_reel', ['i' => '<i class="mut-lg-ghost">', '/i' => '</i>']) ?></span>
+                            <span class="mut-legend-item"><?= __('laboratoire.adn_mute', ['i' => '<i class="mut-lg-live">', '/i' => '</i>']) ?></span>
                         </div>
                     </div>
 
@@ -131,8 +133,8 @@ function renderMutationLab(string $userId): void {
                             </div>
                             <div class="mut-port-col" data-media="film" id="mutPortsFilm"></div>
                             <div class="mut-helix-hud" aria-hidden="true">
-                                <span class="mut-hud-tl mut-mono">SÉRIES <b id="mutHudSerie">0/3</b></span>
-                                <span class="mut-hud-tr mut-mono">FILMS <b id="mutHudFilm">0/3</b></span>
+                                <span class="mut-hud-tl mut-mono"><?= __('laboratoire.series_0_3', ['b' => '<b id="mutHudSerie">', '/b' => '</b>']) ?></span>
+                                <span class="mut-hud-tr mut-mono"><?= __('laboratoire.films_0_3', ['b' => '<b id="mutHudFilm">', '/b' => '</b>']) ?></span>
                             </div>
                             <div class="mut-scan" aria-hidden="true"></div>
                             <!-- Purge : chaque dose remplit d'un tiers la moitié de l'encart de son côté, de haut en bas -->
@@ -144,9 +146,9 @@ function renderMutationLab(string $userId): void {
                             <div class="mut-action-bar">
                                 <button type="button" class="mut-action" id="mutAction" data-mode="apply" aria-describedby="mutActionHint">
                                     <span class="mut-action-ring" aria-hidden="true"></span>
-                                    <span class="mut-action-label" id="mutActionLabel">Appliquer</span>
+                                    <span class="mut-action-label" id="mutActionLabel"><?= _h('laboratoire.appliquer') ?></span>
                                 </button>
-                                <span class="mut-sr" id="mutActionHint">Appliquer valide la séquence pour 24 heures. Pour une purge, gardez le bouton enfoncé (clic ou touche Espace) pendant 7 secondes.</span>
+                                <span class="mut-sr" id="mutActionHint"><?= _h('laboratoire.appliquer_valide_sequence_24_heures') ?></span>
                             </div>
                         </div>
                     </div>
@@ -154,18 +156,18 @@ function renderMutationLab(string $userId): void {
                     <!-- ── Colonne 3 : réserve ── -->
                     <div class="mut-col mut-col--reserve">
                         <div class="mut-col-head">
-                            <span class="mut-label">Réserve</span>
+                            <span class="mut-label"><?= _h('laboratoire.reserve') ?></span>
                             <span class="mut-mono mut-reserve-count" id="mutReserveCount"></span>
                         </div>
-                        <p class="mut-reserve-hint">Glissez un mutagène dans un port, ou touchez-le pour le régler.</p>
-                        <div class="mut-tabs" role="group" aria-label="Filtrer par famille" id="mutTabs"></div>
+                        <p class="mut-reserve-hint"><?= _h('laboratoire.glissez_mutagene_dans_port_touchez') ?></p>
+                        <div class="mut-tabs" role="group" aria-label="<?= _h('laboratoire.filtrer_famille') ?>" id="mutTabs"></div>
                         <div class="mut-reserve" id="mutReserve"></div>
                     </div>
                 </div>
 
                 <!-- Pied : journal de séquence -->
                 <div class="mut-footer">
-                    <div class="mut-log" id="mutLog" role="log" aria-live="polite" aria-label="Journal de séquence"></div>
+                    <div class="mut-log" id="mutLog" role="log" aria-live="polite" aria-label="<?= _h('laboratoire.journal_sequence') ?>"></div>
                 </div>
             </section>
 <?php

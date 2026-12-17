@@ -14,7 +14,7 @@ function createMovieRowHTML(movie) {
         : `film/${id}`;
     const badgeStyle = 'font-size:0.65rem;border-radius:4px;padding:1px 5px;margin-right:6px;vertical-align:middle;';
     const badge = isSeries
-        ? `<span style="${badgeStyle}color:#93c5fd;background:rgba(147,197,253,0.12);border:1px solid rgba(147,197,253,0.25);">SÉRIE</span>`
+        ? `<span style="${badgeStyle}color:#93c5fd;background:rgba(147,197,253,0.12);border:1px solid rgba(147,197,253,0.25);">${__('recherche.serie')}</span>`
         : `<span style="${badgeStyle}color:#fcd34d;background:rgba(252,211,77,0.12);border:1px solid rgba(252,211,77,0.25);">FILM</span>`;
     return `
     <a href="${url}" class="movie-row-item">
@@ -44,16 +44,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const show  = (html) => { results.innerHTML = html; results.hidden = false; };
 
     const HELP_HTML = `<div class="header-search-help">
-        <div class="header-search-help-title">Affiner la recherche</div>
-        <div><code>a:</code> année <span>Matrix a:1999</span></div>
+        <div class="header-search-help-title">${__('recherche.affiner_recherche')}</div>
+        <div><code>a:</code> année <span>${__('recherche.matrix_1999')}</span></div>
         <div><code>r:</code> réalisateur <span>r:Nolan</span></div>
         <div><code>c:</code> acteur <span>c:Brad Pitt a:2019</span></div>
-        <div class="header-search-help-note">Le titre se met avant les mots-clés, qui se combinent entre eux.</div>
+        <div class="header-search-help-note">${__('recherche.titre_met_avant_mots_cles_combinent')}</div>
     </div>`;
     const showHelp = () => show(HELP_HTML);
 
     // Placeholder le plus complet qui tient dans le champ
-    const placeholders = [input.placeholder, 'Film ou série…', 'Rechercher…'];
+    const placeholders = [input.placeholder, __('recherche.film_serie'), __('recherche.rechercher')];
     const fitPlaceholder = () => {
         const cs  = getComputedStyle(input);
         const ctx = document.createElement('canvas').getContext('2d');
@@ -81,16 +81,16 @@ document.addEventListener('DOMContentLoaded', () => {
             lastQuery = query;
             controller?.abort();
             controller = new AbortController();
-            show('<div class="header-search-status">Recherche…</div>');
+            show(('<div class="header-search-status">' + __('recherche.recherche') + '</div>'));
             try {
                 const res  = await fetch(`api/api_search.php?q=${encodeURIComponent(query)}`, { signal: controller.signal });
                 const data = await res.json();
                 if (input.value.trim() !== query) return;
                 show(data.length
                     ? data.map(createMovieRowHTML).join('')
-                    : '<div class="header-search-status">Aucun film ni série trouvé.</div>');
+                    : ('<div class="header-search-status">' + __('recherche.aucun_film_ni_serie_trouve') + '</div>'));
             } catch (err) {
-                if (err.name !== 'AbortError') show('<div class="header-search-status">La recherche a échoué, réessaie.</div>');
+                if (err.name !== 'AbortError') show(('<div class="header-search-status">' + __('recherche.recherche_echoue_reessaie') + '</div>'));
             }
         }, 300);
     });
@@ -128,7 +128,7 @@ function createMovieRowSessionHTML(movie, roomId) {
                 <h4 class="row-title">${movie.title}</h4>
                 <span class="row-year">${movie.year}</span>
             </div>
-            <p style="font-size:0.7em; color:#A7C7E7;">Cliquer pour proposer au vote</p>
+            <p style="font-size:0.7em; color:#A7C7E7;">${__('recherche.cliquer_proposer_vote')}</p>
         </div>
         <div class="row-arrow">✚</div>
     </div>`;

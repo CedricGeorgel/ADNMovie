@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 require_once __DIR__ . '/../config/features.php';
 require_feature('comments');
 require_once 'auth_helpers.php';
@@ -9,7 +10,7 @@ require_once __DIR__ . '/../functions/utils.php';
 require_once __DIR__ . '/../functions/moderation.php';
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Session expirée. Veuillez vous reconnecter.']);
+    echo json_encode(['success' => false, 'message' => __('commentaires.session_expiree_veuillez_reconnecter')]);
     exit;
 }
 
@@ -25,7 +26,7 @@ $wasCensored     = $censorResult['was_censored'];
 $originalContent = $wasCensored ? $censorResult['original'] : null;
 
 if ($movieId === '' || empty($content)) {
-    echo json_encode(['success' => false, 'message' => 'Données invalides']);
+    echo json_encode(['success' => false, 'message' => __('commun.donnees_invalides')]);
     exit;
 }
 
@@ -53,7 +54,7 @@ try {
         if (has_moderation_mention($content)) {
             $sender = db_fetch_one('SELECT username FROM users WHERE id = ?', [$userId]);
             notify_moderation_mention(
-                $sender['username'] ?? 'Quelqu\'un',
+                $sender['username'] ?? __('commun.quelqu_un'),
                 $movieId,
                 ref_id_to_url($movieId)
             );

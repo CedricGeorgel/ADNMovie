@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API_DNA_MATCH.PHP
  * POST action=reveal&match_user_id=X  → enregistre l'accord de l'utilisateur courant
@@ -10,7 +11,7 @@ require_once __DIR__ . '/../functions/core_db.php';
 require_once __DIR__ . '/../functions/push_logic.php';
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Non connecté']);
+    echo json_encode(['success' => false, 'message' => __('commun.non_connecte')]);
     exit;
 }
 
@@ -47,7 +48,7 @@ if ($action === 'reveal' && $matchUserId && $matchUserId !== $userId) {
     if ($theyRevealed) {
         $me   = db_fetch_one('SELECT username FROM users WHERE id = ?', [$userId]);
         $them = db_fetch_one('SELECT id, username, avatar FROM users WHERE id = ?', [$matchUserId]);
-        $mutualTitle = ($me['username'] ?? 'Un spécimen') . ' a synchronisé son ADN au vôtre';
+        $mutualTitle = ($me['username'] ?? __('communaute.un_specimen')) . ' a synchronisé son ADN au vôtre';
         db_execute(
             "INSERT INTO notifications (user_id, type, source_id, title, link, is_read, created_at)
              VALUES (?, 'mention', ?, ?, 'communaute.php', 0, NOW())
@@ -84,4 +85,4 @@ if ($action === 'cancel' && $matchUserId && $matchUserId !== $userId) {
     exit;
 }
 
-echo json_encode(['success' => false, 'message' => 'Action invalide']);
+echo json_encode(['success' => false, 'message' => __('communaute.action_invalide')]);

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API_SKIP_RECO.PHP
  * Marque une recommandation comme "skippée" (Pas intéressé).
@@ -11,7 +12,7 @@ require_once __DIR__ . '/../config/settings.php';
 require_once __DIR__ . '/../functions/core_db.php';
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Non connecté']);
+    echo json_encode(['success' => false, 'message' => __('commun.non_connecte')]);
     exit;
 }
 

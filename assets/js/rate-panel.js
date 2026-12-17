@@ -115,7 +115,7 @@
         for (var i = 0; i < ds.length; i++) if (ds[i].label === 'Mon Analyse') { idx = i; break; }
         if (idx === -1) {
             ds.push({
-                label: 'Mon Analyse', data: [0, 0, 0, 0, 0, 0, 0, 0], originalData: [null, null, null, null, null, null, null, null],
+                label: __('commun.mon_analyse'), data: [0, 0, 0, 0, 0, 0, 0, 0], originalData: [null, null, null, null, null, null, null, null],
                 fill: true, backgroundColor: 'rgba(255,255,255,0.08)', borderColor: 'rgba(255,255,255,0.92)', borderWidth: 1.5,
                 borderDash: [4, 3], pointRadius: 4, pointBackgroundColor: 'rgba(255,255,255,0.92)', pointBorderColor: 'rgba(255,255,255,0.92)'
             });
@@ -165,9 +165,9 @@
             }
         });
         state.step = n;
-        if (n === 1)      { els.label.textContent = 'Étape 1 sur 2'; els.bar.style.width = '50%'; }
-        else if (n === 2) { els.label.textContent = 'Étape 2 sur 2'; els.bar.style.width = '100%'; liveRadar(); }
-        else              { els.label.textContent = 'Terminé';       els.bar.style.width = '100%'; }
+        if (n === 1)      { els.label.textContent = __('notation.etape_1_2'); els.bar.style.width = '50%'; }
+        else if (n === 2) { els.label.textContent = __('notation.etape_2_2'); els.bar.style.width = '100%'; liveRadar(); }
+        else              { els.label.textContent = __('notation.termine');       els.bar.style.width = '100%'; }
     }
 
     function updateLike() {
@@ -192,7 +192,7 @@
     function updateCriteriaUi() {
         var n = selected().length;
         els.count.textContent = n;
-        if (els.countLbl) els.countLbl.textContent = n > 1 ? 'critères décrits' : 'critère décrit';
+        if (els.countLbl) els.countLbl.textContent = n > 1 ? __('notation.criteres_decrits') : __('notation.critere_decrit');
         els.empty.hidden = n > 0;
     }
 
@@ -219,13 +219,13 @@
         var keys = selected();
         if (forced && isOn(forced) && !forcedDone) {
             var fc = cardOf(forced), name = q('.rate-card__title', fc).textContent;
-            toast('Placez le curseur « ' + name + ' », ou indiquez qu\'il ne s\'applique pas.');
+            toast(__('notation.placez_curseur') + name + __('notation.indiquez_applique'));
             fc.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
             sliderOf(forced).focus({ preventScroll: true });
             return;
         }
         if (!keys.length) {
-            toast('Choisissez au moins un critère.');
+            toast(__('notation.choisissez_moins_critere'));
             return;
         }
         if (state.busy) return;
@@ -256,15 +256,15 @@
         })
         .then(function (data) {
             if (!data || !data.success) {
-                toast((data && data.message) || 'Une erreur est survenue. Veuillez réessayer.');
+                toast((data && data.message) || __('commun.erreur_survenue_veuillez_reessayer'));
                 return;
             }
             showMutation(data);
         })
         .catch(function (err) {
             toast(err && err.unreadable
-                ? 'Une erreur est survenue. Veuillez réessayer dans un instant.'
-                : 'Connexion impossible. Vérifiez votre réseau et réessayez.');
+                ? __('notation.erreur_survenue_veuillez_reessayer')
+                : __('commun.connexion_impossible_verifiez_reseau'));
         })
         .then(function () { state.busy = false; els.submit.disabled = false; });
     }

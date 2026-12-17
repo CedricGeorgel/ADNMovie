@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API_EXPORT_RATINGS.PHP — Export CSV de toutes les notes d'un spécimen (films ET séries).
  *
@@ -17,12 +18,12 @@ require_once __DIR__ . '/../functions/export_logic.php';
 
 if (!isset($_SESSION['user_id'])) {
     http_response_code(401);
-    exit('Non connecté');
+    exit(__('commun.non_connecte'));
 }
 
 $userId = (string)$_SESSION['user_id'];
 if (isset($_GET['user']) && $_GET['user'] !== $userId) {
-    if (!has_role('admin')) { http_response_code(403); exit('Accès refusé'); }
+    if (!has_role('admin')) { http_response_code(403); exit(__('commun.acces_refuse')); }
     $userId = (string)$_GET['user'];
 }
 

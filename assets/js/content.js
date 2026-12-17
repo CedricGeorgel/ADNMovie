@@ -7,7 +7,7 @@ async function ccLoad() {
     const list = document.getElementById('ccList');
     if (!list) return;
     if (!data.success || !data.comments.length) {
-        list.innerHTML = '<p style="color:var(--text-dim);font-size:0.8rem;font-style:italic;">Aucune réaction enregistrée.</p>';
+        list.innerHTML = ('<p style="color:var(--text-dim);font-size:0.8rem;font-style:italic;">' + __('archive.aucune_reaction_enregistree') + '</p>');
         return;
     }
     const tree = window.buildCommentTree(data.comments);
@@ -44,7 +44,7 @@ function ccReply(id, username) {
     const indicator = document.getElementById('commentReplyIndicator') || document.getElementById('ccReplyIndicator');
     const label     = document.getElementById('commentReplyLabel')     || document.getElementById('ccReplyLabel');
     if (indicator) indicator.style.display = 'flex';
-    if (label)     label.textContent = `Réponse à @${username}`;
+    if (label)     label.textContent = __('archive.reponse_a', {username: username});
     document.getElementById('ccInput')?.focus();
 }
 
@@ -58,7 +58,7 @@ function ccCancelReply() {
 }
 
 async function ccDelete(id) {
-    if (!confirm('Purger ce commentaire ?')) return;
+    if (!confirm(__('archive.purger_commentaire'))) return;
     const fd = new FormData();
     fd.append('action', 'delete');
     fd.append('comment_id', id);
@@ -71,7 +71,7 @@ async function ccDelete(id) {
 window.deleteComment = ccDelete;
 
 async function deleteContent(id) {
-    if (!confirm('Supprimer définitivement ce contenu ?')) return;
+    if (!confirm(__('archive.supprimer_definitivement_contenu'))) return;
     const fd = new FormData();
     fd.append('id', id);
     const res  = await fetch('api/api_content_delete.php', { method: 'POST', body: fd });

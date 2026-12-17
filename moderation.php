@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/functions/i18n.php';
 /**
  * MODERATION.PHP
  * Tableau de bord de modération — accessible modérateur et admin.
@@ -70,8 +71,9 @@ db_execute(
 );
 ?>
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= i18n_lang() ?>">
 <head>
+    <?php i18n_head(); ?>
     <meta charset="UTF-8">
     <title>Modération · ADN Movie</title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">

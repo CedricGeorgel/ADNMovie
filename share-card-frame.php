@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/functions/i18n.php';
 /**
  * SHARE-CARD-FRAME.PHP
  * Page autonome et publique — src de l'iframe de partage.
@@ -72,14 +73,14 @@ $hatedUri  = $hatedRow ? frame_proxy_img($hatedRow['poster'] ?? '') : '';
 $CRITERIA_KEYS = ['complexite','previsibilite','intensite','malaise','stylisation','dynamique','depaysement','coherence'];
 $CRIT_FR       = criteria_field('name');
 $TRAIT_PHRASES = [
-    'complexite'    => [true=>'Un esprit qui cherche le sens là où les autres voient le chaos.',false=>'La clarté narrative comme condition du plaisir cinématographique.'],
-    'previsibilite' => [true=>'Le cinéma comme rituel rassurant, la surprise n\'est pas bienvenue.',false=>'Le cinéma comme expérience émotionnelle totale.'],
-    'intensite'     => [true=>'Un spectateur qui veut être traversé, pas simplement distrait.',false=>'Le cinéma comme espace de contemplation et de silence.'],
-    'malaise'       => [true=>'Attiré par les zones d\'inconfort que seul l\'écran peut créer.',false=>'Le cinéma comme refuge, jamais comme épreuve.'],
-    'stylisation'   => [true=>'La forme comme langage, l\'image comme pensée visible.',false=>'Le réel brut, sans filtre ni artifice esthétique.'],
-    'dynamique'     => [true=>'L\'adrénaline narrative comme seul carburant.',false=>'Le temps suspendu, la lenteur comme révélation.'],
-    'depaysement'   => [true=>'Un voyageur des mondes que seul l\'écran peut ouvrir.',false=>'Le familier comme terrain de l\'exploration universelle.'],
-    'coherence'     => [true=>'La logique interne du récit comme fondement du plaisir.',false=>'L\'irréel assumé, la cohérence n\'est qu\'une convention.'],
+    'complexite'    => [true=>__('carte_partage.esprit_cherche_sens_autres_voient'),false=>__('carte_partage.clarte_narrative_comme_condition')],
+    'previsibilite' => [true=>__('carte_partage.cinema_comme_rituel_rassurant'),false=>__('carte_partage.cinema_comme_experience_emotionnelle')],
+    'intensite'     => [true=>__('carte_partage.spectateur_veut_etre_traverse'),false=>__('carte_partage.cinema_comme_espace_contemplation')],
+    'malaise'       => [true=>__('carte_partage.attire_zones_inconfort_seul_ecran'),false=>__('carte_partage.cinema_comme_refuge_jamais_comme')],
+    'stylisation'   => [true=>__('carte_partage.forme_comme_langage_image_comme'),false=>__('carte_partage.reel_brut_filtre_ni_artifice')],
+    'dynamique'     => [true=>__('carte_partage.adrenaline_narrative_comme_seul'),false=>__('carte_partage.temps_suspendu_lenteur_comme')],
+    'depaysement'   => [true=>__('carte_partage.voyageur_mondes_seul_ecran_peut'),false=>__('carte_partage.familier_comme_terrain_exploration')],
+    'coherence'     => [true=>__('carte_partage.logique_interne_recit_comme'),false=>__('carte_partage.irreel_assume_coherence_convention')],
 ];
 $dominantCrit = null; $dominantDir = true; $dominantAbs = 0.0;
 foreach ($CRITERIA_KEYS as $i => $c) {
@@ -94,7 +95,7 @@ $dominantPhrase = $dominantCrit ? ($TRAIT_PHRASES[$dominantCrit][$dominantDir] ?
 $prevPeriodKey  = get_previous_period_key('monthly');
 $mutationRate   = get_dna_mutation_rate($userId, $prevPeriodKey, 'monthly');
 $mutationPct    = number_format($mutationRate, 0) . '%';
-$stabilityLabel = $mutationRate < 10 ? 'PROFIL STABLE' : ($mutationRate < 30 ? 'EN ÉVOLUTION' : 'EN MUTATION');
+$stabilityLabel = $mutationRate < 10 ? __('carte_partage.profil_stable') : ($mutationRate < 30 ? __('carte_partage.en_evolution') : __('carte_partage.en_mutation'));
 
 // ── Méta ──────────────────────────────────────────────────────────────────────
 $username    = h($user['username']);
@@ -173,7 +174,7 @@ function frame_bottom(string $pct, string $stability, string $trait, string $phr
             </div>
             <div style="flex-shrink:0;">
                 <span style="font-size:0.95rem;font-weight:bold;color:#E8C07A;font-family:'Courier New',monospace;"><?= h($trait) ?></span><br>
-                <span style="font-size:0.48rem;letter-spacing:1.5px;text-transform:uppercase;color:#444;font-family:'Courier New',monospace;">TRAIT DOMINANT</span>
+                <span style="font-size:0.48rem;letter-spacing:1.5px;text-transform:uppercase;color:#444;font-family:'Courier New',monospace;"><?= _h('carte_partage.trait_dominant') ?></span>
             </div>
         </div>
         <?php if ($showPhrase && $phrase): ?>
@@ -190,11 +191,12 @@ $dims = match($format) {
 };
 ?>
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= i18n_lang() ?>">
 <head>
+    <?php i18n_head(); ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0">
-    <title><?= $username ?> · ADN Movie</title>
+    <title><?= _h('carte_partage.titre_onglet', ['username' => $username]) ?></title>
     <style>
         * { margin:0; padding:0; box-sizing:border-box; }
         html, body { width:<?= $dims['w'] ?>px; height:<?= $dims['h'] ?>px; overflow:hidden; background:#050505; }
@@ -212,7 +214,7 @@ $dims = match($format) {
                  style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:1px solid #1e1e1e;flex-shrink:0;">
             <div style="flex:1;min-width:0;">
                 <p style="margin:0 0 2px;font-size:0.85rem;font-weight:bold;letter-spacing:1px;color:#e0e0e0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:4px;"><?= $username ?></p>
-                <p style="margin:0;font-size:0.55rem;color:#555;"><?= $totalRated ?> analyse<?= $totalRated>1?'s':'' ?><?php if ($memberSince): ?> depuis le <?= $memberSince ?><?php endif; ?></p>
+                <p style="margin:0;font-size:0.55rem;color:#555;"><?= _h('carte_partage.analyse', ['totalRated' => $totalRated, 'totalRated2' => $totalRated>1?'s':'']) ?><?php if ($memberSince): ?> <?= _h('carte_partage.depuis_le', ['memberSince' => $memberSince]) ?><?php endif; ?></p>
             </div>
             <img src="<?= SITE_URL ?>/assets/Icons/Named_logo1.png" alt="ADN Movie" loading="eager"
                  style="height:20px;object-fit:contain;flex-shrink:0;opacity:0.8;">
@@ -221,8 +223,8 @@ $dims = match($format) {
         <div style="flex:1;display:flex;gap:14px;min-height:0;overflow:hidden;">
             <?php frame_helix($filmScores, $hasSeriesAdn?$serieScores:[], $statsFilm, $hasSeriesAdn?$statsSerie:null, 155); ?>
             <div style="flex:1;display:flex;flex-direction:column;gap:10px;min-width:0;overflow:hidden;">
-                <?php if ($lovedRow) frame_film($lovedUri, $lovedRow['title'], $lovedRow['year']??'', '❤ Plus aimé',  '#9dffb0', '130px', false); ?>
-                <?php if ($hatedRow) frame_film($hatedUri, $hatedRow['title'], $hatedRow['year']??'', '☠ Moins aimé', '#FF6B6B', '130px', false); ?>
+                <?php if ($lovedRow) frame_film($lovedUri, $lovedRow['title'], $lovedRow['year']??'', __('carte_partage.plus_aime'),  '#9dffb0', '130px', false); ?>
+                <?php if ($hatedRow) frame_film($hatedUri, $hatedRow['title'], $hatedRow['year']??'', __('carte_partage.moins_aime'), '#FF6B6B', '130px', false); ?>
             </div>
         </div>
         <hr style="border:none;border-top:1px solid #1a1a1a;margin:8px 0 0;flex-shrink:0;">
@@ -240,7 +242,7 @@ $dims = match($format) {
                  style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid #1e1e1e;flex-shrink:0;">
             <div style="flex:1;min-width:0;">
                 <p style="margin:0 0 2px;font-size:0.82rem;font-weight:bold;letter-spacing:1px;color:#e0e0e0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:4px;"><?= $username ?></p>
-                <p style="margin:0;font-size:0.52rem;color:#555;"><?= $totalRated ?> analyse<?= $totalRated>1?'s':'' ?><?php if ($memberSince): ?> depuis le <?= $memberSince ?><?php endif; ?></p>
+                <p style="margin:0;font-size:0.52rem;color:#555;"><?= _h('carte_partage.analyse', ['totalRated' => $totalRated, 'totalRated2' => $totalRated>1?'s':'']) ?><?php if ($memberSince): ?> <?= _h('carte_partage.depuis_le', ['memberSince' => $memberSince]) ?><?php endif; ?></p>
             </div>
             <img src="<?= SITE_URL ?>/assets/Icons/Named_logo1.png" alt="ADN Movie" loading="eager"
                  style="height:20px;object-fit:contain;flex-shrink:0;opacity:0.8;">
@@ -249,8 +251,8 @@ $dims = match($format) {
         <div style="flex:1;display:flex;gap:16px;min-height:0;overflow:hidden;">
             <?php frame_helix($filmScores, $hasSeriesAdn?$serieScores:[], $statsFilm, $hasSeriesAdn?$statsSerie:null, 120); ?>
             <div style="flex:1;display:flex;flex-direction:row;gap:10px;min-width:0;overflow:hidden;">
-                <?php if ($lovedRow) frame_film($lovedUri, $lovedRow['title'], $lovedRow['year']??'', '❤ Plus aimé',  '#9dffb0', '180px'); ?>
-                <?php if ($hatedRow) frame_film($hatedUri, $hatedRow['title'], $hatedRow['year']??'', '☠ Moins aimé', '#FF6B6B', '180px'); ?>
+                <?php if ($lovedRow) frame_film($lovedUri, $lovedRow['title'], $lovedRow['year']??'', __('carte_partage.plus_aime'),  '#9dffb0', '180px'); ?>
+                <?php if ($hatedRow) frame_film($hatedUri, $hatedRow['title'], $hatedRow['year']??'', __('carte_partage.moins_aime'), '#FF6B6B', '180px'); ?>
             </div>
         </div>
         <hr style="border:none;border-top:1px solid #1a1a1a;margin:8px 0 0;flex-shrink:0;">
@@ -268,7 +270,7 @@ $dims = match($format) {
                  style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid #1e1e1e;flex-shrink:0;">
             <div style="flex:1;min-width:0;">
                 <p style="margin:0 0 2px;font-size:0.8rem;font-weight:bold;letter-spacing:1px;color:#e0e0e0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:4px;"><?= $username ?></p>
-                <p style="margin:0;font-size:0.5rem;color:#555;"><?= $totalRated ?> analyse<?= $totalRated>1?'s':'' ?><?php if ($memberSince): ?> depuis le <?= $memberSince ?><?php endif; ?></p>
+                <p style="margin:0;font-size:0.5rem;color:#555;"><?= _h('carte_partage.analyse', ['totalRated' => $totalRated, 'totalRated2' => $totalRated>1?'s':'']) ?><?php if ($memberSince): ?> <?= _h('carte_partage.depuis_le', ['memberSince' => $memberSince]) ?><?php endif; ?></p>
             </div>
             <img src="<?= SITE_URL ?>/assets/Icons/Named_logo1.png" alt="ADN Movie" loading="eager"
                  style="height:20px;object-fit:contain;flex-shrink:0;opacity:0.8;">
@@ -277,8 +279,8 @@ $dims = match($format) {
         <div style="flex:1;display:flex;gap:18px;min-height:0;overflow:hidden;">
             <?php frame_helix($filmScores, $hasSeriesAdn?$serieScores:[], $statsFilm, $hasSeriesAdn?$statsSerie:null, 100); ?>
             <div style="flex:1;display:flex;gap:14px;min-width:0;overflow:hidden;">
-                <?php if ($lovedRow) frame_film($lovedUri, $lovedRow['title'], $lovedRow['year']??'', '❤ Plus aimé',  '#9dffb0', '160px'); ?>
-                <?php if ($hatedRow) frame_film($hatedUri, $hatedRow['title'], $hatedRow['year']??'', '☠ Moins aimé', '#FF6B6B', '160px'); ?>
+                <?php if ($lovedRow) frame_film($lovedUri, $lovedRow['title'], $lovedRow['year']??'', __('carte_partage.plus_aime'),  '#9dffb0', '160px'); ?>
+                <?php if ($hatedRow) frame_film($hatedUri, $hatedRow['title'], $hatedRow['year']??'', __('carte_partage.moins_aime'), '#FF6B6B', '160px'); ?>
             </div>
         </div>
         <hr style="border:none;border-top:1px solid #1a1a1a;margin:8px 0 0;flex-shrink:0;">
@@ -289,7 +291,7 @@ $dims = match($format) {
             </div>
             <div>
                 <span style="font-size:0.9rem;font-weight:bold;color:#E8C07A;font-family:'Courier New',monospace;"><?= h($dominantLabel) ?></span>
-                <span style="font-size:0.45rem;letter-spacing:1.5px;text-transform:uppercase;color:#444;font-family:'Courier New',monospace;margin-left:4px;">TRAIT DOMINANT</span>
+                <span style="font-size:0.45rem;letter-spacing:1.5px;text-transform:uppercase;color:#444;font-family:'Courier New',monospace;margin-left:4px;"><?= _h('carte_partage.trait_dominant') ?></span>
             </div>
             <?php if ($dominantPhrase): ?>
             <p style="margin:0;font-size:0.68rem;color:#7EC8E3;font-family:'Courier New',monospace;font-style:italic;flex:1;min-width:200px;line-height:1.3;"><?= h($dominantPhrase) ?></p>

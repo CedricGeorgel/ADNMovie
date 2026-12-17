@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API_ANONYMIZE.PHP
  * Anonymise un compte :
@@ -18,12 +19,12 @@ header('Content-Type: application/json');
 // sur une navigation) suffirait à anonymiser le compte de qui clique.
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     http_response_code(405);
-    echo json_encode(['success' => false, 'message' => 'Méthode non autorisée']);
+    echo json_encode(['success' => false, 'message' => __('profil.methode_non_autorisee')]);
     exit;
 }
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Non connecté']);
+    echo json_encode(['success' => false, 'message' => __('commun.non_connecte')]);
     exit;
 }
 

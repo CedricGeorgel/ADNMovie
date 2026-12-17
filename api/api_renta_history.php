@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API_RENTA_HISTORY.PHP
  * Retourne sur les 12 derniers mois, le ratio ROI par plateforme :
@@ -14,7 +15,7 @@ require_once __DIR__ . '/../functions/renta_logic.php';
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Non connecté']);
+    echo json_encode(['success' => false, 'message' => __('commun.non_connecte')]);
     exit;
 }
 
@@ -140,7 +141,7 @@ foreach ($seriesByMonth as $month => $bySeries) {
 }
 
 // ── Labels ────────────────────────────────────────────────────
-$monthsFr = ['Jan','Fév','Mar','Avr','Mai','Juin','Juil','Août','Sep','Oct','Nov','Déc'];
+$monthsFr = [__('commun.jan'),__('commun.fev'),__('commun.mar'),__('commun.avr'),__('commun.mai'),__('commun.juin'),__('commun.juil'),__('commun.aout'),__('commun.sep'),__('commun.oct'),__('commun.nov'),__('commun.dec')];
 $labels   = [];
 $monthKeys = array_keys($monthlyWatched);
 foreach ($monthKeys as $m) {

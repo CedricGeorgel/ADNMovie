@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/i18n.php';
 /**
  * RATINGS_LOGIC.PHP - V3 HYBRIDE
  * Restaure la compatibilité totale avec l'interface et intègre la Variance/Momentum.
@@ -292,7 +293,7 @@ function rating_form_read_or_exit(array $post, array $criteria): array {
     }
 
     if ($filledCount === 0) {
-        echo json_encode(['success' => false, 'message' => 'Décrivez au moins un critère pour enregistrer votre note.']);
+        echo json_encode(['success' => false, 'message' => __('notation.decrivez_moins_critere_enregistrer')]);
         exit;
     }
 

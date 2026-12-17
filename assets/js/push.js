@@ -52,8 +52,8 @@ async function _refreshPushBtnState(btn, reg) {
 
     try {
         const sub = await pm.getSubscription();
-        btn.textContent = sub ? '🔔 Push ON' : '🔕 Push OFF';
-        btn.title       = sub ? 'Désactiver les notifications push' : 'Activer les notifications push';
+        btn.textContent = sub ? __('notifications.push_on') : __('notifications.push_off');
+        btn.title       = sub ? __('notifications.desactiver_notifications_push') : __('notifications.activer_notifications_push');
     } catch (e) {
         console.warn('[push] getSubscription failed', e);
     }
@@ -68,7 +68,7 @@ async function pushToggle() {
 
     // VAPID non configuré sur ce serveur
     if (!window.VAPID_PUBLIC_KEY) {
-        adnToast('Les notifications push ne sont pas configurées sur ce serveur.', 'info');
+        adnToast(__('notifications.notifications_push_sont_configurees'), 'info');
         return;
     }
 
@@ -104,8 +104,8 @@ async function pushToggle() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ endpoint: sub.endpoint }),
             });
-            btn.textContent = '🔕 Push OFF';
-            btn.title = 'Activer les notifications push';
+            btn.textContent = __('notifications.push_off');
+            btn.title = __('notifications.activer_notifications_push');
 
         } else {
             // Abonnement
@@ -130,8 +130,8 @@ async function pushToggle() {
                 return;
             }
 
-            btn.textContent = '🔔 Push ON';
-            btn.title = 'Désactiver les notifications push';
+            btn.textContent = __('notifications.push_on');
+            btn.title = __('notifications.desactiver_notifications_push');
         }
 
     } catch (e) {

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API_WISHLIST.PHP
  * Toggle film ou série dans la wishlist de l'utilisateur.
@@ -14,7 +15,7 @@ require_once __DIR__ . '/../functions/core_db.php';
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Non connecté']);
+    echo json_encode(['success' => false, 'message' => __('commun.non_connecte')]);
     exit;
 }
 

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API_ANOMALY_MOOD.PHP
  * Retourne des films très aimés par la communauté qui contredisent l'ADN de l'utilisateur.
@@ -15,7 +16,7 @@ require_once __DIR__ . '/../components/movie-card.php';
 
 if (!isset($_SESSION['user_id'])) {
     echo '<p style="font-family:monospace;font-size:0.75rem;color:#ff0055;text-align:center;padding:40px 0;">'
-       . '&gt; ACCÈS REFUSÉ — Connexion requise pour accéder à l\'anomalie génomique.</p>';
+       . ('' . _h('anomalie.acces_refuse_connexion_requise') . '</p>');
     exit;
 }
 
@@ -27,14 +28,14 @@ $criteria = ['complexite','previsibilite','intensite','malaise',
 $myRows = db_fetch_all('SELECT criterio, avg_score, vote_count FROM user_dna WHERE user_id = ?', [$userId]);
 if (empty($myRows)) {
     echo '<p style="font-family:monospace;font-size:0.75rem;color:#ff0055;text-align:center;padding:40px 0;">'
-       . '&gt; ADN INSUFFISANT — Analysez davantage de films pour calibrer votre génome.</p>';
+       . ('' . _h('anomalie.adn_insuffisant_analysez_davantage') . '</p>');
     exit;
 }
 
 $maxVotes = max(array_column($myRows, 'vote_count'));
 if ($maxVotes < 10) {
     echo '<p style="font-family:monospace;font-size:0.75rem;color:#ff0055;text-align:center;padding:40px 0;">'
-       . '&gt; ADN INSUFFISANT — Analysez davantage de films pour calibrer votre génome.</p>';
+       . ('' . _h('anomalie.adn_insuffisant_analysez_davantage') . '</p>');
     exit;
 }
 
@@ -149,7 +150,7 @@ usort($candidates, fn($a, $b) => $b['score'] <=> $a['score']);
 
 // ── 7. Rendu des 3 meilleurs ─────────────────────────────────────────────
 $best = $candidates[0];
-$likeLabel = round($best['like_rate'] * 100) . '% aimé · ANOMALIE';
+$likeLabel = round($best['like_rate'] * 100) . __('anomalie.aime_anomalie');
 renderMovieCard($best, [
     'extra_label' => $likeLabel,
     'is_reco'     => true,

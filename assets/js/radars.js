@@ -56,7 +56,7 @@ function initRadars() {
 
         if (dataDna) {
             datasets.push({
-                label:                'Mon ADN',
+                label:                __('graphiques_adn.mon_adn_2'),
                 data:                 dataDna,
                 originalData:         [...dataDna],
                 // Seul l'intérieur est coloré : ni contour, ni points
@@ -88,7 +88,7 @@ function initRadars() {
             }
 
             datasets.push({
-                label:                isUserPage ? 'Mon ADN' : 'Moyenne ADN Movie',
+                label:                isUserPage ? __('graphiques_adn.mon_adn_2') : __('graphiques_adn.moyenne_adn_movie'),
                 data:                 isUserPage ? mappedDataCommu : dataCommu,
                 originalData:         origDataCommu,
                 fill:                 true,
@@ -106,7 +106,7 @@ function initRadars() {
             const mappedDataUser = dataUser.map(v => v === null ? 0 : v);
 
             datasets.push({
-                label:                'Mon Analyse',
+                label:                __('commun.mon_analyse'),
                 data:                 mappedDataUser,
                 originalData:         origDataUser,
                 fill:                 true,
@@ -149,7 +149,7 @@ function initRadars() {
                         callbacks: {
                             label: (ctx) => {
                                 const origVal = ctx.dataset.originalData ? ctx.dataset.originalData[ctx.dataIndex] : ctx.raw;
-                                if (origVal === null) return ` ${ctx.dataset.label} : Non évalué`;
+                                if (origVal === null) return __('graphiques_adn.non_evalue_2', {label: ctx.dataset.label});
                                 const sign = origVal > 0 ? '+' : '';
                                 return ` ${ctx.dataset.label} : ${sign}${origVal}`;
                             }
@@ -335,7 +335,7 @@ window.showDeltas = function(keys, dnaBefore, dnaAfter) {
     if (!hasMutation) {
         const emptyState = document.createElement('span');
         emptyState.style.cssText = "font-size: 0.65rem; color: var(--text-dim); font-style: italic;";
-        emptyState.textContent = "Aucune mutation structurelle détectée.";
+        emptyState.textContent = __('graphiques_adn.aucune_mutation_structurelle');
         container.appendChild(emptyState);
     }
 };

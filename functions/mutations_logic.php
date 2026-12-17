@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/i18n.php';
 /**
  * MUTATIONS_LOGIC.PHP — Laboratoire de mutation (page ADN, onglet « Laboratoire »).
  *
@@ -404,8 +405,8 @@ function mut_clean_params(string $userId, string $id, array $params) {
     switch ($m['config']) {
         case 'axis':
             $axis = (string)($params['axis'] ?? '');
-            if (!in_array($axis, MUT_AXES, true)) return 'Axe inconnu.';
-            if ($id === 'amp' && mut_amp_dir($userId, $axis) === 0) return 'Il faut le badge de ce trait.';
+            if (!in_array($axis, MUT_AXES, true)) return __('laboratoire.axe_inconnu');
+            if ($id === 'amp' && mut_amp_dir($userId, $axis) === 0) return __('laboratoire.faut_badge_trait');
             return ['axis' => $axis];
         case 'sculpt':
             $values = [];
@@ -413,18 +414,18 @@ function mut_clean_params(string $userId, string $id, array $params) {
             return ['values' => $values];
         case 'options':
             $opt = (string)($params['opt'] ?? '');
-            if ($id === 'epo') return in_array((int)$opt, MUT_DECADES, true) ? ['opt' => (int)$opt] : 'Décennie inconnue.';
-            if ($id === 'gen') return (mut_genre_counts($userId)[$opt] ?? 0) >= MUT_GENRE_MIN ? ['opt' => $opt] : 'Genre pas encore ouvert.';
-            if ($id === 'emp' || $id === 'fus') return isset(mut_friends($userId)[$opt]) ? ['opt' => $opt] : 'Ce Lien n\'est pas disponible.';
-            if ($id === 'sig') return isset(mut_authors($userId)[$opt]) ? ['opt' => $opt] : 'Réalisateur inconnu.';
-            if ($id === 'reg') return (mut_retro_counts($userId)[(int)$opt] ?? 0) >= MUT_RETRO_MIN ? ['opt' => (int)$opt] : 'Pas assez de notes à cette date.';
+            if ($id === 'epo') return in_array((int)$opt, MUT_DECADES, true) ? ['opt' => (int)$opt] : __('laboratoire.decennie_inconnue');
+            if ($id === 'gen') return (mut_genre_counts($userId)[$opt] ?? 0) >= MUT_GENRE_MIN ? ['opt' => $opt] : __('laboratoire.genre_encore_ouvert');
+            if ($id === 'emp' || $id === 'fus') return isset(mut_friends($userId)[$opt]) ? ['opt' => $opt] : __('laboratoire.lien_disponible');
+            if ($id === 'sig') return isset(mut_authors($userId)[$opt]) ? ['opt' => $opt] : __('laboratoire.realisateur_inconnu');
+            if ($id === 'reg') return (mut_retro_counts($userId)[(int)$opt] ?? 0) >= MUT_RETRO_MIN ? ['opt' => (int)$opt] : __('laboratoire.assez_notes_date');
             if ($id === 'pol') {
                 $b = mut_badges($userId);
                 if ($opt === 'disc' && isset($b['POLARIZED'])) return ['opt' => 'disc'];
                 if ($opt === 'unan' && isset($b['MASTER_CONSENSUS'])) return ['opt' => 'unan'];
-                return 'Mode verrouillé.';
+                return __('laboratoire.mode_verrouille');
             }
-            return 'Réglage inconnu.';
+            return __('laboratoire.reglage_inconnu');
         default:
             return [];
     }
@@ -433,23 +434,23 @@ function mut_clean_params(string $userId, string $id, array $params) {
 /** Pose un mutagène dans un port. Renvoie null si c'est fait, sinon le message d'erreur. */
 function mut_set_port(string $userId, string $media, int $slot, string $id, array $params): ?string {
     $cat = mut_catalog();
-    if (!in_array($media, MUT_MEDIA, true) || $slot < 0 || $slot >= MUT_SLOTS) return 'Port inconnu.';
+    if (!in_array($media, MUT_MEDIA, true) || $slot < 0 || $slot >= MUT_SLOTS) return __('laboratoire.port_inconnu');
     $m = $cat[$id] ?? null;
-    if (!$m || !empty($m['expr']) || !empty($m['hidden'])) return 'Mutagène inconnu.';
-    if (mut_lock($userId, $id)) return 'Ce mutagène n\'est pas encore disponible.';
-    if (!empty($m['media']) && !in_array($media, $m['media'], true)) return 'Ce mutagène ne s\'applique pas à cet ADN.';
+    if (!$m || !empty($m['expr']) || !empty($m['hidden'])) return __('laboratoire.mutagene_inconnu');
+    if (mut_lock($userId, $id)) return __('laboratoire.mutagene_encore_disponible');
+    if (!empty($m['media']) && !in_array($media, $m['media'], true)) return __('laboratoire.mutagene_applique_cet_adn');
 
     $row = mut_row($userId, $media);
-    if ($row['applied_at']) return 'Mutation active : réinitialisez d\'abord.';
-    if (!empty($m['gold']) !== ($slot === MUT_GOLD)) return 'Le port doré n\'accepte que les mutagènes Aurum, et eux seuls.';
+    if ($row['applied_at']) return __('laboratoire.mutation_active_reinitialisez_abord');
+    if (!empty($m['gold']) !== ($slot === MUT_GOLD)) return __('laboratoire.port_dore_accepte_mutagenes_aurum');
     if (!empty($m['purge'])) {
-        if ($row['purge_lock_until'] && strtotime($row['purge_lock_until']) > time()) return 'Purge en recharge pour cet ADN.';
-        if (($row['ports'][$slot]['id'] ?? null) === 'purge') return 'Ce port contient déjà une dose.';
+        if ($row['purge_lock_until'] && strtotime($row['purge_lock_until']) > time()) return __('laboratoire.purge_recharge_cet_adn');
+        if (($row['ports'][$slot]['id'] ?? null) === 'purge') return __('laboratoire.port_contient_deja_dose');
         // la purge force aussi les ports scellés
     } else {
-        if (mut_busy($row)) return 'Nouvelle mutation possible à la fin du délai de 24 h.';
-        if (empty($m['gold']) && $slot >= mut_seq($userId)['ports']) return 'Port scellé.';
-        foreach ($row['ports'] as $i => $p) if ($p && $p['id'] === $id && $i !== $slot) return 'Ce mutagène est déjà posé de ce côté.';
+        if (mut_busy($row)) return __('laboratoire.nouvelle_mutation_possible_fin_delai');
+        if (empty($m['gold']) && $slot >= mut_seq($userId)['ports']) return __('laboratoire.port_scelle_2');
+        foreach ($row['ports'] as $i => $p) if ($p && $p['id'] === $id && $i !== $slot) return __('laboratoire.mutagene_deja_pose_cote');
     }
     $clean = mut_clean_params($userId, $id, $params);
     if (is_string($clean)) return $clean;
@@ -459,9 +460,9 @@ function mut_set_port(string $userId, string $media, int $slot, string $id, arra
 }
 
 function mut_clear_port(string $userId, string $media, int $slot): ?string {
-    if (!in_array($media, MUT_MEDIA, true) || $slot < 0 || $slot >= MUT_SLOTS) return 'Port inconnu.';
+    if (!in_array($media, MUT_MEDIA, true) || $slot < 0 || $slot >= MUT_SLOTS) return __('laboratoire.port_inconnu');
     $row = mut_row($userId, $media);
-    if ($row['applied_at']) return 'Mutation active : réinitialisez d\'abord.';
+    if ($row['applied_at']) return __('laboratoire.mutation_active_reinitialisez_abord');
     $row['ports'][$slot] = null;
     mut_save($row);
     return null;
@@ -469,9 +470,9 @@ function mut_clear_port(string $userId, string $media, int $slot): ?string {
 
 /** Effets secondaires de cet ADN, activés ou coupés (pas pendant une mutation active). */
 function mut_set_side_effects(string $userId, string $media, bool $on): ?string {
-    if (!in_array($media, MUT_MEDIA, true)) return 'ADN inconnu.';
+    if (!in_array($media, MUT_MEDIA, true)) return __('laboratoire.adn_inconnu');
     $row = mut_row($userId, $media);
-    if ($row['applied_at']) return 'Mutation active : réinitialisez d\'abord.';
+    if ($row['applied_at']) return __('laboratoire.mutation_active_reinitialisez_abord');
     $row['side_effects'] = $on ? 1 : 0;
     mut_save($row);
     return null;
@@ -516,11 +517,11 @@ function mut_apply(string $userId): array {
 
 /** Purge CAS9 d'un ADN : trois doses posées, pas de mutation active, pas de recharge en cours. */
 function mut_purge(string $userId, string $media): ?string {
-    if (!in_array($media, MUT_MEDIA, true)) return 'ADN inconnu.';
+    if (!in_array($media, MUT_MEDIA, true)) return __('laboratoire.adn_inconnu');
     $row = mut_row($userId, $media);
-    if (mut_doses($row) < MUT_PURGE_DOSES) return 'Il faut trois doses de ce côté.';
-    if ($row['applied_at']) return 'Mutation active : réinitialisez d\'abord.';
-    if ($row['purge_lock_until'] && strtotime($row['purge_lock_until']) > time()) return 'Purge en recharge pour cet ADN.';
+    if (mut_doses($row) < MUT_PURGE_DOSES) return __('laboratoire.faut_trois_doses_cote');
+    if ($row['applied_at']) return __('laboratoire.mutation_active_reinitialisez_abord');
+    if ($row['purge_lock_until'] && strtotime($row['purge_lock_until']) > time()) return __('laboratoire.purge_recharge_cet_adn');
     $row['purged_at']        = date('Y-m-d H:i:s');
     $row['purge_lock_until'] = date('Y-m-d H:i:s', time() + MUT_PURGE_LOCK);
     $row['ports']            = array_fill(0, MUT_SLOTS, null);
@@ -559,9 +560,9 @@ function mut_purges(int $limit = 50): array {
  * Les notes n'ont jamais été effacées. La recharge de 30 jours reste : pas de nouvelle purge tout de suite.
  */
 function mut_unpurge(string $userId, string $media): ?string {
-    if (!in_array($media, MUT_MEDIA, true)) return 'ADN inconnu.';
+    if (!in_array($media, MUT_MEDIA, true)) return __('laboratoire.adn_inconnu');
     $row = mut_row($userId, $media);
-    if (!$row['purged_at']) return 'Aucune purge sur cet ADN.';
+    if (!$row['purged_at']) return __('laboratoire.aucune_purge_cet_adn');
     $row['purged_at'] = null;
     mut_save($row);
     require_once __DIR__ . '/ratings_logic.php';
@@ -572,8 +573,8 @@ function mut_unpurge(string $userId, string $media): ?string {
 
 /** Phénotype : badge dont le titre s'affiche sous le pseudo (null pour l'enlever). */
 function mut_set_phenotype(string $userId, ?string $badgeId): ?string {
-    if (mut_lock($userId, 'mrk')) return 'Ce mutagène n\'est pas encore disponible.';
-    if ($badgeId !== null && !isset(mut_badges($userId)[$badgeId])) return 'Badge non obtenu.';
+    if (mut_lock($userId, 'mrk')) return __('laboratoire.mutagene_encore_disponible');
+    if ($badgeId !== null && !isset(mut_badges($userId)[$badgeId])) return __('laboratoire.badge_non_obtenu');
     db_execute('UPDATE users SET phenotype_badge = ? WHERE id = ?', [$badgeId, $userId]);
     return null;
 }
@@ -662,14 +663,14 @@ function mut_apply_to_engine(string $userId, string $type, array $muts, array $n
                 if ($side) $lessExplore++;
                 break;
             case 'scu':   // Génome de synthèse : un seul voisin, l'ADN réglé à la main
-                $neighbours = [['key' => 'synthetic', 'type' => $type, 'id' => 0, 'title' => 'Génome de synthèse',
+                $neighbours = [['key' => 'synthetic', 'type' => $type, 'id' => 0, 'title' => __('laboratoire.genome_synthese'),
                                 'dna' => $par['values'] ?? [], 'samples' => [], 'genres' => [], 'people' => null, 'like' => 10, 'w' => 1.0]];
                 $extra['synthetic'] = true;
                 break;
             case 'gen':   // Greffe de genre : le profil type du genre s'ajoute aux contenus aimés
                 $dna = mut_genre_dna($pool, (string)($par['opt'] ?? ''), $type);
                 if (count($dna) >= 4) {
-                    $graft = ['key' => 'graft', 'type' => $type, 'id' => 0, 'title' => 'Greffe : ' . ($par['opt'] ?? ''),
+                    $graft = ['key' => 'graft', 'type' => $type, 'id' => 0, 'title' => __('laboratoire.greffe') . ($par['opt'] ?? ''),
                               'dna' => $dna, 'samples' => [], 'genres' => [(string)$par['opt']], 'people' => null, 'like' => 10, 'w' => 1.0];
                     // poids comparable à un tiers des contenus aimés : le genre pèse sans tout écraser
                     $copies = max(1, (int)round(count(array_filter($neighbours, fn($n) => ($n['w'] ?? 0) > 0.3)) / 3));

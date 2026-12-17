@@ -45,7 +45,7 @@
             var close = document.createElement('button');
             close.type = 'button';
             close.className = 'adn-toast__close';
-            close.setAttribute('aria-label', 'Fermer');
+            close.setAttribute('aria-label', __('commun.fermer'));
             close.textContent = '×';
 
             el.appendChild(text);

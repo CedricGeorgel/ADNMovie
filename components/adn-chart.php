@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 require_once __DIR__ . '/../functions/criteria.php';
 /**
  * ADN-CHART.PHP — V6
@@ -115,11 +116,11 @@ function renderAdnChart(
         $nameH = htmlspecialchars($d['name'], ENT_QUOTES, 'UTF-8');
         $axis  = $d['neg'] . ' ↔ ' . $d['pos'];         // l'axe complet reste lisible au survol
         if (!$hasData || $val === null) {
-            $title = $d['name'] . ' (' . $axis . ') : pas encore de données';
+            $title = $d['name'] . ' (' . $axis . __('graphiques_adn.encore_donnees');
         } elseif ($lean === null) {
-            $title = $d['name'] . ' (' . $axis . ') : pas de penchant net';
+            $title = $d['name'] . ' (' . $axis . __('graphiques_adn.penchant_net');
         } else {
-            $title = $d['name'] . ' (' . $axis . ') : penche vers « ' . $d[$lean] . ' »';
+            $title = $d['name'] . ' (' . $axis . __('graphiques_adn.penche_vers') . $d[$lean] . ' »';
         }
         ?>
                 <div class="adn-row<?= $hasData ? '' : ' adn-row--nodata' ?>" title="<?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?>">
@@ -129,12 +130,12 @@ function renderAdnChart(
                         <?php /* Seule la borne choisie est écrite, dans la couleur de la barre de l'hélice (lavande = positif, ambre = négatif) */ ?>
                         <span class="adn-pole is-<?= $lean ?>"><?= htmlspecialchars($d[$lean], ENT_QUOTES, 'UTF-8') ?></span>
                         <?php elseif ($hasData && $val !== null): ?>
-                        <span class="adn-pole is-even">Équilibré</span>
+                        <span class="adn-pole is-even"><?= _h('commun.equilibre') ?></span>
                         <?php else: ?>
                         <span class="adn-pole is-even"><?= $nameH ?></span>
                         <?php endif; ?>
                     </span>
-                    <span class="adn-row-score"><?= $hasData && $pct !== null ? $fmtPct($pct) : 'Pas de données' ?></span>
+                    <span class="adn-row-score"><?= $hasData && $pct !== null ? $fmtPct($pct) : __('graphiques_adn.pas_de_donnees') ?></span>
                 </div>
         <?php
     };
@@ -151,7 +152,7 @@ function renderAdnChart(
 
             <!-- ── Colonne Série (gauche) ─────────────────────────────── -->
             <div class="adn-col adn-col--left">
-                <div class="adn-col-title">Série</div>
+                <div class="adn-col-title"><?= _h('commun.serie') ?></div>
                 <?php foreach ($KEYS as $key):
                     $renderRow($key, $serie[$key] ?? null, isset($stats_serie[$key]), $seriePcts[$key]);
                 endforeach; ?>
@@ -218,7 +219,7 @@ function renderAdnChart(
 
             <!-- ── Colonne Films (droite) ─────────────────────────────── -->
             <div class="adn-col adn-col--right">
-                <div class="adn-col-title">Films</div>
+                <div class="adn-col-title"><?= _h('commun.films') ?></div>
                 <?php foreach ($KEYS as $key):
                     $renderRow($key, $film[$key] ?? null, isset($stats_film[$key]), $filmPcts[$key]);
                 endforeach; ?>

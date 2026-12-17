@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API_RENTA_SUBSCRIPTIONS.PHP
  * Pour chaque abonnement actif de l'utilisateur :
@@ -17,7 +18,7 @@ require_once __DIR__ . '/../functions/renta_logic.php';
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Non connecté']);
+    echo json_encode(['success' => false, 'message' => __('commun.non_connecte')]);
     exit;
 }
 

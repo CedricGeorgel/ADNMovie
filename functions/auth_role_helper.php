@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/i18n.php';
 /**
  * FUNCTIONS/AUTH_ROLE_HELPER.PHP
  * Fonctions de vérification des rôles basées sur le champ `role` en BDD.
@@ -67,11 +68,11 @@ function require_role(string $minRole): void {
     if (!has_role($minRole)) {
         _log_access_attempt($minRole);
         http_response_code(403);
-        die('<div style="font-family:monospace;background:#0a0a0f;color:#f87171;padding:60px;text-align:center;">
-            <h2>Accès refusé</h2>
-            <p style="color:#64748b;">Rôle requis : ' . htmlspecialchars($minRole) . '</p>
-            <a href="index.php" style="color:#A7C7E7;">← Retour</a>
-        </div>');
+        die(('<div style="font-family:monospace;background:#0a0a0f;color:#f87171;padding:60px;text-align:center;">
+            <h2>' . _h('commun.acces_refuse') . '</h2>
+            <p style="color:#64748b;">' . _h('commun.role_requis') . ' ') . htmlspecialchars($minRole) . ('</p>
+            <a href="index.php" style="color:#A7C7E7;">' . _h('commun.retour') . '</a>
+        </div>'));
     }
 }
 
@@ -118,7 +119,7 @@ function user_is_symbiote(string $userId): bool {
 /** Badge doré « Symbiote », affiché à côté du badge de rôle. Vide si le membre n'est pas Symbiote. */
 function render_symbiote_badge(?array $user): string {
     if (empty($user['is_symbiote'])) return '';
-    return ' <span title="Soutient le projet" style="background:rgba(240,194,127,0.12);color:#f0c27f;border:1px solid rgba(240,194,127,0.35);padding:4px 10px;border-radius:6px;font-size:0.65rem;font-weight:800;text-transform:uppercase;letter-spacing:1px;">Symbiote</span>';
+    return (' <span title="' . _h('commun.soutient_projet') . '" style="background:rgba(240,194,127,0.12);color:#f0c27f;border:1px solid rgba(240,194,127,0.35);padding:4px 10px;border-radius:6px;font-size:0.65rem;font-weight:800;text-transform:uppercase;letter-spacing:1px;">' . _h('commun.symbiote') . '</span>');
 }
 
 /**
@@ -127,10 +128,10 @@ function render_symbiote_badge(?array $user): string {
  */
 function role_shield_html(string $role): string {
     if ($role === 'admin' || $role === 'superadmin') {
-        return '<span title="Administrateur" style="color:#f87171;font-size:0.75em;margin-left:4px;line-height:1;vertical-align:middle;">🛡</span>';
+        return ('<span title="' . _h('commun.administrateur') . '" style="color:#f87171;font-size:0.75em;margin-left:4px;line-height:1;vertical-align:middle;">🛡</span>');
     }
     if ($role === 'moderator') {
-        return '<span title="Modérateur" style="color:#6ee7b7;font-size:0.75em;margin-left:4px;line-height:1;vertical-align:middle;">🛡</span>';
+        return ('<span title="' . _h('commun.moderateur') . '" style="color:#6ee7b7;font-size:0.75em;margin-left:4px;line-height:1;vertical-align:middle;">🛡</span>');
     }
     return '';
 }

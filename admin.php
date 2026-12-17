@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/functions/i18n.php';
 error_reporting(E_ALL);
 ini_set('display_errors', 0);
 ini_set('log_errors', 1);
@@ -80,8 +81,9 @@ $accessAttempts = db_fetch_all(
 $userActivity = array_column($activityRows, 'cnt', 'user_id');
 ?>
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= i18n_lang() ?>">
 <head>
+    <?php i18n_head(); ?>
     <meta charset="UTF-8">
     <title>Centre de commande · ADN Movie</title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">

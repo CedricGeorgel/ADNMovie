@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API/API_RATE_EPISODE.PHP — Notation d'un épisode TV
  *
@@ -19,7 +20,7 @@ require_once __DIR__ . '/../functions/notifications_logic.php';
 require_once __DIR__ . '/../functions/badges.php';
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Non connecté']);
+    echo json_encode(['success' => false, 'message' => __('commun.non_connecte')]);
     exit;
 }
 
@@ -33,20 +34,20 @@ $episodeNumber = (int)($_POST['episode_number'] ?? 0);
 $totalEpisodes = (int)($_POST['total_episodes'] ?? 0); // envoyé par fiche.php
 
 if (!$seriesId) {
-    echo json_encode(['success' => false, 'message' => 'ID Série manquant']);
+    echo json_encode(['success' => false, 'message' => __('notation.id_serie_manquant')]);
     exit;
 }
 // Identifiant interne envoyé par la fiche : la série doit exister, on n'en crée jamais ici
 if (!db_fetch_one('SELECT 1 FROM series WHERE id = ?', [$seriesId])) {
-    echo json_encode(['success' => false, 'message' => 'Série introuvable']);
+    echo json_encode(['success' => false, 'message' => __('notation.serie_introuvable')]);
     exit;
 }
 if ($seasonNumber <= 0) {
-    echo json_encode(['success' => false, 'message' => 'Numéro de saison invalide']);
+    echo json_encode(['success' => false, 'message' => __('notation.numero_saison_invalide')]);
     exit;
 }
 if ($episodeNumber <= 0) {
-    echo json_encode(['success' => false, 'message' => 'Numéro d\'épisode invalide']);
+    echo json_encode(['success' => false, 'message' => __('notation.numero_episode_invalide')]);
     exit;
 }
 

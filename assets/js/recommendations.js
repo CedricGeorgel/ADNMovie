@@ -23,7 +23,7 @@ initRecoLoader('series');
 
 // ── Skip d'une reco ───────────────────────────────────────────────────────────
 function skipReco(movieId, btn) {
-    if (!confirm('Écarter ce spécimen de votre profil ?')) return;
+    if (!confirm(__('sequencage.ecarter_specimen_profil'))) return;
 
     fetch('api/api_skip_reco.php', {
         method: 'POST',
@@ -54,7 +54,7 @@ function recoRefresh(type) {
     );
     if (btn) {
         btn.disabled     = true;
-        btn.textContent  = '↺ Recalibrage…';
+        btn.textContent  = __('sequencage.recalibrage');
         btn.style.opacity = '0.5';
     }
 
@@ -68,7 +68,7 @@ function recoRefresh(type) {
         if (!data.success) {
             if (btn) {
                 btn.disabled      = false;
-                btn.textContent   = '↺ ' + (data.message || 'Erreur');
+                btn.textContent   = '↺ ' + (data.message || __('sequencage.erreur'));
                 btn.style.opacity = '0.4';
             }
             return;
@@ -79,7 +79,7 @@ function recoRefresh(type) {
     .catch(function () {
         if (btn) {
             btn.disabled     = false;
-            btn.textContent  = '↺ Erreur réseau';
+            btn.textContent  = __('sequencage.erreur_reseau');
             btn.style.opacity = '0.4';
         }
     });

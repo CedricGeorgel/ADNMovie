@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * COMPONENTS/SIGNAL-BTN.PHP
  *
@@ -15,8 +16,8 @@ function renderSignalBtn(string $entityType, int $entityId, bool $isLoggedIn = t
     <button
         class="signal-btn"
         onclick="openSignal('<?= $entityType ?>', <?= $entityId ?>)"
-        title="Signaler ce contenu"
-        aria-label="Signaler">
+        title="<?= _h('signalement.signaler_contenu') ?>"
+        aria-label="<?= _h('signalement.signaler') ?>">
         ⚑
     </button>
     <?php
@@ -43,16 +44,17 @@ function renderSignalModal(): void {
                 font-size:1.1rem; cursor:pointer; line-height:1;">&times;</button>
 
             <h4 style="font-size:0.75rem;font-weight:800;letter-spacing:2px;color:var(--text-dim);text-transform:uppercase;margin:0 0 18px 0;">
-                Signaler un contenu
+                <?= _h('signalement.signaler_contenu_2') ?>
+
             </h4>
 
             <div id="signalReasons" style="display:flex;flex-direction:column;gap:8px;">
                 <?php
                 $reasons = [
-                    'inappropriate' => 'Contenu inapproprié / offensant',
-                    'spam'          => 'Spam ou hors-sujet',
-                    'wrong_info'    => 'Informations incorrectes',
-                    'other'         => 'Autre',
+                    'inappropriate' => __('signalement.contenu_inapproprie_offensant'),
+                    'spam'          => __('signalement.spam_hors_sujet'),
+                    'wrong_info'    => __('signalement.informations_incorrectes'),
+                    'other'         => __('signalement.autre'),
                 ];
                 foreach ($reasons as $key => $label):
                 ?>
@@ -75,8 +77,8 @@ function renderSignalModal(): void {
             <div id="signalConfirm" style="display:none;text-align:center;padding:20px 0 8px;">
                 <div style="font-size:1.4rem;margin-bottom:10px;">✓</div>
                 <p style="font-size:0.82rem;color:var(--text-muted);margin:0;">
-                    Signalement transmis.<br>
-                    <span style="font-size:0.72rem;color:var(--text-dim);">Les modérateurs vont examiner ce contenu.</span>
+                    <?= _h('signalement.signalement_transmis') ?><br>
+                    <span style="font-size:0.72rem;color:var(--text-dim);"><?= _h('signalement.moderateurs_vont_examiner_contenu') ?></span>
                 </p>
             </div>
         </div>

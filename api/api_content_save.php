@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API_CONTENT_SAVE.PHP
  * Crée ou met à jour un contenu utilisateur (liste ou critique).
@@ -19,7 +20,7 @@ require_once __DIR__ . '/../functions/core_db.php';
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Non connecté']); exit;
+    echo json_encode(['success' => false, 'message' => __('commun.non_connecte')]); exit;
 }
 
 $userId = $_SESSION['user_id'];
@@ -31,7 +32,7 @@ $body  = trim($_POST['body']  ?? '');
 $isPublic = isset($_POST['is_public']) ? (int)(bool)$_POST['is_public'] : 1;
 
 if (!in_array($type, ['list', 'critique', 'guide'], true) || $title === '') {
-    echo json_encode(['success' => false, 'message' => 'Données invalides']); exit;
+    echo json_encode(['success' => false, 'message' => __('commun.donnees_invalides')]); exit;
 }
 
 $items = [];
@@ -46,7 +47,7 @@ $contentId = isset($_POST['id']) ? (int)$_POST['id'] : 0;
 if ($contentId) {
     $existing = db_fetch_one('SELECT id, user_id FROM user_content WHERE id = ?', [$contentId]);
     if (!$existing || $existing['user_id'] !== $userId) {
-        echo json_encode(['success' => false, 'message' => 'Accès refusé']); exit;
+        echo json_encode(['success' => false, 'message' => __('commun.acces_refuse')]); exit;
     }
 
     db_execute(

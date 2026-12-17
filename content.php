@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/functions/i18n.php';
 /**
  * CONTENT.PHP — Affichage d'une liste ou critique utilisateur
  * URL : content.php?slug=mon-top-kubrick
@@ -34,7 +35,7 @@ if (!$content['is_public'] && !$isOwner) {
     $authorPrivacy = db_fetch_one('SELECT privacy_settings FROM users WHERE id = ?', [$content['user_id']]);
     $privacy = json_decode($authorPrivacy['privacy_settings'] ?? '{}', true) ?: [];
     if (($privacy['content_public'] ?? true) === false) {
-        die('<div style="text-align:center;padding:80px;color:var(--text-dim);">🔒 Ce contenu est privé.</div>');
+        die(('<div style="text-align:center;padding:80px;color:var(--text-dim);">' . _h('archive.contenu_prive') . '</div>'));
     }
 }
 
@@ -55,11 +56,12 @@ $typeLabel = match($content['type']) { 'list' => 'LISTE', 'guide' => 'GUIDE', de
 $typeColor = match($content['type']) { 'list' => 'var(--pastel-blue)', 'guide' => '#A7C7E7', default => 'var(--color-amber)' };
 ?>
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= i18n_lang() ?>">
 <head>
+    <?php i18n_head(); ?>
     <meta charset="UTF-8">
     <?php
-    $ogPageTitle = h($content['title']) . ' — ' . $typeLabel . ' · ADN Movie';
+    $ogPageTitle = h($content['title']) . ' — ' . $typeLabel . __('commun.titre_onglet_2');
     $ogDesc      = h(mb_substr(strip_tags($content['body'] ?? ''), 0, 155));
     $ogImg       = (!empty($items[0]['poster']) && str_starts_with($items[0]['poster'], 'http'))
         ? h($items[0]['poster'])
@@ -103,7 +105,7 @@ $typeColor = match($content['type']) { 'list' => 'var(--pastel-blue)', 'guide' =
             </span>
 
             <h1 class="content-title"><?= h($content['title']) ?></h1>
-            <p style="font-size:0.65rem;color:var(--text-dim);font-family:monospace;margin:2px 0 10px;letter-spacing:0.5px;">Archive #<?= (int)$content['id'] ?></p>
+            <p style="font-size:0.65rem;color:var(--text-dim);font-family:monospace;margin:2px 0 10px;letter-spacing:0.5px;"><?= _h('archive.archive', ['content' => (int)$content['id']]) ?></p>
 
             <div class="content-author">
                 <?php
@@ -120,7 +122,7 @@ $typeColor = match($content['type']) { 'list' => 'var(--pastel-blue)', 'guide' =
                 <span style="opacity:0.4;">·</span>
                 <span><?= date('d/m/Y', strtotime($content['created_at'])) ?></span>
                 <?php if ($content['updated_at'] !== $content['created_at']): ?>
-                    <span style="opacity:0.4;">· modifié le <?= date('d/m/Y', strtotime($content['updated_at'])) ?></span>
+                    <span style="opacity:0.4;"><?= _h('archive.modifie_le', ['content' => date('d/m/Y', strtotime($content['updated_at']))]) ?></span>
                 <?php endif; ?>
                 <?php if ($currentUser && !$isOwner): ?>
                     <span style="opacity:0.4;">·</span>
@@ -135,13 +137,14 @@ $typeColor = match($content['type']) { 'list' => 'var(--pastel-blue)', 'guide' =
             <div class="content-actions">
                 <?php if ($isOwner): ?>
                 <a href="content-edit.php?id=<?= (int)$content['id'] ?>" class="btn-base" style="font-size:0.7rem;padding:7px 14px;">
-                    ✏️ Modifier
+                    <?= _h('archive.modifier') ?>
+
                 </a>
                 <?php endif; ?>
                 <button onclick="deleteContent(<?= (int)$content['id'] ?>)"
                         class="btn-base"
                         style="font-size:0.7rem;padding:7px 14px;color:var(--danger);border-color:rgba(255,77,77,0.3);">
-                    <?= $isMod && !$isOwner ? '[Purger]' : 'Supprimer' ?>
+                    <?= $isMod && !$isOwner ? '[Purger]' : __('archive.supprimer') ?>
                 </button>
             </div>
             <?php endif; ?>
@@ -155,8 +158,7 @@ $typeColor = match($content['type']) { 'list' => 'var(--pastel-blue)', 'guide' =
         <?php if ($content['type'] === 'list' && !empty($items)): ?>
         <section class="content-items-list">
             <h3 style="font-size:0.75rem;letter-spacing:2px;color:var(--text-dim);margin-bottom:0;">
-                SÉLECTION · <?= count($items) ?> FILM<?= count($items) > 1 ? 'S' : '' ?>
-            </h3>
+                <?= _h('archive.selection_film', ['items' => count($items), 'items2' => count($items) > 1 ? 'S' : '']) ?>            </h3>
             <?php foreach ($items as $i => $item): ?>
             <div class="content-item-row">
                 <div class="content-item-rank"><?= $i + 1 ?></div>

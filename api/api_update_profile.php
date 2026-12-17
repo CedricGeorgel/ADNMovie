@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API_UPDATE_PROFILE.PHP
  * Mise à jour du pseudo, de la description narrative et de l'avatar.
@@ -12,7 +13,7 @@ require_once __DIR__ . '/../functions/badges.php';
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Non connecté']);
+    echo json_encode(['success' => false, 'message' => __('commun.non_connecte')]);
     exit;
 }
 
@@ -22,7 +23,7 @@ $newDescription = trim($_POST['description'] ?? '');
 $avatarB64      = $_POST['avatar_base64'] ?? '';
 
 if (empty($newUsername)) {
-    echo json_encode(['success' => false, 'message' => 'Le pseudo ne peut pas être vide.']);
+    echo json_encode(['success' => false, 'message' => __('profil.pseudo_peut_etre_vide')]);
     exit;
 }
 
@@ -30,7 +31,7 @@ if (empty($newUsername)) {
 ensure_identity_flags();
 $user = db_fetch_one('SELECT id, avatar, description FROM users WHERE id = ?', [$userId]);
 if (!$user) {
-    echo json_encode(['success' => false, 'message' => 'Profil introuvable.']);
+    echo json_encode(['success' => false, 'message' => __('profil.profil_introuvable')]);
     exit;
 }
 
@@ -79,12 +80,12 @@ $avatarEdited = false;
 if (!empty($avatarB64)) {
     $raw = decode_base64_image($avatarB64);
     if (!$raw) {
-        echo json_encode(['success' => false, 'message' => 'Avatar invalide ou trop lourd (max 8 Mo).']);
+        echo json_encode(['success' => false, 'message' => __('profil.avatar_invalide_trop_lourd_max_8_mo')]);
         exit;
     }
     $jpeg = resize_image_jpeg($raw, 256, 256);
     if (!$jpeg) {
-        echo json_encode(['success' => false, 'message' => 'Format d\'image non reconnu.']);
+        echo json_encode(['success' => false, 'message' => __('profil.format_image_non_reconnu')]);
         exit;
     }
     $avatarDir = __DIR__ . '/../assets/avatars/';

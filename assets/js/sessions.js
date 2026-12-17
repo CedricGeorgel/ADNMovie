@@ -3,7 +3,7 @@
  */
 
 function removeProposal(movieId, roomId) {
-    if (!confirm("Retirer ce film du scrutin ?")) return;
+    if (!confirm(__('seance.retirer_film_scrutin'))) return;
     fetch('api/api_room_manage.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -12,7 +12,7 @@ function removeProposal(movieId, roomId) {
     .then(res => res.json())
     .then(data => {
         if (data.success) location.reload();
-        else adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.');
+        else adnToast(data.message || __('commun.erreur_survenue_veuillez_reessayer'));
     });
 }
 
@@ -24,7 +24,7 @@ function joinRoomByCode() {
     const code = codeInput.value.trim().toUpperCase(); 
 
     if (!code) {
-        return adnToast("Veuillez saisir un code de séance valide.");
+        return adnToast(__('seance.veuillez_saisir_seance_valide'));
     }
 
     fetch('api/api_room_manage.php', {
@@ -37,7 +37,7 @@ function joinRoomByCode() {
         if (data.success) {
             window.location.href = 'session.php?id=' + code;
         } else {
-            adnToast(data.message || "Code invalide ou accès refusé.");
+            adnToast(data.message || __('seance.invalide_acces_refuse'));
         }
     })
     .catch(err => console.error("Erreur réseau critique:", err));
@@ -53,7 +53,7 @@ function proposeMovie(movieId, roomId) {
     .then(res => res.json())
     .then(data => {
         if(data.success) location.reload();
-        else adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.');
+        else adnToast(data.message || __('commun.erreur_survenue_veuillez_reessayer'));
     });
 }
 
@@ -89,13 +89,13 @@ function openCreateEventModal() {
 
     let options = '';
     proposedMovies.forEach(movie => {
-        options += `<option value="${movie.id}">${movie.title} (${movie.votes} votes)</option>`;
+        options += `<option value="${movie.id}">${__('seance.votes', {title: movie.title, votes: movie.votes})}</option>`;
     });
 
     modal.innerHTML = `
         <div class="modal-content">
             <button class="modal-close" onclick="closeModal('eventModal')">&times;</button>
-            <h3>CRÉER UN ÉVÈNEMENT</h3>
+            <h3>${__('seance.creer_evenement_2')}</h3>
             <form id="eventForm" class="event-form-grid" onsubmit="submitEvent(); return false;">
                 <input type="hidden" name="room_id" value="${roomId}">
                 <div class="field-group">
@@ -103,7 +103,7 @@ function openCreateEventModal() {
                     <select name="movie_id" class="input-room-create">${options}</select>
                 </div>
                 <div class="field-group">
-                    <label>DATE & HEURE</label>
+                    <label>${__('seance.date_heure')}</label>
                     <div style="display:flex; gap:10px;">
                         <input type="date" name="date" class="input-room-create" required>
                         <input type="time" name="time" class="input-room-create" required>
@@ -111,10 +111,10 @@ function openCreateEventModal() {
                 </div>
                 <div class="field-group">
                     <label>LIEU</label>
-                    <input type="text" name="location" placeholder="Chez Marc..." class="input-room-create">
+                    <input type="text" name="location" placeholder="${__('seance.chez_marc')}" class="input-room-create">
                 </div>
                 <div class="modal-actions">
-                    <button type="submit" class="btn-base active">Lancer l'invitation</button>
+                    <button type="submit" class="btn-base active">${__('seance.lancer_invitation')}</button>
                 </div>
             </form>
         </div>`;
@@ -140,7 +140,7 @@ function submitEvent() {
     .then(res => res.json())
     .then(data => {
         if(data.success) location.reload();
-        else adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.');
+        else adnToast(data.message || __('commun.erreur_survenue_veuillez_reessayer'));
     });
 }
 
@@ -174,8 +174,8 @@ function openManageMembersModal() {
                         <span style="font-weight:bold; color:var(--text);">${escSession(username)}</span>
                     </div>
                     <div style="display:flex; gap:10px;">
-                        <button onclick="executeRoomAction('kick', '${escSession(userId)}')" class="btn-base" style="padding:5px 15px; font-size:0.8rem;">Exclure</button>
-                        <button onclick="executeRoomAction('ban', '${escSession(userId)}')" class="btn-base" style="padding:5px 15px; font-size:0.8rem; background:var(--red); color:white;">Bannir</button>
+                        <button onclick="executeRoomAction('kick', '${escSession(userId)}')" class="btn-base" style="padding:5px 15px; font-size:0.8rem;">${__('seance.exclure')}</button>
+                        <button onclick="executeRoomAction('ban', '${escSession(userId)}')" class="btn-base" style="padding:5px 15px; font-size:0.8rem; background:var(--red); color:white;">${__('seance.bannir')}</button>
                     </div>
                 </li>`;
         }
@@ -186,12 +186,12 @@ function openManageMembersModal() {
     modal.innerHTML = `
         <div class="modal-content">
             <button class="modal-close" onclick="closeModal('manageMembersModal')">&times;</button>
-            <h3 style="margin-bottom: 20px;">GÉRER LA SÉANCE</h3>
+            <h3 style="margin-bottom: 20px;">${__('seance.gerer_seance')}</h3>
 
-            ${memberNodes.length > 1 ? membersListHtml : '<p style="color:var(--text-dim); margin-bottom:20px;">Vous êtes actuellement le seul spécimen de cette séance.</p>'}
+            ${memberNodes.length > 1 ? membersListHtml : ('<p style="color:var(--text-dim); margin-bottom:20px;">' + __('seance.etes_actuellement_seul_specimen') + '</p>')}
 
             <div style="margin-top: 30px; padding-top: 20px; border-top: 1px dashed var(--border);">
-                <button onclick="executeRoomAction('close')" class="btn-base" style="width:100%; background:darkred; color:white; font-weight:bold;">Clôturer définitivement la séance</button>
+                <button onclick="executeRoomAction('close')" class="btn-base" style="width:100%; background:darkred; color:white; font-weight:bold;">${__('seance.cloturer_definitivement_seance')}</button>
             </div>
         </div>
     `;
@@ -204,9 +204,9 @@ function executeRoomAction(action, targetId = '') {
     let message = "";
 
     // Validation des doutes et sécurisation de l'action
-    if (action === 'kick') message = "Êtes-vous certain de vouloir exclure ce spécimen ?";
-    if (action === 'ban') message = "Bannir ce spécimen lui interdira de revenir. Confirmer ?";
-    if (action === 'close') message = "ATTENTION : Clôturer la séance est irréversible. Tout le monde sera expulsé. Continuer ?";
+    if (action === 'kick') message = __('seance.etes_certain_vouloir_exclure');
+    if (action === 'ban') message = __('seance.bannir_specimen_lui_interdira');
+    if (action === 'close') message = __('seance.attention_cloturer_seance');
 
     if (!confirm(message)) return;
 
@@ -224,7 +224,7 @@ function executeRoomAction(action, targetId = '') {
                 location.reload(); // Rechargement brutal mais efficace
             }
         } else {
-            adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.');
+            adnToast(data.message || __('commun.erreur_survenue_veuillez_reessayer'));
         }
     })
     .catch(err => console.error("Erreur réseau critique:", err));
@@ -242,7 +242,7 @@ function toggleEventAttendance(eventId) {
     .then(res => res.json())
     .then(data => {
         if (data.success) location.reload();
-        else adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.');
+        else adnToast(data.message || __('commun.erreur_survenue_veuillez_reessayer'));
     })
     .catch(err => console.error("Erreur toggleEventAttendance:", err));
 }
@@ -251,7 +251,7 @@ function toggleEventAttendance(eventId) {
  * Supprime un événement (hôte uniquement)
  */
 function deleteEvent(eventId, roomId) {
-    if (!confirm("Supprimer cet événement définitivement ?")) return;
+    if (!confirm(__('seance.supprimer_cet_evenement'))) return;
     fetch('api/api_room_manage.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -260,7 +260,7 @@ function deleteEvent(eventId, roomId) {
     .then(res => res.json())
     .then(data => {
         if (data.success) window.location.href = 'session.php?id=' + roomId;
-        else adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.');
+        else adnToast(data.message || __('commun.erreur_survenue_veuillez_reessayer'));
     })
     .catch(err => console.error("Erreur deleteEvent:", err));
 }
@@ -313,7 +313,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     resultsOverlay.innerHTML = results.map(m => {
                         // Compatibilité avec différentes structures retournées par search_movies_hybrid()
                         const id       = m.tmdb_id || m.id || '';
-                        const title    = m.title || m.name || 'Titre inconnu';
+                        const title    = m.title || m.name || __('seance.titre_inconnu');
                         const poster   = m.poster || m.poster_path || m.image || 'assets/no-poster.svg';
                         const year     = m.year || m.release_year || (m.release_date ? m.release_date.substring(0,4) : '');
                         const director = m.director ? ` · ${m.director}` : '';
@@ -332,7 +332,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         item.onclick = () => proposeMovie(item.dataset.id, roomId);
                     });
                 } else {
-                    resultsOverlay.innerHTML = '<div style="padding:15px; font-size:0.75rem; color:var(--text-dim);">Aucun résultat trouvé.</div>';
+                    resultsOverlay.innerHTML = ('<div style="padding:15px; font-size:0.75rem; color:var(--text-dim);">' + __('seance.aucun_resultat_trouve') + '</div>');
                     resultsOverlay.style.display = 'block';
                 }
             } catch (err) {

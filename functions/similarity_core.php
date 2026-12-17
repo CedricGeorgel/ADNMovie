@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/i18n.php';
 /**
  * SIMILARITY_CORE.PHP
  * Moteur de similarité « Dans le même genre » — fonctions PURES (aucun accès BDD/réseau),
@@ -915,13 +916,13 @@ function reco_sequencing_progress(array $neighbours, ?array $axisCounts = null):
     }
 
     if ($deceptions < 3) {
-        $nudge = "Notez aussi vos déceptions : le Séquenceur apprend autant de ce qui vous a déplu que de vos coups de cœur.";
+        $nudge = __('sequencage.notez_aussi_deceptions_sequenceur');
     } elseif ($next && $toNext !== null) {
-        $nudge = sprintf("Encore %d analyse%s pour atteindre « %s ».", $toNext, $toNext > 1 ? 's' : '', $next[1]);
+        $nudge = sprintf(__('sequencage.encore_analyse_atteindre'), $toNext, $toNext > 1 ? 's' : '', $next[1]);
     } elseif ($next) {
-        $nudge = "Notez aussi vos déceptions : c'est ce qui affine le plus votre séquence.";
+        $nudge = __('sequencage.notez_aussi_deceptions_affine_plus');
     } else {
-        $nudge = "Votre séquence est complète. Chaque analyse en affine encore les nuances.";
+        $nudge = __('sequencage.sequence_complete_chaque_analyse');
     }
 
     $axesDone    = $axisCounts === null ? RECO_UNLOCK_AXES : count(array_filter($axisCounts, fn($v) => $v > 0));

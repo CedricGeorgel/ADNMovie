@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/functions/i18n.php';
 require_once 'functions/utils.php';
 require_once 'components/header.php';
 require_once 'components/nav.php';
@@ -12,16 +13,17 @@ $lastUpdate  = '4 mai 2026';
 $email       = LEGAL_CONTACT_EMAIL;
 ?>
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= i18n_lang() ?>">
 <head>
+    <?php i18n_head(); ?>
     <meta charset="UTF-8">
-    <title>Mentions légales · ADN Movie</title>
+    <title><?= _h('mentions_legales.titre_onglet_mentions_legales') ?></title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">
     <meta property="og:site_name" content="ADN Movie">
     <meta property="og:type" content="website">
     <meta property="og:title" content="ADN Movie">
-    <meta property="og:description" content="Découvrez vos résonances cinématographiques">
+    <meta property="og:description" content="<?= _h('commun.decouvrez_resonances') ?>">
     <meta property="og:image" content="https://adnmovie.fr/assets/Icons/Named_logo1.png">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:image" content="https://adnmovie.fr/assets/Icons/Named_logo1.png">
@@ -37,15 +39,18 @@ $email       = LEGAL_CONTACT_EMAIL;
         <nav class="legal-tabs">
             <a href="legal.php?tab=cgu"
                class="legal-tab <?= $tab === 'cgu' ? 'active' : '' ?>">
-               CGU
+               <?= _h('mentions_legales.cgu') ?>
+
             </a>
             <a href="legal.php?tab=confidentialite"
                class="legal-tab <?= $tab === 'confidentialite' ? 'active' : '' ?>">
-               Confidentialité &amp; RGPD
+               <?= _h('mentions_legales.confidentialite_rgpd') ?>
+
             </a>
             <a href="legal.php?tab=cookies"
                class="legal-tab <?= $tab === 'cookies' ? 'active' : '' ?>">
-               Cookies
+               <?= _h('mentions_legales.cookies') ?>
+
             </a>
         </nav>
 
@@ -54,74 +59,74 @@ $email       = LEGAL_CONTACT_EMAIL;
         <!-- ═══════════════════════════════════════════════════════════════ -->
         <section class="legal-section <?= $tab === 'cgu' ? 'active' : '' ?>">
 
-            <h1 class="legal-h1">Conditions Générales d'Utilisation</h1>
-            <p class="legal-meta">Dernière mise à jour : <?= $lastUpdate ?></p>
+            <h1 class="legal-h1"><?= _h('mentions_legales.conditions_generales_utilisation') ?></h1>
+            <p class="legal-meta"><?= _h('mentions_legales.derniere_mise_jour', ['lastUpdate' => $lastUpdate]) ?></p>
 
             <div class="legal-article">
-                <h2>Art. 1 — Présentation du service</h2>
-                <p>ADN Movie (accessible à l'adresse <strong>adnmovie.fr</strong>) est une plateforme de découverte et de recommandation cinématographique éditée par <strong>Cédric Georgel</strong>, particulier domicilié à Strasbourg, France.</p>
-                <p>Le service permet à ses utilisateurs de noter des films selon plusieurs critères, de générer un profil cinématographique personnel (« ADN »), de recevoir des recommandations personnalisées et de partager des séances de visionnage avec d'autres membres.</p>
-                <p>Contact : <a href="mailto:<?= h($email) ?>" class="legal-link"><?= h($email) ?></a></p>
+                <h2><?= _h('mentions_legales.art_1_presentation_service') ?></h2>
+                <p><?= __('mentions_legales.adn_movie_accessible_adresse') ?></p>
+                <p><?= _h('mentions_legales.service_permet_utilisateurs_noter') ?></p>
+                <p><?= __('mentions_legales.contact', ['a' => ('<a href="mailto:' . (h($email)) . '" class="legal-link">'), 'email' => h($email), '/a' => '</a>']) ?></p>
             </div>
 
             <div class="legal-article">
-                <h2>Art. 2 — Accès et inscription</h2>
-                <p>L'accès au service est conditionné à la création d'un compte via un fournisseur d'identité tiers (Discord ou Google). En vous connectant, vous acceptez sans réserve les présentes CGU ainsi que les conditions d'utilisation du fournisseur d'identité choisi.</p>
-                <p><strong>Âge minimum :</strong> L'utilisation du service est ouverte à toute personne âgée d'au moins 13 ans. Les utilisateurs de moins de 16 ans doivent avoir obtenu l'accord de leur représentant légal pour utiliser le service et pour le traitement de leurs données personnelles, conformément au RGPD.</p>
-                <p>En vous inscrivant, vous déclarez avoir pris connaissance des présentes CGU et les accepter.</p>
+                <h2><?= _h('mentions_legales.art_2_acces_inscription') ?></h2>
+                <p><?= _h('mentions_legales.acces_service_conditionne_creation') ?></p>
+                <p><?= __('mentions_legales.age_minimum_utilisation_service') ?></p>
+                <p><?= _h('mentions_legales.inscrivant_declarez_avoir_pris') ?></p>
             </div>
 
             <div class="legal-article">
-                <h2>Art. 3 — Utilisation du service</h2>
-                <p>En utilisant ADN Movie, vous vous engagez à :</p>
+                <h2><?= _h('mentions_legales.art_3_utilisation_service') ?></h2>
+                <p><?= _h('mentions_legales.utilisant_adn_movie_engagez') ?></p>
                 <ul>
-                    <li>Ne pas publier de contenus illicites, injurieux, diffamatoires, à caractère haineux, ou portant atteinte à des droits de tiers.</li>
-                    <li>Ne pas usurper l'identité d'une autre personne.</li>
-                    <li>Ne pas tenter d'accéder à des fonctionnalités ou données auxquelles vous n'avez pas accès.</li>
-                    <li>Ne pas utiliser le service à des fins commerciales sans accord préalable.</li>
-                    <li>Ne pas automatiser l'accès au service (bots, scrapers) sans autorisation écrite.</li>
+                    <li><?= _h('mentions_legales.publier_contenus_illicites_injurieux') ?></li>
+                    <li><?= _h('mentions_legales.usurper_identite_autre_personne') ?></li>
+                    <li><?= _h('mentions_legales.tenter_acceder_fonctionnalites') ?></li>
+                    <li><?= _h('mentions_legales.utiliser_service_fins_commerciales') ?></li>
+                    <li><?= _h('mentions_legales.automatiser_acces_service_bots') ?></li>
                 </ul>
-                <p>Tout manquement à ces règles peut entraîner la suspension ou la suppression immédiate de votre compte.</p>
+                <p><?= _h('mentions_legales.tout_manquement_regles_peut') ?></p>
             </div>
 
             <div class="legal-article">
-                <h2>Art. 4 — Contenus publiés par les utilisateurs</h2>
-                <p>Vous restez propriétaire des contenus que vous publiez (listes, critiques, commentaires). En les publiant sur ADN Movie, vous accordez à Cédric Georgel une licence non exclusive, gratuite et mondiale pour les afficher, reproduire et distribuer dans le cadre du fonctionnement du service.</p>
-                <p>ADN Movie se réserve le droit de modérer, censurer ou supprimer tout contenu contraire aux présentes CGU, sans préavis ni indemnité.</p>
-                <p>Les données cinématographiques (fiches films, synopsis, affiches) proviennent de <strong>The Movie Database (TMDB)</strong>. ADN Movie ne revendique aucun droit sur ces données. <em>This product uses the TMDB API but is not endorsed or certified by TMDB.</em></p>
+                <h2><?= _h('mentions_legales.art_4_contenus_publies_utilisateurs') ?></h2>
+                <p><?= _h('mentions_legales.restez_proprietaire_contenus_publiez') ?></p>
+                <p><?= _h('mentions_legales.adn_movie_reserve_droit_moderer') ?></p>
+                <p><?= __('mentions_legales.donnees_cinematographiques_fiches') ?></p>
             </div>
 
             <div class="legal-article">
-                <h2>Art. 5 — Propriété intellectuelle</h2>
-                <p>L'ensemble du service — code source, interface, logo, design, algorithme ADN — est la propriété exclusive de Cédric Georgel et est protégé par le droit d'auteur.</p>
-                <p>Toute reproduction, copie ou exploitation, partielle ou totale, sans autorisation écrite préalable est interdite.</p>
+                <h2><?= _h('mentions_legales.art_5_propriete_intellectuelle') ?></h2>
+                <p><?= _h('mentions_legales.ensemble_service_source_interface') ?></p>
+                <p><?= _h('mentions_legales.toute_reproduction_copie') ?></p>
             </div>
 
             <div class="legal-article">
-                <h2>Art. 6 — Limitation de responsabilité</h2>
-                <p>ADN Movie est un service fourni en l'état, sans garantie de disponibilité permanente. Cédric Georgel ne saurait être tenu responsable :</p>
+                <h2><?= _h('mentions_legales.art_6_limitation_responsabilite') ?></h2>
+                <p><?= _h('mentions_legales.adn_movie_service_fourni_etat') ?></p>
                 <ul>
                     <li>des interruptions ou dysfonctionnements du service ;</li>
                     <li>des dommages directs ou indirects résultant de l'utilisation ou de l'impossibilité d'utiliser le service ;</li>
                     <li>des contenus publiés par les utilisateurs ;</li>
-                    <li>des services tiers accessibles via le service (Discord, Google, TMDB).</li>
+                    <li><?= _h('mentions_legales.services_tiers_accessibles_via') ?></li>
                 </ul>
             </div>
 
             <div class="legal-article">
-                <h2>Art. 8 — Suspension et suppression de compte</h2>
-                <p>Vous pouvez demander la suppression de votre compte à tout moment en contactant <a href="mailto:<?= h($email) ?>" class="legal-link"><?= h($email) ?></a>. La suppression entraîne l'anonymisation de vos données personnelles (votre pseudo et votre email sont effacés, vos contributions deviennent anonymes).</p>
-                <p>ADN Movie se réserve le droit de suspendre ou supprimer tout compte en cas de violation des présentes CGU, sans préavis.</p>
+                <h2><?= _h('mentions_legales.art_8_suspension_suppression_compte') ?></h2>
+                <p><?= __('mentions_legales.pouvez_demander_suppression_compte', ['a' => ('<a href="mailto:' . (h($email)) . '" class="legal-link">'), 'email' => h($email), '/a' => '</a>']) ?></p>
+                <p><?= _h('mentions_legales.adn_movie_reserve_droit_suspendre') ?></p>
             </div>
 
             <div class="legal-article">
-                <h2>Art. 9 — Modifications des CGU</h2>
-                <p>Les présentes CGU peuvent être modifiées à tout moment. Les modifications entrent en vigueur dès leur publication sur cette page. En continuant à utiliser le service après modification, vous acceptez les nouvelles CGU.</p>
+                <h2><?= _h('mentions_legales.art_9_modifications_cgu') ?></h2>
+                <p><?= _h('mentions_legales.presentes_cgu_peuvent_etre_modifiees') ?></p>
             </div>
 
             <div class="legal-article">
-                <h2>Art. 10 — Droit applicable</h2>
-                <p>Les présentes CGU sont soumises au droit français. En cas de litige, et à défaut de résolution amiable, les tribunaux compétents de Strasbourg seront saisis.</p>
+                <h2><?= _h('mentions_legales.art_10_droit_applicable') ?></h2>
+                <p><?= _h('mentions_legales.presentes_cgu_sont_soumises_droit') ?></p>
             </div>
 
         </section>
@@ -131,190 +136,188 @@ $email       = LEGAL_CONTACT_EMAIL;
         <!-- ═══════════════════════════════════════════════════════════════ -->
         <section class="legal-section <?= $tab === 'confidentialite' ? 'active' : '' ?>">
 
-            <h1 class="legal-h1">Politique de Confidentialité &amp; RGPD</h1>
-            <p class="legal-meta">Dernière mise à jour : <?= $lastUpdate ?></p>
+            <h1 class="legal-h1"><?= _h('mentions_legales.politique_confidentialite_rgpd') ?></h1>
+            <p class="legal-meta"><?= _h('mentions_legales.derniere_mise_jour', ['lastUpdate' => $lastUpdate]) ?></p>
 
             <div class="legal-article">
-                <h2>Art. 1 — Responsable du traitement</h2>
-                <p>Le responsable du traitement des données personnelles collectées via ADN Movie est :</p>
+                <h2><?= _h('mentions_legales.art_1_responsable_traitement') ?></h2>
+                <p><?= _h('mentions_legales.responsable_traitement_donnees') ?></p>
                 <div class="legal-highlight">
-                    <p><strong>Cédric Georgel</strong><br>
-                    Strasbourg, France<br>
-                    <a href="mailto:<?= h($email) ?>" class="legal-link"><?= h($email) ?></a></p>
+                    <p><?= __('mentions_legales.cedric_georgel_strasbourg_france', ['a' => ('<a href="mailto:' . (h($email)) . '" class="legal-link">'), 'email' => h($email), '/a' => '</a>']) ?></p>
                 </div>
-                <p>Pour toute question relative à vos données personnelles ou pour exercer vos droits, contactez-nous à l'adresse ci-dessus.</p>
+                <p><?= _h('mentions_legales.toute_question_relative_donnees') ?></p>
             </div>
 
             <div class="legal-article">
-                <h2>Art. 2 — Données collectées</h2>
-                <p>ADN Movie collecte les catégories de données suivantes :</p>
+                <h2><?= _h('mentions_legales.art_2_donnees_collectees') ?></h2>
+                <p><?= _h('mentions_legales.adn_movie_collecte_categories') ?></p>
 
-                <h3>2.1 Données d'identification (compte)</h3>
+                <h3><?= _h('mentions_legales.n2_1_donnees_identification_compte') ?></h3>
                 <table class="legal-table">
-                    <thead><tr><th>Donnée</th><th>Source</th><th>Finalité</th></tr></thead>
+                    <thead><tr><th><?= _h('mentions_legales.donnee') ?></th><th><?= _h('mentions_legales.source') ?></th><th><?= _h('mentions_legales.finalite') ?></th></tr></thead>
                     <tbody>
-                        <tr><td>Identifiant unique</td><td>Discord ou Google</td><td>Identifier votre compte de manière permanente</td></tr>
-                        <tr><td>Nom d'utilisateur</td><td>Discord ou Google</td><td>Affichage public sur la plateforme</td></tr>
-                        <tr><td>Adresse e-mail</td><td>Discord ou Google (si fournie)</td><td>Contact administratif, non affiché publiquement</td></tr>
-                        <tr><td>Photo de profil (avatar)</td><td>Discord ou Google</td><td>Stockée localement sur nos serveurs, affichée à côté de vos contributions</td></tr>
-                        <tr><td>Fournisseur d'identité</td><td>Choix lors de la connexion</td><td>Gestion de l'authentification</td></tr>
-                        <tr><td>Date d'inscription, dernière connexion</td><td>Générées automatiquement</td><td>Gestion du compte</td></tr>
+                        <tr><td><?= _h('mentions_legales.identifiant_unique') ?></td><td><?= _h('mentions_legales.discord_google') ?></td><td><?= _h('mentions_legales.identifier_compte_maniere_permanente') ?></td></tr>
+                        <tr><td><?= _h('mentions_legales.nom_utilisateur') ?></td><td><?= _h('mentions_legales.discord_google') ?></td><td><?= _h('mentions_legales.affichage_public_plateforme') ?></td></tr>
+                        <tr><td><?= _h('mentions_legales.adresse_e_mail') ?></td><td><?= _h('mentions_legales.discord_google_si_fournie') ?></td><td><?= _h('mentions_legales.contact_administratif_non_affiche') ?></td></tr>
+                        <tr><td><?= _h('mentions_legales.photo_profil_avatar') ?></td><td><?= _h('mentions_legales.discord_google') ?></td><td><?= _h('mentions_legales.stockee_localement_nos_serveurs') ?></td></tr>
+                        <tr><td><?= _h('mentions_legales.fournisseur_identite') ?></td><td><?= _h('mentions_legales.choix_lors_connexion') ?></td><td><?= _h('mentions_legales.gestion_authentification') ?></td></tr>
+                        <tr><td><?= _h('mentions_legales.date_inscription_derniere_connexion') ?></td><td><?= _h('mentions_legales.generees_automatiquement') ?></td><td><?= _h('mentions_legales.gestion_compte') ?></td></tr>
                     </tbody>
                 </table>
 
-                <h3>2.2 Préférences et profil cinématographique (ADN)</h3>
-                <p>C'est la donnée centrale du service. En notant des films, vous alimentez votre <strong>ADN cinématographique</strong> — un profil de goûts structuré autour de huit critères : Complexité, Prévisibilité, Intensité, Malaise, Stylisation, Dynamique, Dépaysement, Cohérence.</p>
+                <h3><?= _h('mentions_legales.n2_2_preferences_profil') ?></h3>
+                <p><?= __('mentions_legales.donnee_centrale_service_notant_films') ?></p>
                 <table class="legal-table">
-                    <thead><tr><th>Donnée</th><th>Détail</th></tr></thead>
+                    <thead><tr><th><?= _h('mentions_legales.donnee') ?></th><th><?= _h('mentions_legales.detail') ?></th></tr></thead>
                     <tbody>
-                        <tr><td>Notes de films</td><td>Scores détaillés par critère, note d'appréciation globale, date de notation, contexte (période, créneau horaire)</td></tr>
-                        <tr><td>Wishlist</td><td>Films que vous souhaitez voir</td></tr>
-                        <tr><td>ADN calculé (profil)</td><td>Scores moyens par critère, variance, nombre de votes, catégorie primaire/secondaire</td></tr>
-                        <tr><td>Historique ADN</td><td>Snapshots de l'évolution de votre profil dans le temps (mensuel, trimestriel, annuel)</td></tr>
-                        <tr><td>Plateformes de streaming</td><td>Abonnements que vous déclarez (pour filtrer les recommandations)</td></tr>
+                        <tr><td><?= _h('mentions_legales.notes_films') ?></td><td><?= _h('mentions_legales.scores_detailles_critere_note') ?></td></tr>
+                        <tr><td><?= _h('mentions_legales.wishlist') ?></td><td><?= _h('mentions_legales.films_souhaitez_voir') ?></td></tr>
+                        <tr><td><?= _h('mentions_legales.adn_calcule_profil') ?></td><td><?= _h('mentions_legales.scores_moyens_critere_variance') ?></td></tr>
+                        <tr><td><?= _h('mentions_legales.historique_adn') ?></td><td><?= _h('mentions_legales.snapshots_evolution_profil_dans') ?></td></tr>
+                        <tr><td><?= _h('mentions_legales.plateformes_streaming') ?></td><td><?= _h('mentions_legales.abonnements_declarez_filtrer') ?></td></tr>
                     </tbody>
                 </table>
 
-                <h3>2.3 Données comportementales (algorithme de recommandation)</h3>
-                <p>Pour améliorer la pertinence de vos recommandations, ADN Movie enregistre vos interactions avec celles-ci :</p>
+                <h3><?= _h('mentions_legales.n2_3_donnees_comportementales') ?></h3>
+                <p><?= _h('mentions_legales.ameliorer_pertinence_recommandations') ?></p>
                 <table class="legal-table">
-                    <thead><tr><th>Donnée</th><th>Détail</th></tr></thead>
+                    <thead><tr><th><?= _h('mentions_legales.donnee') ?></th><th><?= _h('mentions_legales.detail') ?></th></tr></thead>
                     <tbody>
-                        <tr><td>Résultat d'une recommandation</td><td>Film ignoré, vu, ou aimé</td></tr>
-                        <tr><td>Score de pertinence au moment de la recommandation</td><td>Valeur calculée par l'algorithme</td></tr>
-                        <tr><td>Position affichée dans la liste</td><td>Pour analyser l'effet de position</td></tr>
-                        <tr><td>Taux d'exploration</td><td>Proportion de recommandations « surprises » vs proches de votre ADN</td></tr>
+                        <tr><td><?= _h('mentions_legales.resultat_recommandation') ?></td><td><?= _h('mentions_legales.film_ignore_vu_aime') ?></td></tr>
+                        <tr><td><?= _h('mentions_legales.score_pertinence_moment') ?></td><td><?= _h('mentions_legales.valeur_calculee_algorithme') ?></td></tr>
+                        <tr><td><?= _h('mentions_legales.position_affichee_dans_liste') ?></td><td><?= _h('mentions_legales.analyser_effet_position') ?></td></tr>
+                        <tr><td><?= _h('mentions_legales.taux_exploration') ?></td><td><?= _h('mentions_legales.proportion_recommandations_surprises') ?></td></tr>
                     </tbody>
                 </table>
 
-                <h3>2.4 Données sociales</h3>
+                <h3><?= _h('mentions_legales.n2_4_donnees_sociales') ?></h3>
                 <table class="legal-table">
-                    <thead><tr><th>Donnée</th><th>Détail</th></tr></thead>
+                    <thead><tr><th><?= _h('mentions_legales.donnee') ?></th><th><?= _h('mentions_legales.detail') ?></th></tr></thead>
                     <tbody>
-                        <tr><td>Séances de groupe (rooms)</td><td>Appartenance, rôle (hôte/membre), date d'adhésion</td></tr>
-                        <tr><td>Messages de chat</td><td>Contenus des messages échangés dans les rooms</td></tr>
-                        <tr><td>Votes et propositions de films</td><td>Films proposés et votes exprimés dans les séances</td></tr>
-                        <tr><td>Événements</td><td>Événements de visionnage créés ou rejoints</td></tr>
+                        <tr><td><?= _h('mentions_legales.seances_groupe_rooms') ?></td><td><?= _h('mentions_legales.appartenance_role_hote_membre_date') ?></td></tr>
+                        <tr><td><?= _h('mentions_legales.messages_chat') ?></td><td><?= _h('mentions_legales.contenus_messages_echanges_dans') ?></td></tr>
+                        <tr><td><?= _h('mentions_legales.votes_propositions_films') ?></td><td><?= _h('mentions_legales.films_proposes_votes_exprimes_dans') ?></td></tr>
+                        <tr><td><?= _h('mentions_legales.evenements') ?></td><td><?= _h('mentions_legales.evenements_visionnage_crees_rejoints') ?></td></tr>
                     </tbody>
                 </table>
 
-                <h3>2.5 Contenus créés</h3>
+                <h3><?= _h('mentions_legales.n2_5_contenus_crees') ?></h3>
                 <table class="legal-table">
-                    <thead><tr><th>Donnée</th><th>Détail</th></tr></thead>
+                    <thead><tr><th><?= _h('mentions_legales.donnee') ?></th><th><?= _h('mentions_legales.detail') ?></th></tr></thead>
                     <tbody>
-                        <tr><td>Listes de films</td><td>Titre, description, films inclus, visibilité publique/privée</td></tr>
-                        <tr><td>Critiques</td><td>Texte libre associé à un film, visibilité publique/privée</td></tr>
-                        <tr><td>Commentaires</td><td>Commentaires sur les fiches films et sur les contenus d'autres utilisateurs</td></tr>
+                        <tr><td><?= _h('mentions_legales.listes_films') ?></td><td><?= _h('mentions_legales.titre_description_films_inclus') ?></td></tr>
+                        <tr><td><?= _h('mentions_legales.critiques') ?></td><td><?= _h('mentions_legales.texte_libre_associe_film_visibilite') ?></td></tr>
+                        <tr><td><?= _h('commun.commentaires') ?></td><td><?= _h('mentions_legales.commentaires_fiches_films_contenus') ?></td></tr>
                     </tbody>
                 </table>
 
-                <h3>2.6 Données de sécurité</h3>
+                <h3><?= _h('mentions_legales.n2_6_donnees_securite') ?></h3>
                 <table class="legal-table">
-                    <thead><tr><th>Donnée</th><th>Détail</th><th>Durée de conservation</th></tr></thead>
+                    <thead><tr><th><?= _h('mentions_legales.donnee') ?></th><th><?= _h('mentions_legales.detail') ?></th><th><?= _h('mentions_legales.duree_conservation') ?></th></tr></thead>
                     <tbody>
-                        <tr><td>Adresse IP</td><td>Enregistrée lors de tentatives d'accès à des pages protégées</td><td>12 mois</td></tr>
-                        <tr><td>Page visitée, rôle requis</td><td>Associés aux tentatives d'accès</td><td>12 mois</td></tr>
+                        <tr><td><?= _h('mentions_legales.adresse_ip') ?></td><td><?= _h('mentions_legales.enregistree_lors_tentatives_acces') ?></td><td>12 mois</td></tr>
+                        <tr><td><?= _h('mentions_legales.page_visitee_role_requis') ?></td><td><?= _h('mentions_legales.associes_tentatives_acces') ?></td><td>12 mois</td></tr>
                     </tbody>
                 </table>
-                <p>Ces données ne sont utilisées qu'à des fins de sécurité (détection d'intrusions, abus) et ne sont jamais utilisées à des fins de profilage commercial.</p>
+                <p><?= _h('mentions_legales.donnees_sont_utilisees_fins_securite') ?></p>
 
-                <h3>2.7 Notifications et badges</h3>
-                <p>Nous conservons l'historique de vos notifications (mentions, réponses, messages) et les badges que vous avez obtenus, pour les afficher dans votre profil.</p>
+                <h3><?= _h('mentions_legales.n2_7_notifications_badges') ?></h3>
+                <p><?= _h('mentions_legales.conservons_historique_notifications') ?></p>
             </div>
 
             <div class="legal-article">
-                <h2>Art. 3 — Finalités et bases légales du traitement</h2>
+                <h2><?= _h('mentions_legales.art_3_finalites_bases_legales') ?></h2>
                 <table class="legal-table">
-                    <thead><tr><th>Finalité</th><th>Base légale (RGPD art. 6)</th></tr></thead>
+                    <thead><tr><th><?= _h('mentions_legales.finalite') ?></th><th><?= _h('mentions_legales.base_legale_rgpd_art_6') ?></th></tr></thead>
                     <tbody>
                         <tr>
-                            <td>Création et gestion de votre compte, authentification</td>
-                            <td><span class="legal-tag tag-blue">6.1.b</span> Exécution du contrat</td>
+                            <td><?= _h('mentions_legales.creation_gestion_compte') ?></td>
+                            <td><span class="legal-tag tag-blue">6.1.b</span> <?= _h('mentions_legales.execution_contrat') ?></td>
                         </tr>
                         <tr>
-                            <td>Calcul et affichage de votre ADN cinématographique</td>
-                            <td><span class="legal-tag tag-blue">6.1.b</span> Exécution du contrat — fonctionnalité principale du service</td>
+                            <td><?= _h('mentions_legales.calcul_affichage_adn') ?></td>
+                            <td><span class="legal-tag tag-blue">6.1.b</span> <?= _h('mentions_legales.execution_contrat_fonctionnalite') ?></td>
                         </tr>
                         <tr>
-                            <td>Génération de recommandations personnalisées</td>
-                            <td><span class="legal-tag tag-blue">6.1.b</span> Exécution du contrat</td>
+                            <td><?= _h('mentions_legales.generation_recommandations') ?></td>
+                            <td><span class="legal-tag tag-blue">6.1.b</span> <?= _h('mentions_legales.execution_contrat') ?></td>
                         </tr>
                         <tr>
-                            <td>Affichage des contenus sociaux (séances, chat, votes)</td>
-                            <td><span class="legal-tag tag-blue">6.1.b</span> Exécution du contrat</td>
+                            <td><?= _h('mentions_legales.affichage_contenus_sociaux_seances') ?></td>
+                            <td><span class="legal-tag tag-blue">6.1.b</span> <?= _h('mentions_legales.execution_contrat') ?></td>
                         </tr>
                         <tr>
-                            <td>Journaux de sécurité (adresses IP)</td>
-                            <td><span class="legal-tag tag-green">6.1.f</span> Intérêt légitime — protection contre les abus</td>
+                            <td><?= _h('mentions_legales.journaux_securite_adresses_ip') ?></td>
+                            <td><span class="legal-tag tag-green">6.1.f</span> <?= _h('mentions_legales.interet_legitime_protection_contre') ?></td>
                         </tr>
                         <tr>
-                            <td>Amélioration de l'algorithme de recommandation</td>
-                            <td><span class="legal-tag tag-green">6.1.f</span> Intérêt légitime — amélioration du service</td>
+                            <td><?= _h('mentions_legales.amelioration_algorithme') ?></td>
+                            <td><span class="legal-tag tag-green">6.1.f</span> <?= _h('mentions_legales.interet_legitime_amelioration') ?></td>
                         </tr>
 
                     </tbody>
                 </table>
-                <p><strong>Profilage automatisé :</strong> ADN Movie effectue un traitement automatisé de vos données de notation pour calculer votre profil cinématographique et générer des recommandations. Ce traitement ne produit pas d'effet juridique sur vous. Conformément à l'article 21 du RGPD, vous avez le droit de vous opposer à ce traitement (voir Art. 6).</p>
+                <p><?= __('mentions_legales.profilage_automatise_adn_movie') ?></p>
             </div>
 
             <div class="legal-article">
-                <h2>Art. 4 — Durée de conservation</h2>
+                <h2><?= _h('mentions_legales.art_4_duree_conservation') ?></h2>
                 <table class="legal-table">
-                    <thead><tr><th>Catégorie de données</th><th>Durée</th></tr></thead>
+                    <thead><tr><th><?= _h('mentions_legales.categorie_donnees') ?></th><th><?= _h('mentions_legales.duree') ?></th></tr></thead>
                     <tbody>
-                        <tr><td>Données de compte (nom, email, avatar)</td><td>Jusqu'à la suppression / anonymisation du compte</td></tr>
-                        <tr><td>Profil ADN, notes, wishlist</td><td>Jusqu'à la suppression du compte</td></tr>
-                        <tr><td>Messages de chat, contenus créés</td><td>Jusqu'à la suppression du compte (anonymisés, non supprimés, pour la cohérence des échanges)</td></tr>
-                        <tr><td>Journaux de sécurité (IP)</td><td>12 mois glissants</td></tr>
-                        <tr><td>Données de session PHP (cookie)</td><td>30 jours d'inactivité</td></tr>
+                        <tr><td><?= _h('mentions_legales.donnees_compte_nom_email_avatar') ?></td><td><?= _h('mentions_legales.jusqu_suppression_anonymisation') ?></td></tr>
+                        <tr><td><?= _h('mentions_legales.profil_adn_notes_wishlist') ?></td><td><?= _h('mentions_legales.jusqu_suppression_compte') ?></td></tr>
+                        <tr><td><?= _h('mentions_legales.messages_chat_contenus_crees') ?></td><td><?= _h('mentions_legales.jusqu_suppression_compte_anonymises') ?></td></tr>
+                        <tr><td><?= _h('mentions_legales.journaux_securite_ip') ?></td><td>12 mois glissants</td></tr>
+                        <tr><td><?= _h('mentions_legales.donnees_session_php_cookie') ?></td><td><?= _h('mentions_legales.n30_jours_inactivite') ?></td></tr>
                     </tbody>
                 </table>
-                <p>Lors d'une demande de suppression de compte, vos données identifiantes (nom, email, avatar) sont effacées et remplacées par un identifiant anonyme. Vos contributions restent visibles de façon anonyme afin de maintenir la cohérence du service.</p>
+                <p><?= _h('mentions_legales.lors_demande_suppression_compte') ?></p>
             </div>
 
             <div class="legal-article">
-                <h2>Art. 5 — Destinataires des données</h2>
-                <p>Vos données ne sont jamais vendues à des tiers.</p>
-                <p>Elles peuvent être partagées uniquement avec :</p>
+                <h2><?= _h('mentions_legales.art_5_destinataires_donnees') ?></h2>
+                <p><?= _h('mentions_legales.donnees_sont_jamais_vendues_tiers') ?></p>
+                <p><?= _h('mentions_legales.elles_peuvent_etre_partagees') ?></p>
                 <ul>
-                    <li><strong>OVH SAS</strong> (hébergeur) — serveurs situés en France, soumis au RGPD.</li>
-                    <li><strong>Discord Inc.</strong> / <strong>Google LLC</strong> — uniquement lors de l'authentification OAuth. Ces sociétés sont soumises à leurs propres politiques de confidentialité.</li>
-                    <li><strong>The Movie Database (TMDB)</strong> — pour récupérer les données cinématographiques. Aucune donnée personnelle n'est transmise à TMDB.</li>
+                    <li><?= __('mentions_legales.ovh_sas_hebergeur_serveurs_situes') ?></li>
+                    <li><?= __('mentions_legales.discord_inc_google_llc_uniquement') ?></li>
+                    <li><?= __('mentions_legales.the_movie_database_tmdb_recuperer') ?></li>
 
                 </ul>
-                <p>Il n'existe aucun transfert de données vers des pays tiers en dehors de l'UE/EEE, à l'exception des données traitées par Discord (États-Unis, couvert par des clauses contractuelles types) et Google (États-Unis, couvert par le Privacy Shield / DPF).</p>
+                <p><?= _h('mentions_legales.existe_aucun_transfert_donnees_vers') ?></p>
             </div>
 
             <div class="legal-article">
-                <h2>Art. 6 — Vos droits</h2>
-                <p>Conformément au RGPD, vous disposez des droits suivants :</p>
+                <h2><?= _h('mentions_legales.art_6_droits') ?></h2>
+                <p><?= _h('mentions_legales.conformement_rgpd_disposez_droits') ?></p>
                 <table class="legal-table">
-                    <thead><tr><th>Droit</th><th>Ce que cela signifie concrètement</th></tr></thead>
+                    <thead><tr><th><?= _h('mentions_legales.droit') ?></th><th><?= _h('mentions_legales.cela_signifie_concretement') ?></th></tr></thead>
                     <tbody>
-                        <tr><td><strong>Accès</strong> (art. 15)</td><td>Obtenir une copie de toutes les données vous concernant.</td></tr>
-                        <tr><td><strong>Rectification</strong> (art. 16)</td><td>Corriger votre pseudo ou votre description depuis votre profil, ou nous contacter.</td></tr>
-                        <tr><td><strong>Effacement</strong> (art. 17)</td><td>Demander la suppression / anonymisation de votre compte et de vos données identifiantes.</td></tr>
-                        <tr><td><strong>Limitation</strong> (art. 18)</td><td>Demander la suspension du traitement de vos données.</td></tr>
-                        <tr><td><strong>Portabilité</strong> (art. 20)</td><td>Recevoir vos données dans un format structuré et lisible par machine.</td></tr>
-                        <tr><td><strong>Opposition</strong> (art. 21)</td><td>Vous opposer au profilage automatisé et aux traitements fondés sur l'intérêt légitime.</td></tr>
+                        <tr><td><?= __('mentions_legales.acces_art_15') ?></td><td><?= _h('mentions_legales.obtenir_copie_toutes_donnees') ?></td></tr>
+                        <tr><td><?= __('mentions_legales.rectification_art_16') ?></td><td><?= _h('mentions_legales.corriger_pseudo_description_depuis') ?></td></tr>
+                        <tr><td><?= __('mentions_legales.effacement_art_17') ?></td><td><?= _h('mentions_legales.demander_suppression_anonymisation') ?></td></tr>
+                        <tr><td><?= __('mentions_legales.limitation_art_18') ?></td><td><?= _h('mentions_legales.demander_suspension_traitement') ?></td></tr>
+                        <tr><td><?= __('mentions_legales.portabilite_art_20') ?></td><td><?= _h('mentions_legales.recevoir_donnees_dans_format') ?></td></tr>
+                        <tr><td><?= __('mentions_legales.opposition_art_21') ?></td><td><?= _h('mentions_legales.opposer_profilage_automatise') ?></td></tr>
                     </tbody>
                 </table>
-                <p>Pour exercer l'un de ces droits, contactez : <a href="mailto:<?= h($email) ?>" class="legal-link"><?= h($email) ?></a>. Nous répondrons dans un délai d'un mois.</p>
-                <p>Vous disposez également du droit d'introduire une réclamation auprès de la <strong>CNIL</strong> (<a href="https://www.cnil.fr" class="legal-link" target="_blank" rel="noopener">cnil.fr</a>).</p>
+                <p><?= __('mentions_legales.exercer_droits_contactez_repondrons', ['a' => ('<a href="mailto:' . (h($email)) . '" class="legal-link">'), 'email' => h($email), '/a' => '</a>']) ?></p>
+                <p><?= __('mentions_legales.disposez_egalement_droit_introduire', ['a' => '<a href="https://www.cnil.fr" class="legal-link" target="_blank" rel="noopener">', '/a' => '</a>']) ?></p>
             </div>
 
             <div class="legal-article">
-                <h2>Art. 7 — Hébergement et sécurité</h2>
-                <p><strong>Hébergeur :</strong> OVH SAS — 2 rue Kellermann, 59100 Roubaix, France. Données hébergées en France.</p>
-                <p>Les mesures de sécurité mises en place comprennent notamment :</p>
+                <h2><?= _h('mentions_legales.art_7_hebergement_securite') ?></h2>
+                <p><?= __('mentions_legales.hebergeur_ovh_sas_2_rue_kellermann') ?></p>
+                <p><?= _h('mentions_legales.mesures_securite_mises_place') ?></p>
                 <ul>
-                    <li>Connexions chiffrées (HTTPS/TLS).</li>
+                    <li><?= _h('mentions_legales.connexions_chiffrees_https_tls') ?></li>
                     <li>Cookies de session avec flags <code>HttpOnly</code>, <code>Secure</code> et <code>SameSite=Lax</code>.</li>
-                    <li>Mots de passe non stockés (authentification déléguée à Discord et Google).</li>
-                    <li>Dossier de sessions PHP isolé du répertoire web public.</li>
-                    <li>Journalisation des tentatives d'accès anormales.</li>
+                    <li><?= _h('mentions_legales.mots_passe_non_stockes') ?></li>
+                    <li><?= _h('mentions_legales.dossier_sessions_php_isole') ?></li>
+                    <li><?= _h('mentions_legales.journalisation_tentatives_acces') ?></li>
                 </ul>
-                <p>Aucun système n'est infaillible. En cas de violation de données susceptible d'engendrer un risque pour vos droits et libertés, vous en serez informé dans les meilleurs délais.</p>
+                <p><?= _h('mentions_legales.aucun_systeme_infaillible_cas') ?></p>
             </div>
 
         </section>
@@ -324,53 +327,53 @@ $email       = LEGAL_CONTACT_EMAIL;
         <!-- ═══════════════════════════════════════════════════════════════ -->
         <section class="legal-section <?= $tab === 'cookies' ? 'active' : '' ?>">
 
-            <h1 class="legal-h1">Gestion des Cookies</h1>
-            <p class="legal-meta">Dernière mise à jour : <?= $lastUpdate ?></p>
+            <h1 class="legal-h1"><?= _h('mentions_legales.gestion_cookies') ?></h1>
+            <p class="legal-meta"><?= _h('mentions_legales.derniere_mise_jour', ['lastUpdate' => $lastUpdate]) ?></p>
 
             <div class="legal-article">
-                <h2>Art. 1 — Qu'est-ce qu'un cookie ?</h2>
-                <p>Un cookie est un petit fichier texte déposé sur votre navigateur lors de votre visite sur un site. Il permet au site de mémoriser des informations sur votre session (connexion, préférences, etc.).</p>
+                <h2><?= _h('mentions_legales.art_1_cookie') ?></h2>
+                <p><?= _h('mentions_legales.cookie_petit_fichier_texte_depose') ?></p>
                 <p>La réglementation applicable est l'article 82 de la loi Informatique et Libertés (transposant la directive ePrivacy) et les <a href="https://www.cnil.fr/fr/cookies-et-traceurs-que-dit-la-loi" class="legal-link" target="_blank" rel="noopener">recommandations de la CNIL</a>.</p>
             </div>
 
             <div class="legal-article">
-                <h2>Art. 2 — Cookies utilisés par ADN Movie</h2>
+                <h2><?= _h('mentions_legales.art_2_cookies_utilises_adn_movie') ?></h2>
                 <div class="legal-highlight">
-                    <p><span class="legal-tag tag-green">Actuellement</span> ADN Movie n'utilise <strong>qu'un seul cookie</strong>, strictement nécessaire au fonctionnement du service. Aucun cookie tiers, aucun cookie publicitaire, aucun traceur analytique.</p>
+                    <p><span class="legal-tag tag-green"><?= _h('mentions_legales.actuellement') ?></span> <?= __('mentions_legales.adn_movie_utilise_seul_cookie') ?></p>
                 </div>
                 <table class="legal-table">
                     <thead>
                         <tr>
-                            <th>Nom</th>
-                            <th>Type</th>
-                            <th>Durée</th>
-                            <th>Finalité</th>
-                            <th>Consentement requis</th>
+                            <th><?= _h('mentions_legales.nom') ?></th>
+                            <th><?= _h('commun.type') ?></th>
+                            <th><?= _h('mentions_legales.duree') ?></th>
+                            <th><?= _h('mentions_legales.finalite') ?></th>
+                            <th><?= _h('mentions_legales.consentement_requis') ?></th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr>
                             <td><code>PHPSESSID</code></td>
-                            <td>Technique / Session</td>
+                            <td><?= _h('mentions_legales.technique_session') ?></td>
                             <td>30 jours</td>
-                            <td>Maintenir votre connexion entre les pages. Sans ce cookie, vous seriez déconnecté à chaque navigation.</td>
-                            <td><span class="legal-tag tag-green">Non — exempté</span></td>
+                            <td><?= _h('mentions_legales.maintenir_connexion_entre_pages') ?></td>
+                            <td><span class="legal-tag tag-green"><?= _h('mentions_legales.non_exempte') ?></span></td>
                         </tr>
                     </tbody>
                 </table>
-                <p>Ce cookie est <strong>exempté de consentement</strong> au sens de l'article 82 de la loi Informatique et Libertés et des recommandations CNIL, car il est strictement nécessaire à la fourniture du service que vous avez expressément demandé.</p>
+                <p><?= __('mentions_legales.cookie_exempte_consentement_sens') ?></p>
                 <p>Caractéristiques techniques : le cookie est protégé par les attributs <code>HttpOnly</code> (inaccessible au JavaScript), <code>Secure</code> (transmis uniquement en HTTPS en production) et <code>SameSite=Lax</code> (protection contre les attaques CSRF).</p>
             </div>
 
             <div class="legal-article">
-                <h2>Art. 3 — Gestion de votre cookie de session</h2>
-                <p>Vous pouvez à tout moment supprimer le cookie de session depuis les paramètres de votre navigateur :</p>
+                <h2><?= _h('mentions_legales.art_3_gestion_cookie_session') ?></h2>
+                <p><?= _h('mentions_legales.pouvez_tout_moment_supprimer_cookie') ?></p>
                 <ul>
-                    <li><strong>Chrome :</strong> Paramètres → Confidentialité et sécurité → Cookies et autres données de site → Afficher tous les cookies</li>
-                    <li><strong>Firefox :</strong> Préférences → Vie privée et sécurité → Cookies et données de sites → Gérer les données</li>
-                    <li><strong>Safari :</strong> Préférences → Confidentialité → Gérer les données de sites web</li>
+                    <li><?= __('mentions_legales.chrome_parametres_confidentialite') ?></li>
+                    <li><?= __('mentions_legales.firefox_preferences_vie_privee') ?></li>
+                    <li><?= __('mentions_legales.safari_preferences_confidentialite') ?></li>
                 </ul>
-                <p>La suppression de ce cookie entraîne votre déconnexion. Vos données et préférences restent sauvegardées sur nos serveurs et seront rechargées lors de votre prochaine connexion.</p>
+                <p><?= _h('mentions_legales.suppression_cookie_entraine') ?></p>
             </div>
 
 

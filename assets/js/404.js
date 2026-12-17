@@ -3,23 +3,23 @@
         // visite 1 — message par défaut, pas de badge
         null,
         // visite 2
-        ["2ème incident détecté", "Cette page n'existe pas. Deuxième constat. Le dossier commence à s'épaissir."],
+        [__('page_404.n2eme_incident_detecte'), __('page_404.page_existe_deuxieme_constat_dossier')],
         // visite 3
-        ["Récidive confirmée", "Vous revenez souvent ici… Le département archives note votre passage."],
+        [__('page_404.recidive_confirmee'), __('page_404.revenez_souvent_ici_departement')],
         // visite 4
-        ["Incident #4 — Signalement automatique", "Peut-être cherchez-vous quelque chose qui n'existe pas ? Certaines choses sont mieux oubliées."],
+        [__('page_404.incident_4_signalement_automatique'), __('page_404.peut_etre_cherchez_quelque_chose')],
         // visite 5
-        ["Dossier classé confidentiel", "Au bout du cinquième incident, on se demande si c'est la page qui est perdue ou vous."],
+        [__('page_404.dossier_classe_confidentiel'), __('page_404.bout_cinquieme_incident_demande_si')],
         // visite 6
-        ["Anomalie persistante", "Cette séquence a été coupée au montage. Définitivement."],
+        [__('page_404.anomalie_persistante'), __('page_404.sequence_ete_coupee_montage')],
         // visite 7
-        ["Niveau d'alerte : élevé", "Sept passages. Le projectionniste commence à vous reconnaître dans le noir."],
+        [__('page_404.niveau_alerte_eleve'), __('page_404.sept_passages_projectionniste')],
         // visite 8
-        ["Vous faites partie du décor maintenant", "Cette page n'existe pas, mais vous, si. C'est peut-être suffisant."],
+        [__('page_404.faites_partie_decor_maintenant'), __('page_404.page_existe_mais_si_peut_etre')],
         // visite 9
-        ["Protocole fantôme activé", "Neuf visites. Il est possible que vous soyez vous-même une scène coupée."],
+        [__('page_404.protocole_fantome_active'), __('page_404.neuf_visites_possible_soyez_meme')],
         // visite 10+
-        ["Accès interdit aux archives perdues", "Vous connaissez cet endroit mieux que ses créateurs. Ce n'est pas rassurant."],
+        [__('page_404.acces_interdit_archives_perdues'), __('page_404.connaissez_cet_endroit_mieux')],
     ];
 
     const count = parseInt(localStorage.getItem('moovie_404_count') || '0', 10) + 1;

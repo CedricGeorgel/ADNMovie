@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/functions/i18n.php';
 require_once 'functions/utils.php';
 
 // ── Interception crawlers OG (Discord, Facebook, Twitter…) ───────────
@@ -21,8 +22,8 @@ if ($isCrawler) {
         );
         if ($event) {
             $base  = 'https://adnmovie.fr';
-            $title = $event['movie_title'] ?? 'Événement';
-            $desc  = 'Projection de ' . $title . ' le '
+            $title = $event['movie_title'] ?? __('evenement.evenement');
+            $desc  = __('evenement.projection_de') . $title . ' le '
                    . date('d/m/Y', strtotime($event['event_date']))
                    . ' à ' . ($event['event_time'] ?? '');
             if (!empty($event['location'])) {
@@ -34,7 +35,7 @@ if ($isCrawler) {
             header('Content-Type: text/html; charset=UTF-8');
             echo '<!DOCTYPE html><html lang="fr"><head>';
             echo '<meta charset="UTF-8">';
-            echo '<title>' . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . ' · ADN Movie</title>';
+            echo '<title>' . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . (' ' . _h('evenement.titre_onglet') . '</title>');
             echo '<meta property="og:site_name" content="ADN Movie">';
             echo '<meta property="og:type"        content="website">';
             echo '<meta property="og:url"         content="' . htmlspecialchars($pageUrl, ENT_QUOTES, 'UTF-8') . '">';
@@ -110,20 +111,21 @@ db_execute(
 
 // Métadonnées OG pour le <head> utilisateur normal
 $baseUrl       = 'https://adnmovie.fr';
-$ogTitle       = $event['movie_title'] ?? 'Événement';
-$ogDescription = 'Projection de ' . ($event['movie_title'] ?? '') . ' le '
+$ogTitle       = $event['movie_title'] ?? __('evenement.evenement');
+$ogDescription = __('evenement.projection_de') . ($event['movie_title'] ?? '') . ' le '
     . date('d/m/Y', strtotime($event['event_date']))
     . ' à ' . ($event['event_time'] ?? '') . '.';
 if (!empty($event['location'])) {
-    $ogDescription .= ' Lieu : ' . $event['location'];
+    $ogDescription .= __('evenement.lieu') . $event['location'];
 }
 $ogImageUrl = $baseUrl . '/api/og_image_generator.php?id=' . urlencode($eventId);
 $ogPageUrl  = $baseUrl . '/event.php?id=' . urlencode($eventId);
-$pageTitle  = htmlspecialchars($ogTitle, ENT_QUOTES, 'UTF-8') . ' · ADN Movie';
+$pageTitle  = htmlspecialchars($ogTitle, ENT_QUOTES, 'UTF-8') . __('commun.titre_onglet_2');
 ?>
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= i18n_lang() ?>">
 <head>
+    <?php i18n_head(); ?>
     <meta charset="UTF-8">
     <title><?= $pageTitle ?></title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
@@ -157,7 +159,7 @@ $pageTitle  = htmlspecialchars($ogTitle, ENT_QUOTES, 'UTF-8') . ' · ADN Movie';
     <div class="container">
         <?php renderHeader($currentUser); ?>
         <main style="margin-top:30px;">
-            <a href="session.php?id=<?= h($event['room_id']) ?>" class="back-link">← Retour à la séance</a>
+            <a href="session.php?id=<?= h($event['room_id']) ?>" class="back-link"><?= _h('evenement.retour_seance') ?></a>
             <div class="user-dashboard-split">
                 <div class="dash-column" style="flex:2;">
                     <div class="event-hero">
@@ -165,34 +167,34 @@ $pageTitle  = htmlspecialchars($ogTitle, ENT_QUOTES, 'UTF-8') . ' · ADN Movie';
                         <div class="event-hero-content">
                             <img alt="" src="<?= h($event['movie_poster'] ?? '') ?>" class="event-hero-poster">
                             <div class="event-hero-text">
-                                <span class="session-badge">Projection</span>
-                                <h1><?= h($event['movie_title'] ?? 'Séance') ?></h1>
+                                <span class="session-badge"><?= _h('evenement.projection') ?></span>
+                                <h1><?= h($event['movie_title'] ?? __('evenement.seance')) ?></h1>
                                 <p style="color:var(--pastel-blue);font-weight:800;"><?= $event['event_date'] ? date('d/m/Y', strtotime($event['event_date'])) : '' ?> à <?= h($event['event_time'] ?? '') ?></p>
                             </div>
                         </div>
                     </div>
                     <div class="dash-card" style="margin-top:20px;display:flex;justify-content:space-between;align-items:center;">
-                        <span style="font-weight:800;font-size:0.8rem;"><?= $isAttending ? 'VOUS PARTICIPEZ ✓' : 'PARTICIPER ?' ?></span>
+                        <span style="font-weight:800;font-size:0.8rem;"><?= $isAttending ? __('evenement.vous_participez') : __('evenement.participer') ?></span>
                         <button onclick="toggleEventAttendance('<?= h($eventId) ?>')" class="btn-base <?= $isAttending ? '' : 'active' ?>">
-                            <?= $isAttending ? 'Se désister' : 'Rejoindre' ?>
+                            <?= $isAttending ? __('evenement.se_desister') : __('commun.rejoindre') ?>
                         </button>
                     </div>
 
                     <!-- Ajouter au calendrier -->
                     <div class="dash-card" style="margin-top:20px;">
-                        <h4 style="margin-bottom:12px;">Ajouter au calendrier</h4>
+                        <h4 style="margin-bottom:12px;"><?= _h('evenement.ajouter_calendrier') ?></h4>
                         <div style="display:flex;gap:10px;flex-wrap:wrap;">
                             <a href="api/api_export_cal.php?id=<?= h($eventId) ?>&type=google" target="_blank" class="btn-base active" style="flex:1;text-align:center;">Google Calendar</a>
-                            <a href="api/api_export_cal.php?id=<?= h($eventId) ?>&type=ics" class="btn-base" style="flex:1;text-align:center;">Télécharger .ics</a>
+                            <a href="api/api_export_cal.php?id=<?= h($eventId) ?>&type=ics" class="btn-base" style="flex:1;text-align:center;"><?= _h('evenement.telecharger_ics') ?></a>
                         </div>
                     </div>
                 </div>
 
                 <div class="dash-column" style="flex:1;">
                     <div class="dash-card">
-                        <h4>Lieu</h4>
+                        <h4><?= _h('evenement.lieu_2') ?></h4>
                         <?php if ($locType === 'url'): ?>
-                            <a href="<?= h($locationRaw) ?>" target="_blank" class="btn-base active" style="width:100%;margin-top:10px;">Lien du salon</a>
+                            <a href="<?= h($locationRaw) ?>" target="_blank" class="btn-base active" style="width:100%;margin-top:10px;"><?= _h('evenement.lien_salon') ?></a>
                         <?php elseif ($locType === 'address'): ?>
                             <p style="font-size:0.9rem;font-weight:700;"><?= h($locationRaw) ?></p>
                             <div id="osm-map" class="map-container"></div>
@@ -213,10 +215,10 @@ $pageTitle  = htmlspecialchars($ogTitle, ENT_QUOTES, 'UTF-8') . ' · ADN Movie';
 
             <?php if ($isHost): ?>
             <div class="dash-card" style="margin-top:30px;border-color:rgba(255,77,77,0.3);">
-                <h4 style="color:#ff4d4d;">Gestion Hôte</h4>
+                <h4 style="color:#ff4d4d;"><?= _h('evenement.gestion_hote') ?></h4>
                 <div style="display:flex;gap:10px;margin-top:15px;">
-                    <button class="btn-base" onclick="openEditEventModal()" style="flex:1;">Modifier</button>
-                    <button class="btn-base btn-manage" onclick="deleteEvent('<?= h($eventId) ?>', '<?= h($event['room_id']) ?>')" style="flex:1;">Supprimer l'évènement</button>
+                    <button class="btn-base" onclick="openEditEventModal()" style="flex:1;"><?= _h('commun.modifier') ?></button>
+                    <button class="btn-base btn-manage" onclick="deleteEvent('<?= h($eventId) ?>', '<?= h($event['room_id']) ?>')" style="flex:1;"><?= _h('evenement.supprimer_evenement') ?></button>
                 </div>
             </div>
             <?php endif; ?>
@@ -226,14 +228,14 @@ $pageTitle  = htmlspecialchars($ogTitle, ENT_QUOTES, 'UTF-8') . ' · ADN Movie';
     <div id="editEventModal" class="modal">
         <div class="modal-content">
             <button class="modal-close" onclick="closeModal('editEventModal')">&times;</button>
-            <h3>Modifier l'évènement</h3>
+            <h3><?= _h('evenement.modifier_evenement') ?></h3>
             <form id="editEventForm" class="event-form-grid" style="margin-top:20px;">
                 <input type="hidden" name="event_id" value="<?= h($eventId) ?>">
                 <input type="hidden" name="room_id" value="<?= h($event['room_id']) ?>">
                 <div class="slider-group"><label class="slider-labels">Date</label><input type="date" name="date" class="input-room-create" value="<?= h($event['event_date'] ?? '') ?>" required></div>
-                <div class="slider-group"><label class="slider-labels">Heure</label><input type="time" name="time" class="input-room-create" value="<?= h($event['event_time'] ?? '') ?>" required></div>
-                <div class="slider-group"><label class="slider-labels">Lieu / Lien</label><input type="text" name="location" class="input-room-create" value="<?= h($event['location'] ?? '') ?>"></div>
-                <div class="modal-actions" style="margin-top:20px;"><button type="button" class="btn-base active" onclick="submitEditEvent()">Enregistrer</button></div>
+                <div class="slider-group"><label class="slider-labels"><?= _h('evenement.heure') ?></label><input type="time" name="time" class="input-room-create" value="<?= h($event['event_time'] ?? '') ?>" required></div>
+                <div class="slider-group"><label class="slider-labels"><?= _h('evenement.lieu_lien') ?></label><input type="text" name="location" class="input-room-create" value="<?= h($event['location'] ?? '') ?>"></div>
+                <div class="modal-actions" style="margin-top:20px;"><button type="button" class="btn-base active" onclick="submitEditEvent()"><?= _h('commun.enregistrer') ?></button></div>
             </form>
         </div>
     </div>

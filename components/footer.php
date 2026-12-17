@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * FOOTER.PHP - Pied de page minimaliste
  * Les scripts sont chargés via renderScripts() dans header.php — pas ici.
@@ -11,18 +12,19 @@ function renderFooter() {
         <div style="display:flex;justify-content:flex-end;padding:6px 10px;background:rgba(0,0,0,0.6);flex-shrink:0;">
             <button id="vidsrc-close"
                     style="background:none;border:none;color:#fff;font-size:1.4rem;cursor:pointer;padding:4px 10px;line-height:1;"
-                    aria-label="Fermer">✕</button>
+                    aria-label="<?= _h('commun.fermer') ?>">✕</button>
         </div>
         <iframe id="vidsrc-frame" src="" style="flex:1;width:100%;border:none;"
                 allowfullscreen allow="autoplay; fullscreen; picture-in-picture"></iframe>
         <div id="vidsrc-next-banner" style="display:none;position:absolute;bottom:28px;right:24px;z-index:10;display:none;align-items:center;gap:6px;">
             <button id="vidsrc-next-btn"
                     style="background:rgba(10,10,22,0.92);border:1px solid rgba(255,255,255,0.22);color:#fff;font-size:0.82rem;font-weight:600;padding:10px 20px;border-radius:10px;cursor:pointer;backdrop-filter:blur(10px);letter-spacing:.3px;transition:background .15s;">
-                Épisode suivant →
+                <?= _h('commun.episode_suivant') ?>
+
             </button>
             <button id="vidsrc-next-dismiss"
                     style="background:rgba(10,10,22,0.7);border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.45);font-size:0.72rem;padding:7px 9px;border-radius:8px;cursor:pointer;backdrop-filter:blur(10px);"
-                    aria-label="Fermer">✕</button>
+                    aria-label="<?= _h('commun.fermer') ?>">✕</button>
         </div>
     </div>
     <script>
@@ -151,7 +153,7 @@ function renderFooter() {
     <footer class="main-footer">
         <div class="container">
             <div class="footer-no_hover">
-                <span class="footer-copy">© <?= date('Y') ?> Projet passionné</span>
+                <span class="footer-copy"><?= _h('pied_de_page.projet_passionne', ['x' => date('Y')]) ?></span>
 
                 <div class="footer-minimal">
                     <?php /* Masqués pour l'instant : textes générés par IA, à relire (legal.php reste en place).
@@ -162,8 +164,8 @@ function renderFooter() {
                     <a class="footer-no_hover" href="legal.php?tab=cookies">Cookies</a>
                     <span style="color:var(--border);margin:0 6px;">·</span>
                     */ ?>
-                    <a class="footer-no_hover" href="soutenir.php">Soutenir le projet</a>
-                    <a class="footer-no_hover" href="report.php">Envoyer un ticket</a>
+                    <a class="footer-no_hover" href="soutenir.php"><?= _h('pied_de_page.soutenir_projet') ?></a>
+                    <a class="footer-no_hover" href="report.php"><?= _h('pied_de_page.envoyer_ticket') ?></a>
                 </div>
             </div>
         </div>

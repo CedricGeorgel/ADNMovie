@@ -42,10 +42,10 @@ function renderMemberCard(m) {
             <div class="member-card-body">
                 <div class="member-card-name">${escHtml(m.username)}</div>
                 <div class="member-card-stats">
-                    <span title="Liens">${SVG.amis} ${m.friend_count}</span>
-                    <span title="Analyses">${SVG.analyses} ${m.rating_count}</span>
-                    <span title="Archives de pensées">${SVG.commentaires} ${m.comment_count}</span>
-                    <span title="Archives">${SVG.archives} ${m.content_count}</span>
+                    <span title="${__('commun.liens')}">${SVG.amis} ${m.friend_count}</span>
+                    <span title="${__('commun.analyses')}">${SVG.analyses} ${m.rating_count}</span>
+                    <span title="${__('communaute.archives_pensees')}">${SVG.commentaires} ${m.comment_count}</span>
+                    <span title="${__('commun.archives')}">${SVG.archives} ${m.content_count}</span>
                 </div>
             </div>
         </a>
@@ -55,10 +55,10 @@ function renderMemberCard(m) {
 
 function renderFriendBtn(targetId, status) {
     const configs = {
-        none:             { label: 'Tisser un lien',   cls: 'btn-base active',  action: 'send'    },
-        pending_sent:     { label: 'Demande envoyée',  cls: 'btn-base',         action: null      },
-        pending_received: { label: 'Accepter',         cls: 'btn-base active',  action: 'accept'  },
-        accepted:         { label: 'Lien établi ✓',    cls: 'btn-base',         action: 'remove'  },
+        none:             { label: __('commun.tisser_lien'),   cls: 'btn-base active',  action: 'send'    },
+        pending_sent:     { label: __('commun.demande_envoyee'),  cls: 'btn-base',         action: null      },
+        pending_received: { label: __('communaute.accepter'),         cls: 'btn-base active',  action: 'accept'  },
+        accepted:         { label: __('communaute.lien_etabli'),    cls: 'btn-base',         action: 'remove'  },
     };
     const c = configs[status] || configs.none;
     const disabled = !c.action ? 'disabled' : '';
@@ -73,13 +73,13 @@ function escHtml(str) {
 
 async function loadActive() {
     const grid = document.getElementById('communityGrid');
-    grid.innerHTML = '<p style="color:var(--text-dim);font-size:0.8rem;text-align:center;padding:40px;">Chargement…</p>';
+    grid.innerHTML = ('<p style="color:var(--text-dim);font-size:0.8rem;text-align:center;padding:40px;">' + __('commun.chargement') + '</p>');
 
     const res  = await fetch('api/api_communaute.php?mode=active');
     const data = await res.json();
 
     if (!data.success || !data.members.length) {
-        grid.innerHTML = '<p style="color:var(--text-dim);font-size:0.8rem;text-align:center;padding:40px;">Aucun spécimen actif.</p>';
+        grid.innerHTML = ('<p style="color:var(--text-dim);font-size:0.8rem;text-align:center;padding:40px;">' + __('communaute.aucun_specimen_actif') + '</p>');
         return;
     }
     grid.innerHTML = data.members.map(renderMemberCard).join('');
@@ -107,11 +107,11 @@ async function search(q) {
     const data = await res.json();
 
     if (!data.success || !data.members.length) {
-        section.innerHTML = '<p style="color:var(--text-dim);font-size:0.8rem;text-align:center;padding:20px 0;">Aucun spécimen trouvé.</p>';
+        section.innerHTML = ('<p style="color:var(--text-dim);font-size:0.8rem;text-align:center;padding:20px 0;">' + __('communaute.aucun_specimen_trouve') + '</p>');
         return;
     }
     section.innerHTML = `
-        <p class="communaute-section-label" style="margin-top:0;">Résultats</p>
+        <p class="communaute-section-label" style="margin-top:0;">${__('communaute.resultats')}</p>
         <div class="community-grid">${data.members.map(renderMemberCard).join('')}</div>
     `;
 }
@@ -141,7 +141,7 @@ document.getElementById('communityGrid').addEventListener('click', async (e) => 
         btn.outerHTML = renderFriendBtn(targetId, data.status);
     } else {
         btn.disabled = false;
-        btn.textContent = 'Réessayer';
+        btn.textContent = __('communaute.reessayer');
     }
 });
 
@@ -170,12 +170,12 @@ function dnaRevealMutualDOM(card, user) {
             </a>
             <div class="dna-card-info">
                 <a href="${profileUrl}" class="dna-card-username">${escHtml(user.username)}</a>
-                <div class="dna-card-resonance">Lien génomique tissé · ${pct}% de résonance</div>
+                <div class="dna-card-resonance">${__('communaute.lien_genomique_tisse_resonance_2', {pct: pct})}</div>
             </div>
         </div>`;
 
     card.querySelector('.dna-card-cta').innerHTML =
-        `<div class="dna-card-established">Résonance ADN établie</div>`;
+        `<div class="dna-card-established">${__('communaute.resonance_adn_etablie')}</div>`;
 }
 
 document.addEventListener('click', async (e) => {
@@ -201,19 +201,19 @@ document.addEventListener('click', async (e) => {
         data = await res.json();
     } catch (err) {
         btn.disabled = false;
-        btn.textContent = state === 'pending' ? 'Annuler la synchronisation' : 'Synchroniser les ADN';
+        btn.textContent = state === 'pending' ? __('communaute.annuler_synchronisation') : __('communaute.synchroniser_adn');
         return;
     }
 
     if (!data.success) {
         btn.disabled = false;
-        btn.textContent = state === 'pending' ? 'Annuler la synchronisation' : 'Synchroniser les ADN';
+        btn.textContent = state === 'pending' ? __('communaute.annuler_synchronisation') : __('communaute.synchroniser_adn');
         return;
     }
 
     if (action === 'cancel') {
         btn.closest('.dna-card-cta').innerHTML =
-            `<button class="btn-dna-sync dna-sync-btn" data-match-id="${matchId}" data-state="none">Synchroniser les ADN</button>`;
+            `<button class="btn-dna-sync dna-sync-btn" data-match-id="${matchId}" data-state="none">${__('communaute.synchroniser_adn')}</button>`;
         return;
     }
 
@@ -221,7 +221,7 @@ document.addEventListener('click', async (e) => {
         dnaRevealMutualDOM(btn.closest('.dna-match-card'), data.user);
     } else if (!data.mutual) {
         btn.closest('.dna-card-cta').innerHTML =
-            `<button class="btn-dna-cancel dna-sync-btn" data-match-id="${matchId}" data-state="pending">Annuler la synchronisation</button>`;
+            `<button class="btn-dna-cancel dna-sync-btn" data-match-id="${matchId}" data-state="pending">${__('communaute.annuler_synchronisation')}</button>`;
     }
 });
 

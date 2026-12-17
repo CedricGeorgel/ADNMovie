@@ -18,13 +18,13 @@
         prev.type = 'button';
         prev.className = 'h-scroll-arrow prev is-hidden';
         prev.innerHTML = '<span class="h-scroll-arrow__icon">&#8249;</span>';
-        prev.setAttribute('aria-label', 'Précédent');
+        prev.setAttribute('aria-label', __('commun.precedent'));
 
         var next = document.createElement('button');
         next.type = 'button';
         next.className = 'h-scroll-arrow next';
         next.innerHTML = '<span class="h-scroll-arrow__icon">&#8250;</span>';
-        next.setAttribute('aria-label', 'Suivant');
+        next.setAttribute('aria-label', __('commun.suivant'));
 
         wrapper.appendChild(prev);
         wrapper.appendChild(next);

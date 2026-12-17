@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 require_once __DIR__ . '/../functions/criteria.php';
 /**
  * COMPONENTS/FICHE-PARTS.PHP
@@ -9,10 +10,10 @@ require_once __DIR__ . '/../functions/criteria.php';
 /** Libellés grammaticaux par type de contenu. */
 function fiche_nouns(string $kind): array {
     switch ($kind) {
-        case 'tv':      return ['this' => 'cette série',  'This' => 'Cette série',  'of' => 'de la série',  'rate' => 'Noter cette série'];
-        case 'season':  return ['this' => 'cette saison', 'This' => 'Cette saison', 'of' => 'de la saison', 'rate' => 'Noter cette saison'];
-        case 'episode': return ['this' => 'cet épisode',  'This' => 'Cet épisode',  'of' => "de l'épisode", 'rate' => 'Noter cet épisode'];
-        default:        return ['this' => 'ce film',      'This' => 'Ce film',      'of' => 'du film',      'rate' => 'Noter ce film'];
+        case 'tv':      return ['this' => __('fiche.cette_serie'),  'This' => __('fiche.cette_serie_2'),  'of' => __('fiche.de_la_serie'),  'rate' => __('fiche.noter_serie')];
+        case 'season':  return ['this' => __('fiche.cette_saison'), 'This' => __('fiche.cette_saison_2'), 'of' => __('fiche.de_la_saison'), 'rate' => __('fiche.noter_saison')];
+        case 'episode': return ['this' => __('fiche.cet_episode'),  'This' => __('fiche.cet_episode_2'),  'of' => __('fiche.de_l_episode'), 'rate' => __('fiche.noter_cet_episode')];
+        default:        return ['this' => __('fiche.ce_film'),      'This' => __('fiche.ce_film_2'),      'of' => __('fiche.du_film'),      'rate' => __('fiche.noter_film')];
     }
 }
 
@@ -32,7 +33,7 @@ function fiche_render_cast(array $cast, int $limit = 10): void {
     if (!$cast) return;
     ?>
     <section class="fiche-section">
-        <h3 class="fiche-section__title">Distribution</h3>
+        <h3 class="fiche-section__title"><?= _h('fiche.distribution') ?></h3>
         <div class="h-scroll cast-row">
             <?php foreach ($cast as $actor) renderCastCard($actor); ?>
         </div>
@@ -45,7 +46,7 @@ function fiche_render_seasons(array $seasons, int $tmdbId, array $ratedSeasons =
     if (!$seasons) return;
     ?>
     <section class="fiche-section">
-        <h3 class="fiche-section__title">Saisons</h3>
+        <h3 class="fiche-section__title"><?= _h('fiche.saisons') ?></h3>
         <div class="h-scroll season-row">
             <?php foreach ($seasons as $s):
                 $sNum   = (int)$s['season_number'];
@@ -55,12 +56,12 @@ function fiche_render_seasons(array $seasons, int $tmdbId, array $ratedSeasons =
             <a class="season-card" href="<?= h(content_url('tv', $tmdbId, $sNum)) ?>">
                 <span class="season-card__poster">
                     <img src="<?= h($poster) ?>" alt="" loading="lazy" onerror="this.src='assets/no-poster.svg'">
-                    <?php if ($sRated): ?><span class="season-card__done" title="Vous avez noté cette saison">✓</span><?php endif; ?>
+                    <?php if ($sRated): ?><span class="season-card__done" title="<?= _h('fiche.avez_note_saison') ?>">✓</span><?php endif; ?>
                 </span>
                 <span class="season-card__name"><?= h($s['name']) ?></span>
-                <span class="season-card__meta"><?= (int)$s['episode_count'] ?> épisode<?= (int)$s['episode_count'] > 1 ? 's' : '' ?></span>
+                <span class="season-card__meta"><?= _h('fiche.episode_2', ['x' => (int)$s['episode_count'], 'x2' => (int)$s['episode_count'] > 1 ? 's' : '']) ?></span>
                 <?php if ($loggedIn): ?>
-                    <span class="season-card__status<?= $sRated ? ' is-done' : '' ?>"><?= $sRated ? 'Notée' : 'À noter' ?></span>
+                    <span class="season-card__status<?= $sRated ? ' is-done' : '' ?>"><?= $sRated ? __('fiche.notee') : __('fiche.a_noter') ?></span>
                 <?php endif; ?>
             </a>
             <?php endforeach; ?>
@@ -74,7 +75,7 @@ function fiche_render_episodes(array $episodes, int $tmdbId, int $season): void 
     if (!$episodes) return;
     ?>
     <section class="fiche-section">
-        <h3 class="fiche-section__title">Épisodes</h3>
+        <h3 class="fiche-section__title"><?= _h('fiche.episodes') ?></h3>
         <div class="h-scroll episode-row">
             <?php foreach ($episodes as $ep):
                 $still = !empty($ep['still_path']) ? $ep['still_path'] : 'assets/no-poster.svg';
@@ -87,7 +88,7 @@ function fiche_render_episodes(array $episodes, int $tmdbId, int $season): void 
                 <span class="episode-card__still">
                     <img src="<?= h($still) ?>" alt="" loading="lazy" onerror="this.src='assets/no-poster.svg'">
                 </span>
-                <span class="episode-card__num">Épisode <?= (int)$ep['episode_number'] ?></span>
+                <span class="episode-card__num"><?= _h('fiche.episode_3', ['ep' => (int)$ep['episode_number']]) ?></span>
                 <span class="episode-card__name"><?= h($ep['name']) ?></span>
                 <?php if ($bits): ?><span class="episode-card__meta"><?= h(implode(' · ', $bits)) ?></span><?php endif; ?>
             </a>
@@ -152,10 +153,10 @@ function fiche_render_tv_watch(int $tmdbId, array $content, array $userPlatformI
         ?>
         <div class="movie-streaming">
             <div class="watch-providers">
-                <h3>OÙ REGARDER ?</h3>
+                <h3><?= _h('fiche.ou_regarder') ?></h3>
                 <?php if (!empty($tvProviders['flatrate'])): ?>
                     <div class="provider-section">
-                        <span class="provider-type">Streaming</span>
+                        <span class="provider-type"><?= _h('fiche.streaming') ?></span>
                         <div class="provider-logos">
                             <?php foreach ($tvProviders['flatrate'] as $p):
                                 _render_provider_link($p, $tvTitle, $tvYoutubeId, $tvJwUrl, 'tv', $userPlatformIds, true);
@@ -165,7 +166,7 @@ function fiche_render_tv_watch(int $tmdbId, array $content, array $userPlatformI
                 <?php endif; ?>
                 <?php if (!empty($tvProviders['buy'])): ?>
                     <div class="provider-section">
-                        <span class="provider-type">Achat / Location</span>
+                        <span class="provider-type"><?= _h('fiche.achat_location') ?></span>
                         <div class="provider-logos">
                             <?php foreach ($tvProviders['buy'] as $p):
                                 _render_provider_link($p, $tvTitle, $tvYoutubeId, $tvJwUrl, 'tv', [], false);
@@ -191,7 +192,8 @@ function fiche_render_tv_watch(int $tmdbId, array $content, array $userPlatformI
                             <button data-url="<?= h($vsStartUrl) ?>" data-ctx="<?= $vsStartCtx ?>"
                                     onclick="openVidsrcModal(this.dataset.url, JSON.parse(this.dataset.ctx))"
                                     style="background:none; border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.45); font-size:0.6rem; cursor:pointer; text-transform:uppercase; letter-spacing:1px; padding:7px 12px; border-radius:8px; white-space:nowrap;">
-                                ▶ Regarder la série
+                                <?= _h('fiche.regarder_serie') ?>
+
                             </button>
                         </div>
                     </div>
@@ -205,7 +207,7 @@ function fiche_render_tv_watch(int $tmdbId, array $content, array $userPlatformI
         </div>
         <?php else: ?>
         <div class="movie-streaming">
-            <p class="no-providers">Non disponible en streaming actuellement.</p>
+            <p class="no-providers"><?= _h('fiche.non_disponible_streaming') ?></p>
         </div>
         <?php endif; ?>
     <?php
@@ -236,7 +238,8 @@ function fiche_render_episode_watch(array $content): void {
                     <button data-url="<?= h($vsEpUrl) ?>" data-ctx="<?= $vsEpCtx ?>"
                             onclick="openVidsrcModal(this.dataset.url, JSON.parse(this.dataset.ctx))"
                             style="background:none; border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.45); font-size:0.6rem; cursor:pointer; text-transform:uppercase; letter-spacing:1px; padding:7px 12px; border-radius:8px; white-space:nowrap;">
-                        ▶ Lire l'épisode
+                        <?= _h('fiche.lire_episode') ?>
+
                     </button>
                 </div>
             </div>

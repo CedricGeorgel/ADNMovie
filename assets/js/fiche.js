@@ -9,10 +9,10 @@ function toggleWishlist(movieId) {
     .then(data => {
         if (!data.success) return;
         if (data.wishlisted) {
-            btn.textContent = '🔖 Dans ma watchlist';
+            btn.textContent = __('fiche.dans_ma_watchlist');
             btn.classList.add('btn-wishlisted');
         } else {
-            btn.textContent = '+ Ajouter à ma watchlist';
+            btn.textContent = __('fiche.ajouter_ma_watchlist');
             btn.classList.remove('btn-wishlisted');
         }
     })
@@ -30,10 +30,10 @@ function toggleSeriesWishlist(seriesLocalId) {
     .then(data => {
         if (!data.success) return;
         if (data.wishlisted) {
-            btn.textContent = '🔖 Dans ma watchlist';
+            btn.textContent = __('fiche.dans_ma_watchlist');
             btn.classList.add('btn-wishlisted');
         } else {
-            btn.textContent = '+ Ajouter à ma watchlist';
+            btn.textContent = __('fiche.ajouter_ma_watchlist');
             btn.classList.remove('btn-wishlisted');
         }
     })
@@ -58,14 +58,14 @@ window.toggleSeriesFollow = async function(seriesId) {
 
         if (data.success) {
             btn.classList.toggle('btn-followed', data.followed);
-            btn.textContent = data.followed ? '✓ Suivi' : '+ Suivre';
+            btn.textContent = data.followed ? __('fiche.suivi') : __('fiche.suivre');
         } else {
             console.error('Erreur lors du changement de statut de suivi:', data.message);
-            adnToast('Une erreur est survenue. Veuillez réessayer.');
+            adnToast(__('commun.erreur_survenue_veuillez_reessayer'));
         }
     } catch (error) {
         console.error('Erreur réseau:', error);
-        adnToast("Connexion impossible. Vérifiez votre réseau et réessayez.");
+        adnToast(__('commun.connexion_impossible_verifiez_reseau'));
     }
 };
 
@@ -87,21 +87,21 @@ window.markSeriesAsEnded = async function(seriesId) {
 
         if (data.success) {
             btn.classList.toggle('btn-ended', data.ended);
-            btn.textContent = data.ended ? 'Terminée' : 'Marquer comme terminée';
+            btn.textContent = data.ended ? __('fiche.terminee') : __('fiche.marquer_comme_terminee');
             if (data.ended) {
                 const followBtn = document.getElementById('btnSeriesFollow');
                 if (followBtn) {
-                    followBtn.textContent = '+ Suivre';
+                    followBtn.textContent = __('fiche.suivre');
                     followBtn.classList.remove('btn-followed');
                 }
             }
         } else {
             console.error('Erreur lors du changement de statut "terminée":', data.message);
-            adnToast('Une erreur est survenue. Veuillez réessayer.');
+            adnToast(__('commun.erreur_survenue_veuillez_reessayer'));
         }
     } catch (error) {
         console.error('Erreur réseau:', error);
-        adnToast("Connexion impossible. Vérifiez votre réseau et réessayez.");
+        adnToast(__('commun.connexion_impossible_verifiez_reseau'));
     }
 };
 
@@ -118,7 +118,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const btn = document.getElementById('btnSeriesFollow');
                     if (btn) {
                         btn.classList.toggle('btn-followed', data.followed);
-                        btn.textContent = data.followed ? '✓ Suivi' : '+ Suivre';
+                        btn.textContent = data.followed ? __('fiche.suivi') : __('fiche.suivre');
                     }
                 }
             });
@@ -130,7 +130,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const btn = document.getElementById('btnSeriesEnded');
                     if (btn) {
                         btn.classList.toggle('btn-ended', data.ended);
-                        btn.textContent = data.ended ? 'Terminée' : 'Marquer comme terminée';
+                        btn.textContent = data.ended ? __('fiche.terminee') : __('fiche.marquer_comme_terminee');
                     }
                 }
             });

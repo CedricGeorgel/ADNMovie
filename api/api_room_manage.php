@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 require_once 'auth_helpers.php'; 
 start_persistent_session();
 ini_set('display_errors', 0);
@@ -12,7 +13,7 @@ require_once __DIR__ . '/../functions/rooms_logic.php';
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Non connecté']);
+    echo json_encode(['success' => false, 'message' => __('commun.non_connecte')]);
     exit;
 }
 
@@ -25,7 +26,7 @@ function touch_room_activity(string $roomId): void {
 }
 
 if ($action === 'create') {
-    $name = $_POST['name'] ?? 'Ma Séance';
+    $name = $_POST['name'] ?? __('seance.ma_seance');
 
     $isPublic = !empty($_POST['is_public']) && $_POST['is_public'] === '1';
     $roomId = create_room($name, $userId, $isPublic);
@@ -36,7 +37,7 @@ if ($action === 'create') {
 $room = db_fetch_one('SELECT * FROM rooms WHERE id = ?', [$roomId]);
 
 if (!$room) {
-    echo json_encode(['success' => false, 'message' => 'Room introuvable']);
+    echo json_encode(['success' => false, 'message' => __('seance.room_introuvable')]);
     exit;
 }
 
@@ -47,13 +48,13 @@ switch ($action) {
     case 'join':
         $result = add_user_to_room($roomId, $userId);
         if ($result) touch_room_activity($roomId);
-        echo json_encode(['success' => (bool)$result, 'message' => $result ? null : 'Accès refusé ou utilisateur banni.']);
+        echo json_encode(['success' => (bool)$result, 'message' => $result ? null : __('seance.acces_refuse_utilisateur_banni')]);
         break;
 
     case 'remove_proposal':
-        if (!$isHost) { echo json_encode(['success' => false, 'message' => 'Accès refusé']); break; }
+        if (!$isHost) { echo json_encode(['success' => false, 'message' => __('commun.acces_refuse')]); break; }
         $movieId = (int)($_POST['movie_id'] ?? 0);
-        if (!$movieId) { echo json_encode(['success' => false, 'message' => 'Film invalide']); break; }
+        if (!$movieId) { echo json_encode(['success' => false, 'message' => __('seance.film_invalide')]); break; }
         db_execute('DELETE FROM room_proposals WHERE room_id = ? AND movie_id = ?', [$roomId, $movieId]);
         touch_room_activity($roomId);
         echo json_encode(['success' => true]);
@@ -62,10 +63,10 @@ switch ($action) {
     case 'propose_movie':
         $movieId = (int)($_POST['movie_id'] ?? 0);
         $movie   = get_movie_smart($movieId);
-        if (!$movie) { echo json_encode(['success' => false, 'message' => 'Film introuvable']); break; }
+        if (!$movie) { echo json_encode(['success' => false, 'message' => __('seance.film_introuvable')]); break; }
         $added = propose_movie_to_session($roomId, $movieId, $userId);
         if ($added) touch_room_activity($roomId);
-        echo json_encode(['success' => $added, 'message' => $added ? null : 'Déjà proposé']);
+        echo json_encode(['success' => $added, 'message' => $added ? null : __('seance.deja_propose')]);
         break;
 
     case 'toggle_vote':
@@ -77,7 +78,7 @@ switch ($action) {
 
     case 'kick':
     case 'ban':
-        if (!$isHost) { echo json_encode(['success' => false, 'message' => 'Accès refusé']); exit; }
+        if (!$isHost) { echo json_encode(['success' => false, 'message' => __('commun.acces_refuse')]); exit; }
         $targetId = $_POST['target_id'] ?? '';
         if ($action === 'ban') ban_user($roomId, $targetId);
         else leave_room($roomId, $targetId);
@@ -85,14 +86,14 @@ switch ($action) {
         break;
 
     case 'update_description':
-        if (!$isHost) { echo json_encode(['success' => false, 'message' => 'Accès refusé']); break; }
+        if (!$isHost) { echo json_encode(['success' => false, 'message' => __('commun.acces_refuse')]); break; }
         $desc = trim($_POST['description'] ?? '');
         db_execute('UPDATE rooms SET description = ? WHERE id = ?', [$desc ?: null, $roomId]);
         echo json_encode(['success' => true]);
         break;
 
     case 'close':
-        if (!$isHost) { echo json_encode(['success' => false, 'message' => 'Accès refusé']); exit; }
+        if (!$isHost) { echo json_encode(['success' => false, 'message' => __('commun.acces_refuse')]); exit; }
         try {
             db_begin();
             db_execute('DELETE FROM rooms WHERE id = ?', [$roomId]);
@@ -105,7 +106,7 @@ switch ($action) {
         break;
 
     case 'create_event':
-        if (!$isHost) { echo json_encode(['success' => false, 'message' => 'Accès refusé']); exit; }
+        if (!$isHost) { echo json_encode(['success' => false, 'message' => __('commun.acces_refuse')]); exit; }
         try {
             $movieId = (int)($_POST['movie_id'] ?? 0);
             $eventId = 'EVT-' . strtoupper(uniqid());
@@ -128,7 +129,7 @@ switch ($action) {
     case 'toggle_attendance':
         $eventId   = $_POST['event_id'] ?? '';
         $event     = db_fetch_one('SELECT id FROM room_events WHERE id = ?', [$eventId]);
-        if (!$event) { echo json_encode(['success' => false, 'message' => 'Événement introuvable']); break; }
+        if (!$event) { echo json_encode(['success' => false, 'message' => __('seance.evenement_introuvable')]); break; }
         $attending = db_fetch_one('SELECT 1 FROM event_attendees WHERE event_id = ? AND user_id = ?', [$eventId, $userId]);
         if ($attending) {
             db_execute('DELETE FROM event_attendees WHERE event_id = ? AND user_id = ?', [$eventId, $userId]);
@@ -142,9 +143,9 @@ switch ($action) {
 
     case 'edit_event':
         try {
-            if (!$isHost) throw new Exception('Accès refusé');
+            if (!$isHost) throw new Exception(__('commun.acces_refuse'));
             $eventId = $_POST['event_id'] ?? '';
-            if (!$eventId) throw new Exception("ID événement manquant");
+            if (!$eventId) throw new Exception(__('seance.id_evenement_manquant'));
             db_execute(
                 'UPDATE room_events SET event_date = ?, event_time = ?, location = ? WHERE id = ? AND room_id = ?',
                 [$_POST['date'] ?? null, $_POST['time'] ?? null, $_POST['location'] ?? 'Non défini', $eventId, $roomId]
@@ -158,9 +159,9 @@ switch ($action) {
 
     case 'delete_event':
         try {
-            if (!$isHost) throw new Exception('Accès refusé');
+            if (!$isHost) throw new Exception(__('commun.acces_refuse'));
             $eventId = $_POST['event_id'] ?? '';
-            if (!$eventId) throw new Exception("ID événement manquant");
+            if (!$eventId) throw new Exception(__('seance.id_evenement_manquant'));
             db_execute('DELETE FROM room_events WHERE id = ? AND room_id = ?', [$eventId, $roomId]);
             echo json_encode(['success' => true]);
         } catch (Throwable $e) {
@@ -169,6 +170,6 @@ switch ($action) {
         break;
 
     default:
-        echo json_encode(['success' => false, 'message' => 'Action inconnue']);
+        echo json_encode(['success' => false, 'message' => __('commun.action_inconnue')]);
         break;
 }

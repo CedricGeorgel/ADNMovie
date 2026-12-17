@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * COMPONENTS/RATE-PANEL.PHP
  * Panneau de notation : remplace l'ancienne modale. S'affiche à la place de la colonne de droite de la
@@ -37,9 +38,9 @@ function renderRatePanel(array $cfg): void {
     $forced = (!empty($cfg['forced']['key']) && isset($criteria[$cfg['forced']['key']])) ? $cfg['forced'] : null;
     if ($forced && !in_array($forced['key'], $active, true)) $active[] = $forced['key'];
     $forcedWhy = [
-        'user'     => 'Vous le décrivez rarement : votre séquence en a besoin.',
-        'content'  => 'Personne ne l\'a encore décrit pour ' . $n['this'] . ' : vous serez le premier.',
-        'rotation' => 'C\'est celui que vous décrivez le moins.',
+        'user'     => __('notation.decrivez_rarement_sequence_besoin'),
+        'content'  => __('notation.personne_encore_decrit') . $n['this'] . __('notation.serez_premier'),
+        'rotation' => __('notation.celui_decrivez_moins'),
     ];
     $fmt = fn($v) => ($v > 0 ? '+' : '') . rtrim(rtrim(number_format((float)$v, 1, '.', ''), '0'), '.');
 
@@ -61,8 +62,8 @@ function renderRatePanel(array $cfg): void {
         <div class="rate-panel__inner" id="radarContainer">
 
             <header class="rate-head">
-                <button type="button" class="rate-back" data-rate-close>← Retour à la fiche</button>
-                <p class="rate-eyebrow" id="rateStepLabel">Étape 1 sur 2</p>
+                <button type="button" class="rate-back" data-rate-close><?= _h('notation.retour_fiche') ?></button>
+                <p class="rate-eyebrow" id="rateStepLabel"><?= _h('notation.etape_1_2') ?></p>
                 <h2 class="rate-title" id="rateTitle" tabindex="-1"><?= h($n['rate']) ?></h2>
                 <p class="rate-subject"><?= h($cfg['subject'] ?? '') ?></p>
                 <div class="rate-progress" aria-hidden="true"><span class="rate-progress__bar" id="rateProgress"></span></div>
@@ -70,35 +71,35 @@ function renderRatePanel(array $cfg): void {
 
             <!-- ÉTAPE 1 — appréciation globale -->
             <div class="rate-step" data-step="1">
-                <h3 class="rate-q">Qu'avez-vous pensé <?= h($n['of']) ?> ?</h3>
-                <p class="rate-help">Placez le curseur selon votre ressenti global.</p>
+                <h3 class="rate-q"><?= _h('notation.avez_pense', ['x' => h($n['of'])]) ?></h3>
+                <p class="rate-help"><?= _h('notation.placez_curseur_selon_ressenti_global') ?></p>
                 <?php if (!empty($cfg['hint'])): ?><p class="rate-note"><?= h($cfg['hint']) ?></p><?php endif; ?>
 
                 <div class="rate-like">
                     <output class="rate-like__value" id="rateLikeValue" for="rateLike"><?= $fmt($likeVal) ?></output>
                     <input type="range" id="rateLike" class="rate-range" min="-10" max="10" step="1"
-                           value="<?= $likeVal ?>" aria-label="Appréciation globale, de moins 10 à plus 10">
-                    <div class="rate-range__labels"><span>Je déteste</span><span>J'adore</span></div>
+                           value="<?= $likeVal ?>" aria-label="<?= _h('notation.appreciation_globale_moins_10_plus') ?>">
+                    <div class="rate-range__labels"><span><?= _h('notation.je_deteste') ?></span><span><?= _h('notation.j_adore') ?></span></div>
                 </div>
 
                 <div class="rate-actions">
-                    <button type="button" class="btn-base active" data-rate-next>Continuer</button>
+                    <button type="button" class="btn-base active" data-rate-next><?= _h('notation.continuer') ?></button>
                 </div>
             </div>
 
             <!-- ÉTAPE 2 — critères -->
             <div class="rate-step" data-step="2" hidden>
-                <h3 class="rate-q">Décrivez <?= h($n['this']) ?></h3>
-                <p class="rate-help">Décrivez au moins un critère, et autant que vous le souhaitez : plus vous en décrivez, plus votre séquence s'affine. Pour chacun, placez le curseur, puis dites si cela vous a plu. Il s'agit de décrire l'œuvre, pas de la juger.</p>
+                <h3 class="rate-q"><?= _h('notation.decrivez', ['x' => h($n['this'])]) ?></h3>
+                <p class="rate-help"><?= _h('notation.decrivez_moins_critere_autant') ?></p>
 
-                <div class="rate-chips" role="group" aria-label="Critères">
+                <div class="rate-chips" role="group" aria-label="<?= _h('notation.criteres') ?>">
                     <?php foreach ($criteria as $key => $c): $on = in_array($key, $active, true); ?>
                     <?php $isForced = $forced && $forced['key'] === $key; ?>
                     <button type="button" class="rate-chip<?= $on ? ' is-on' : '' ?><?= $isForced ? ' is-forced' : '' ?>" data-key="<?= h($key) ?>"
                             aria-pressed="<?= $on ? 'true' : 'false' ?>" title="<?= h($c['desc']) ?>"><?= h($c['label']) ?></button>
                     <?php endforeach; ?>
                 </div>
-                <p class="rate-counter" aria-live="polite"><span id="rateCount"><?= count($active) ?></span> <span id="rateCountLabel"><?= count($active) > 1 ? 'critères décrits' : 'critère décrit' ?></span></p>
+                <p class="rate-counter" aria-live="polite"><span id="rateCount"><?= count($active) ?></span> <span id="rateCountLabel"><?= count($active) > 1 ? __('notation.criteres_decrits') : __('notation.critere_decrit') ?></span></p>
 
                 <div class="rate-cards" id="rateCards">
                     <?php foreach ($criteria as $key => $c):
@@ -110,7 +111,7 @@ function renderRatePanel(array $cfg): void {
                              <?= $pref !== null ? 'data-pref-set="1"' : '' ?>>
                         <h4 class="rate-card__title"><?= h($c['label']) ?></h4>
                         <?php if ($forced && $forced['key'] === $key): ?>
-                        <p class="rate-card__forced"><strong>Proposé par le Séquenceur.</strong> <?= h($forcedWhy[$forced['reason']] ?? '') ?></p>
+                        <p class="rate-card__forced"><strong><?= _h('notation.propose_sequenceur') ?></strong> <?= h($forcedWhy[$forced['reason']] ?? '') ?></p>
                         <?php endif; ?>
                         <p class="rate-card__desc"><?= h($c['desc']) ?></p>
 
@@ -118,40 +119,40 @@ function renderRatePanel(array $cfg): void {
                         <div class="rate-slider">
                             <output class="rate-slider__value" id="rate-val-<?= h($key) ?>" for="rate-<?= h($key) ?>"><?= $fmt($val) ?></output>
                             <input type="range" class="rate-range" id="rate-<?= h($key) ?>" min="-10" max="10" step="0.5"
-                                   value="<?= $val ?>" aria-label="<?= h($c['label']) ?> : <?= h($c['question']) ?> De <?= h($c['left']) ?> à <?= h($c['right']) ?>">
+                                   value="<?= $val ?>" aria-label="<?= _h('notation.de_a', ['x' => h($c['label']), 'x2' => h($c['question']), 'x3' => h($c['left']), 'x4' => h($c['right'])]) ?>">
                             <div class="rate-range__labels"><span><?= h($c['left']) ?></span><span><?= h($c['right']) ?></span></div>
                         </div>
 
                         <p class="rate-card__q"><?= h($c['likeq']) ?></p>
                         <div class="rate-pref" role="radiogroup" aria-label="<?= h($c['likeq']) ?>">
-                            <?php foreach ([-1 => 'Ça m\'a déplu', 0 => 'Neutre', 1 => 'Ça m\'a plu'] as $pv => $plabel): ?>
+                            <?php foreach ([-1 => __('notation.ca_m_deplu'), 0 => __('commun.neutre'), 1 => __('notation.ca_m_plu')] as $pv => $plabel): ?>
                             <button type="button" class="rate-pref__btn<?= $pref === $pv ? ' is-on' : '' ?>" role="radio"
                                     aria-checked="<?= $pref === $pv ? 'true' : 'false' ?>" data-pref="<?= $pv ?>"><?= h($plabel) ?></button>
                             <?php endforeach; ?>
                         </div>
-                        <p class="rate-card__hint" hidden>Présélectionné d'après votre appréciation globale.</p>
+                        <p class="rate-card__hint" hidden><?= _h('notation.preselectionne_apres_appreciation') ?></p>
                         <?php if ($forced && $forced['key'] === $key): ?>
-                        <button type="button" class="rate-card__unknown" data-rate-unknown>Ne s'applique pas à <?= h($n['this']) ?></button>
+                        <button type="button" class="rate-card__unknown" data-rate-unknown><?= _h('notation.ne_s_applique_pas_a', ['x' => h($n['this'])]) ?></button>
                         <?php endif; ?>
                     </section>
                     <?php endforeach; ?>
                 </div>
-                <p class="rate-empty" id="rateEmpty"<?= $active ? ' hidden' : '' ?>>Aucun critère choisi pour l'instant.</p>
+                <p class="rate-empty" id="rateEmpty"<?= $active ? ' hidden' : '' ?>><?= _h('notation.aucun_critere_choisi_instant') ?></p>
 
                 <div class="rate-actions">
-                    <button type="button" class="btn-base" data-rate-prev>Retour</button>
-                    <button type="button" class="btn-base active" data-rate-submit>Enregistrer ma note</button>
+                    <button type="button" class="btn-base" data-rate-prev><?= _h('notation.retour') ?></button>
+                    <button type="button" class="btn-base active" data-rate-submit><?= _h('notation.enregistrer_ma_note') ?></button>
                 </div>
             </div>
 
             <!-- FIN — mutation de l'ADN -->
             <div class="rate-step" data-step="done" hidden>
-                <p class="rate-eyebrow">Note enregistrée</p>
-                <h3 class="rate-q">Votre ADN vient d'évoluer</h3>
+                <p class="rate-eyebrow"><?= _h('notation.note_enregistree') ?></p>
+                <h3 class="rate-q"><?= _h('notation.adn_vient_evoluer') ?></h3>
                 <div class="rate-mutation"><canvas id="dnaMutationChart" class="radar-canvas"></canvas></div>
                 <div class="rate-deltas" id="dnaDeltaList"></div>
                 <div class="rate-actions">
-                    <button type="button" class="btn-base active" data-rate-finish>Retour à la fiche</button>
+                    <button type="button" class="btn-base active" data-rate-finish><?= _h('notation.retour_fiche_2') ?></button>
                 </div>
             </div>
         </div>

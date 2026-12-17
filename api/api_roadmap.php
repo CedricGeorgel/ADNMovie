@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 error_reporting(E_ALL);
 ini_set('display_errors', 0);
 ini_set('log_errors', 1);
@@ -16,7 +17,7 @@ $action = $body['action'] ?? '';
 
 // ── Accès admin uniquement ────────────────────────────────────
 if (!has_role('admin')) {
-    echo json_encode(['success' => false, 'message' => 'Accès refusé']);
+    echo json_encode(['success' => false, 'message' => __('commun.acces_refuse')]);
     exit;
 }
 
@@ -28,7 +29,7 @@ if ($action === 'update_management') {
 
     $allowedFields = ['status', 'priority', 'type'];
     if (!$id || !in_array($field, $allowedFields)) {
-        echo json_encode(['success' => false, 'message' => 'Paramètres invalides']);
+        echo json_encode(['success' => false, 'message' => __('commun.parametres_invalides')]);
         exit;
     }
 
@@ -44,7 +45,7 @@ if ($action === 'edit_text') {
     $desc  = trim($body['description'] ?? '');
 
     if (!$id || empty($title)) {
-        echo json_encode(['success' => false, 'message' => 'Données invalides']);
+        echo json_encode(['success' => false, 'message' => __('commun.donnees_invalides')]);
         exit;
     }
 
@@ -60,7 +61,7 @@ if ($action === 'edit_text') {
 if ($action === 'delete_management') {
     $id = (int)($body['id'] ?? 0);
     if (!$id) {
-        echo json_encode(['success' => false, 'message' => 'id requis.']);
+        echo json_encode(['success' => false, 'message' => __('messages_serveur.id_requis')]);
         exit;
     }
     db_execute("DELETE FROM system_management WHERE id = ?", [$id]);
@@ -68,4 +69,4 @@ if ($action === 'delete_management') {
     exit;
 }
 
-echo json_encode(['success' => false, 'message' => 'Action inconnue']);
+echo json_encode(['success' => false, 'message' => __('commun.action_inconnue')]);

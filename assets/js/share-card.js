@@ -46,8 +46,8 @@ function copyIframeCode() {
     const code = document.getElementById('iframeCode').value;
     const btn  = document.getElementById('copyIframeBtn');
     navigator.clipboard.writeText(code).then(() => {
-        btn.textContent = '✓ Copié';
-        setTimeout(() => { btn.textContent = 'Copier le code'; }, 2000);
+        btn.textContent = __('carte_partage.copie');
+        setTimeout(() => { btn.textContent = __('carte_partage.copier_le'); }, 2000);
     });
 }
 
@@ -87,9 +87,9 @@ async function downloadCard() {
     const btn  = document.getElementById('dlBtn');
     const hint = document.getElementById('dlHint');
     btn.disabled    = true;
-    btn.textContent = 'Génération…';
+    btn.textContent = __('carte_partage.generation_2');
     hint.style.color = '#444';
-    hint.textContent = 'Chargement des images…';
+    hint.textContent = __('carte_partage.chargement_images');
 
     const card = document.getElementById('card-' + currentFormat);
     await Promise.all([...card.querySelectorAll('img')].map(img =>
@@ -122,15 +122,15 @@ async function downloadCard() {
         a.download = DL_NAME[currentFormat];
         a.href = canvas.toDataURL('image/png');
         a.click();
-        hint.textContent = '✓ Image générée avec succès.';
+        hint.textContent = __('carte_partage.image_generee_succes');
         hint.style.color = '#9dffb0';
     } catch(e) {
-        hint.textContent = 'Erreur lors de la génération.';
+        hint.textContent = __('carte_partage.erreur_lors_generation');
         hint.style.color = '#FF6B6B';
         console.error(e);
     }
     btn.disabled    = false;
-    btn.textContent = '↓ Télécharger le PNG';
+    btn.textContent = __('carte_partage.telecharger_png');
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -138,6 +138,6 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => {
         const hint = document.getElementById('dlHint');
         if (hint.style.color !== 'rgb(157, 255, 176)')
-            hint.textContent = 'Prêt — cliquez pour générer.';
+            hint.textContent = __('carte_partage.pret_cliquez_generer');
     }, 2000);
 });

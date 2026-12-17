@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API_UPDATE_PLATFORMS.PHP
  * Sauvegarde les IDs de plateformes sélectionnées par l'utilisateur.
@@ -12,7 +13,7 @@ require_once __DIR__ . '/../functions/core_db.php';
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Non connecté']);
+    echo json_encode(['success' => false, 'message' => __('commun.non_connecte')]);
     exit;
 }
 
@@ -20,7 +21,7 @@ $body        = json_decode(file_get_contents('php://input'), true) ?? [];
 $platformIds = $body['platform_ids'] ?? [];
 
 if (!is_array($platformIds)) {
-    echo json_encode(['success' => false, 'message' => 'Format invalide']);
+    echo json_encode(['success' => false, 'message' => __('profil.format_invalide')]);
     exit;
 }
 

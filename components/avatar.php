@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * Composant Avatar
  * Intègre une mécanique de "roulette russe" sur le clic.
@@ -6,7 +7,7 @@
 function renderAvatar($user, $userId) {
     if (!$user) return;
     
-    $username = h($user['username'] ?? 'Inconnu');
+    $username = h($user['username'] ?? __('commun.inconnu'));
     $avatar   = h($user['avatar'] ?? 'assets/default-avatar.png');
     $safeId   = h($userId);
     

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/functions/i18n.php';
 require_once 'functions/utils.php';
 require_once 'functions/auth.php';
 require_once 'functions/friends_logic.php';
@@ -32,10 +33,11 @@ if ($activeWith && $activeWith !== $currentUserId) {
 $conversations = get_dm_conversations($currentUserId);
 ?>
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= i18n_lang() ?>">
 <head>
+    <?php i18n_head(); ?>
     <meta charset="UTF-8">
-    <title>Messages · ADN Movie</title>
+    <title><?= _h('messages.titre_onglet_messages') ?></title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -49,7 +51,7 @@ $conversations = get_dm_conversations($currentUserId);
         <?php renderHeader($currentUser); ?>
 
         <main style="padding: 20px 0 40px;">
-            <h2 style="font-size:0.75rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin-bottom:16px;">Messages</h2>
+            <h2 style="font-size:0.75rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin-bottom:16px;"><?= _h('commun.messages') ?></h2>
 
             <div class="chat-layout" id="chatLayout">
 
@@ -57,7 +59,8 @@ $conversations = get_dm_conversations($currentUserId);
                 <div class="chat-sidebar" id="chatSidebar">
                     <?php if (empty($conversations)): ?>
                         <div style="padding:32px 20px;text-align:center;color:var(--text-dim);font-size:0.8rem;">
-                            Aucune conversation pour le moment.
+                            <?= _h('messages.aucune_conversation_moment') ?>
+
                         </div>
                     <?php else: ?>
                         <?php foreach ($conversations as $conv): ?>
@@ -85,21 +88,21 @@ $conversations = get_dm_conversations($currentUserId);
                     <?php if ($activeUser): ?>
 
                         <!-- Bouton retour mobile -->
-                        <a href="chat.php" class="chat-back-btn" id="chatBackBtn" style="display:none;">← Retour</a>
+                        <a href="chat.php" class="chat-back-btn" id="chatBackBtn" style="display:none;"><?= _h('commun.retour') ?></a>
 
                         <!-- En-tête de thread -->
                         <div class="chat-thread-header">
                             <?php renderAvatar($activeUser, $activeWith); ?>
                             <div>
                                 <div style="font-size:0.9rem;font-weight:700;"><?= h($activeUser['username']) ?></div>
-                                <a href="adn.php?id=<?= h($activeWith) ?>" style="font-size:0.65rem;color:var(--text-dim);">Voir le profil</a>
+                                <a href="adn.php?id=<?= h($activeWith) ?>" style="font-size:0.65rem;color:var(--text-dim);"><?= _h('messages.voir_profil') ?></a>
                             </div>
                         </div>
 
                         <!-- Zone des messages -->
                         <div class="dm-messages" id="dmMessages">
                             <!-- Les messages sont chargés via JS -->
-                            <div id="dmLoadingState" style="text-align:center;color:var(--text-dim);font-size:0.75rem;padding:20px;">Chargement…</div>
+                            <div id="dmLoadingState" style="text-align:center;color:var(--text-dim);font-size:0.75rem;padding:20px;"><?= _h('commun.chargement') ?></div>
                         </div>
 
                         <!-- Zone de saisie -->
@@ -115,8 +118,8 @@ $conversations = get_dm_conversations($currentUserId);
                                         style="background:none;border:none;color:var(--text-dim);font-size:0.9rem;cursor:pointer;line-height:1;">✕</button>
                             </div>
                             <div style="display:flex;gap:8px;width:100%;">
-                                <input type="text" id="dmInput" placeholder="Écrire un message…" maxlength="2000" autocomplete="off" style="flex:1;">
-                                <button onclick="sendDm()" class="btn-base active" style="padding:10px 18px;font-size:0.8rem;border-radius:12px;flex-shrink:0;">Envoyer</button>
+                                <input type="text" id="dmInput" placeholder="<?= _h('messages.ecrire_message') ?>" maxlength="2000" autocomplete="off" style="flex:1;">
+                                <button onclick="sendDm()" class="btn-base active" style="padding:10px 18px;font-size:0.8rem;border-radius:12px;flex-shrink:0;"><?= _h('commun.envoyer') ?></button>
                             </div>
                         </div>
 
@@ -125,8 +128,8 @@ $conversations = get_dm_conversations($currentUserId);
                         <!-- État vide -->
                         <div style="flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:var(--text-dim);text-align:center;padding:40px;">
                             <div style="font-size:2rem;opacity:0.3;">💬</div>
-                            <div style="font-size:0.85rem;font-weight:600;">Sélectionnez une conversation</div>
-                            <div style="font-size:0.75rem;">Choisissez un lien dans la liste pour commencer à écrire.</div>
+                            <div style="font-size:0.85rem;font-weight:600;"><?= _h('messages.selectionnez_conversation') ?></div>
+                            <div style="font-size:0.75rem;"><?= _h('messages.choisissez_lien_dans_liste_commencer') ?></div>
                         </div>
 
                     <?php endif; ?>

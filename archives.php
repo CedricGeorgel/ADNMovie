@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/functions/i18n.php';
 /**
  * ARCHIVES.PHP — Découverte des listes et critiques publiques
  */
@@ -33,23 +34,24 @@ $contents = db_fetch_all(
 ) ?: [];
 ?>
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= i18n_lang() ?>">
 <head>
+    <?php i18n_head(); ?>
     <meta charset="UTF-8">
-    <title>Archives · ADN Movie</title>
+    <title><?= _h('archives.titre_onglet_archives') ?></title>
     <link rel="canonical" href="https://adnmovie.fr/archives.php">
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">
-    <meta name="description" content="Listes, critiques et guides cinéma rédigés par la communauté ADN Movie. Découvrez les meilleures sélections et analyses de films.">
+    <meta name="description" content="<?= _h('archives.listes_critiques_guides_cinema') ?>">
     <meta property="og:site_name" content="ADN Movie">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Archives · Listes &amp; Critiques Cinéma — ADN Movie">
-    <meta property="og:description" content="Listes, critiques et guides cinéma rédigés par la communauté ADN Movie.">
+    <meta property="og:title" content="<?= _h('archives.titre_onglet_archives_listes_critiques_cinema') ?>">
+    <meta property="og:description" content="<?= _h('archives.listes_critiques_guides_cinema_2') ?>">
     <meta property="og:image" content="https://adnmovie.fr/assets/Icons/Named_logo1.png">
     <meta property="og:url" content="https://adnmovie.fr/archives.php">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="Archives · ADN Movie">
-    <meta name="twitter:description" content="Listes, critiques et guides cinéma de la communauté ADN Movie.">
+    <meta name="twitter:title" content="<?= _h('archives.titre_onglet_archives') ?>">
+    <meta name="twitter:description" content="<?= _h('archives.listes_critiques_guides_cinema_3') ?>">
     <meta name="twitter:image" content="https://adnmovie.fr/assets/Icons/Named_logo1.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="assets/style.css?v=<?= filemtime('assets/style.css') ?>">
@@ -65,13 +67,14 @@ $contents = db_fetch_all(
     <main class="main-untitled">
         <?php if ($currentUser): ?>
         <div style="margin-bottom:20px;">
-            <a href="content-edit.php" class="btn-base active">+ Créer</a>
+            <a href="content-edit.php" class="btn-base active"><?= _h('archives.creer') ?></a>
         </div>
         <?php endif; ?>
 
         <?php if (empty($contents)): ?>
         <div style="text-align:center;padding:60px 20px;color:var(--text-dim);font-size:0.85rem;">
-            Aucun contenu pour le moment. Soyez le premier à publier.
+            <?= _h('archives.aucun_contenu_moment_soyez_premier') ?>
+
         </div>
         <?php else: ?>
         <div style="display:flex;flex-direction:column;gap:8px;">

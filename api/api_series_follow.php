@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API_SERIES_FOLLOW.PHP
  * Gère le suivi des séries par les utilisateurs.
@@ -16,7 +17,7 @@ require_once __DIR__ . '/../functions/core_db.php';
 require_once __DIR__ . '/../functions/series_logic.php'; // Assurez-vous que ce fichier existe et contient les fonctions nécessaires
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Non connecté']);
+    echo json_encode(['success' => false, 'message' => __('commun.non_connecte')]);
     exit;
 }
 
@@ -25,7 +26,7 @@ $action = $_POST['action'] ?? $_GET['action'] ?? '';
 $seriesId = isset($_POST['series_id']) ? (int)$_POST['series_id'] : (isset($_GET['series_id']) ? (int)$_GET['series_id'] : 0);
 
 if (!$action || !$seriesId) {
-    echo json_encode(['success' => false, 'message' => 'Paramètres invalides']);
+    echo json_encode(['success' => false, 'message' => __('commun.parametres_invalides')]);
     exit;
 }
 
@@ -56,6 +57,6 @@ switch ($action) {
         break;
 
     default:
-        echo json_encode(['success' => false, 'message' => 'Action inconnue']);
+        echo json_encode(['success' => false, 'message' => __('commun.action_inconnue')]);
         break;
 }

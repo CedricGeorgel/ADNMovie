@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 header('Content-Type: application/json');
 require_once __DIR__ . '/../config/settings.php';
 require_once __DIR__ . '/../functions/core_db.php';
@@ -9,7 +10,7 @@ require_once __DIR__ . '/../functions/series_aggregate_logic.php';
 require_once __DIR__ . '/../functions/notifications_logic.php';
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Non connecté']);
+    echo json_encode(['success' => false, 'message' => __('commun.non_connecte')]);
     exit;
 }
 
@@ -31,12 +32,12 @@ if ($contentKind === 'tv') {
     $seasonNumber = (int)($_POST['season_number'] ?? 0);
 
     if (!$seriesId) {
-        echo json_encode(['success' => false, 'message' => 'ID Série manquant']);
+        echo json_encode(['success' => false, 'message' => __('notation.id_serie_manquant')]);
         exit;
     }
     // Identifiant interne envoyé par la fiche : la série doit exister, on n'en crée jamais ici
     if (!db_fetch_one('SELECT 1 FROM series WHERE id = ?', [$seriesId])) {
-        echo json_encode(['success' => false, 'message' => 'Série introuvable']);
+        echo json_encode(['success' => false, 'message' => __('notation.serie_introuvable')]);
         exit;
     }
 
@@ -82,7 +83,7 @@ if ($contentKind === 'tv') {
     // ── ACTION : rate (Vote ADN par saison) ───────────────────────────────
 
     if ($seasonNumber <= 0) {
-        echo json_encode(['success' => false, 'message' => 'Numéro de saison invalide']);
+        echo json_encode(['success' => false, 'message' => __('notation.numero_saison_invalide')]);
         exit;
     }
 
@@ -193,7 +194,7 @@ if ($contentKind === 'tv') {
 $movieId = (int)($_POST['movie_id'] ?? 0);
 
 if (!$movieId) {
-    echo json_encode(['success' => false, 'message' => 'ID Film manquant']);
+    echo json_encode(['success' => false, 'message' => __('notation.id_film_manquant')]);
     exit;
 }
 

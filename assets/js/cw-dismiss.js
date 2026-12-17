@@ -37,12 +37,12 @@
         })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
         .then(function (res) {
-            if (!res.ok || !res.body || !res.body.success) throw new Error((res.body && res.body.message) || 'échec');
+            if (!res.ok || !res.body || !res.body.success) throw new Error((res.body && res.body.message) || __('decouvrir.echec'));
             if (card) leave(card);
         })
         .catch(function () {
             btn.disabled = false;
-            if (window.adnToast) window.adnToast('Impossible de terminer cette lecture pour le moment. Réessayez dans un instant.', 'error');
+            if (window.adnToast) window.adnToast(__('decouvrir.impossible_terminer_lecture_moment'), 'error');
         });
     }, true);
 })();

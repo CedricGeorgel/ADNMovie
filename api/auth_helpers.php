@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * AUTH_HELPERS.PHP
  * Fonctions partagées entre api_login.php et api_google_login.php
@@ -64,7 +65,7 @@ function enforce_same_origin(): void {
 
     http_response_code(403);
     header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(['success' => false, 'message' => 'Origine de la requête non autorisée.']);
+    echo json_encode(['success' => false, 'message' => __('messages_serveur.origine_requete_non_autorisee')]);
     exit;
 }
 

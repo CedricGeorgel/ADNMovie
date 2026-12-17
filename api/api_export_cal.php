@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API_EXPORT_CAL.PHP
  * Export d'un événement vers Google Calendar ou fichier .ics
@@ -12,7 +13,7 @@ require_once __DIR__ . '/../functions/utils.php';
 $eventId = $_GET['id']   ?? '';
 $type    = $_GET['type'] ?? 'google';
 
-if (!$eventId) die("ID événement manquant.");
+if (!$eventId) die(__('evenement.id_evenement_manquant'));
 
 $event = db_fetch_one(
     'SELECT e.*, m.title AS movie_title, m.poster AS movie_poster, m.synopsis AS movie_synopsis
@@ -22,7 +23,7 @@ $event = db_fetch_one(
     [$eventId]
 );
 
-if (!$event) die("Événement introuvable.");
+if (!$event) die(__('evenement.evenement_introuvable'));
 
 // ── Formatage des dates ───────────────────────────────────────
 $ts        = strtotime(($event['event_date'] ?? date('Y-m-d')) . ' ' . ($event['event_time'] ?? '00:00'));
@@ -30,12 +31,12 @@ $startTime = date('Ymd\THis', $ts);
 $endTime   = date('Ymd\THis', $ts + 150 * 60);
 
 // ── Contenu ───────────────────────────────────────────────────
-$movieTitle = $event['movie_title'] ?? 'Séance';
-$location   = $event['location'] ?? 'Non défini';
+$movieTitle = $event['movie_title'] ?? __('evenement.seance');
+$location   = $event['location'] ?? __('evenement.non_defini');
 $roomId     = $event['room_id'] ?? '';
 $synopsis   = $event['movie_synopsis'] ?? '';
 
-$title = 'Soirée ciné : ' . $movieTitle;
+$title = __('evenement.soiree_cine') . $movieTitle;
 
 $eventUrl = $roomId
     ? 'https://adnmovie.fr/session?id=' . $roomId
@@ -43,8 +44,8 @@ $eventUrl = $roomId
 
 // Description — \n littéral pour ICS, \n réel pour Google Calendar
 $descLines = [
-    'Séance ciné organisée via ADN Movie.',
-    'Film : ' . $movieTitle,
+    __('evenement.seance_cine_organisee_via_adn_movie'),
+    __('evenement.film') . $movieTitle,
 ];
 if ($synopsis) {
     $descLines[] = '';
@@ -54,7 +55,7 @@ if ($synopsis) {
         : $synopsis;
 }
 $descLines[] = '';
-$descLines[] = 'Lien : ' . $eventUrl;
+$descLines[] = __('evenement.lien') . $eventUrl;
 
 // Google Calendar utilise %0A pour les sauts de ligne dans l'URL
 $descGoogle = implode("\n", $descLines);

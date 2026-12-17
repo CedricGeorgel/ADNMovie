@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/i18n.php';
 /**
  * FUNCTIONS/BADGES.PHP
  * Les badges : la liste (get_badge_library) et leur attribution (check_and_award_badges).
@@ -32,181 +33,181 @@ function get_badge_library(): array {
     return [
         // ── HISTORIQUE & STATUTS ──────────────────────────────────────────────────────
         'EARLY_ADOPTER' => [
-            'label' => 'Pionnier', 'color' => '#9dffb0',
-            'description' => "Sujet identifié parmi les 50 premiers spécimens du réseau. Une souche originelle d'une valeur inestimable.\nParmi les 50 premiers inscrits."
+            'label' => __('badges.pionnier'), 'color' => '#9dffb0',
+            'description' => __('badges.sujet_identifie_parmi_50_premiers')
         ],
         'IDENTIFIED' => [
-            'label' => 'Identité Complète', 'color' => '#40e0d0',
-            'description' => "Avatar et description paramétrés. Vous n'êtes plus une simple adresse IP anonyme.\nAvoir téléversé votre propre avatar et rédigé votre description."
+            'label' => __('badges.identite_complete'), 'color' => '#40e0d0',
+            'description' => __('badges.avatar_description_parametres_etes')
         ],
 
         // ── SÉANCES ───────────────────────────────────────────────────────────────────
         'HOST_CLUSTER' => [
-            'label' => 'Hôte du Cluster', 'color' => '#a7c7e7',
-            'description' => "Organisme parasite dominant. Vous avez créé des nids de visionnage pour y attirer d'autres congénères.\n2 séances de visionnage créées."
+            'label' => __('badges.hote_cluster'), 'color' => '#a7c7e7',
+            'description' => __('badges.organisme_parasite_dominant_avez')
         ],
         'SOCIAL_UNIT' => [
-            'label' => 'Unité Sociale', 'color' => '#9dffb0',
-            'description' => "Instinct grégaire surdéveloppé. Le sujet s'épanouit au contact répété d'autres colonies.\n10 séances rejointes."
+            'label' => __('badges.unite_sociale'), 'color' => '#9dffb0',
+            'description' => __('badges.instinct_gregaire_surdeveloppe_sujet')
         ],
         'STOWAWAY' => [
-            'label' => 'Passager Clandestin', 'color' => '#ff4d4d',
-            'description' => "Organisme passif. Vous survivez dans le groupe sans produire d'énergie créative ni de retour synaptique.\nVenir à une soirée sans avoir voté pour un film de la séance."
+            'label' => __('badges.passager_clandestin'), 'color' => '#ff4d4d',
+            'description' => __('badges.organisme_passif_survivez_dans')
         ],
 
         // ── ALGORITHME & COMPORTEMENT ─────────────────────────────────────────────────
         'CONSENSUS' => [
-            'label' => 'Influenceur', 'color' => '#7fffd4',
-            'description' => "Vos données ont influencé les séances de visionnage du cluster. Leader d'opinion détecté.\nAvoir noté un film proposé dans l'une de vos séances."
+            'label' => __('badges.influenceur'), 'color' => '#7fffd4',
+            'description' => __('badges.donnees_ont_influence_seances')
         ],
         'POLARIZED' => [
-            'label' => 'Anticonformiste', 'color' => '#ffa500',
-            'description' => "Réponse immunitaire violente face à la norme. Le sujet ne s'alimente que d'œuvres provoquant la division.\n5 films aimés à fort indice de polarisation (> 1.5)."
+            'label' => __('badges.anticonformiste'), 'color' => '#ffa500',
+            'description' => __('badges.reponse_immunitaire_violente_face')
         ],
         'MASTER_CONSENSUS' => [
-            'label' => 'Maître du Consensus', 'color' => '#B8A7E7',
-            'description' => "Alignement parfait sur la norme. Votre algorithme de pensée s'intègre sans friction.\n5 films aimés à fort indice de consensus (< 0.5)."
+            'label' => __('badges.maitre_consensus'), 'color' => '#B8A7E7',
+            'description' => __('badges.alignement_parfait_norme_algorithme')
         ],
         'PERFECT_RESONANCE' => [
-            'label' => 'Résonance Parfaite', 'color' => '#ffd700',
-            'description' => "L'algorithme a prédit chacune de vos impulsions nerveuses. Vous et la machine ne faites plus qu'un seul système nerveux.\nAvoir aimé une résonance affichée à 95 %."
+            'label' => __('badges.resonance_parfaite'), 'color' => '#ffd700',
+            'description' => __('badges.algorithme_predit_chacune_impulsions')
         ],
         'CHAOS_EXPLORER' => [
-            'label' => 'Explorateur de Failles', 'color' => '#ff0055',
-            'description' => "Appétit pour les mutations génétiques. Vous vous êtes nourri d'une donnée issue du Facteur Chaos.\nAvoir noté une résonance issue de la sélection Chaos."
+            'label' => __('badges.explorateur_failles'), 'color' => '#ff0055',
+            'description' => __('badges.appetit_mutations_genetiques_etes')
         ],
 
         // ── PALIERS DE VOLUME (films, saisons et épisodes analysés) ───────────────────
         'VOL_1' => [
-            'label' => 'Sujet Éveillé', 'color' => '#a7c7e7',
-            'description' => "Ouverture des paupières. Les fonctions vitales sont stables, le sujet commence à observer son environnement.\n1 analyse effectuée."
+            'label' => __('badges.sujet_eveille'), 'color' => '#a7c7e7',
+            'description' => __('badges.ouverture_paupieres_fonctions')
         ],
         'VOL_25' => [
-            'label' => 'Séquenceur Assidu', 'color' => '#9dffb0',
-            'description' => "Le métabolisme s'accélère. Une conscience rudimentaire commence à se former dans vos analyses.\n25 analyses effectuées."
+            'label' => __('badges.sequenceur_assidu'), 'color' => '#9dffb0',
+            'description' => __('badges.metabolisme_accelere_conscience')
         ],
         'VOL_50' => [
-            'label' => 'Archiviste', 'color' => '#E8C07A',
-            'description' => "Classification en cours. Vos biais cognitifs deviennent statistiquement prévisibles.\n50 analyses effectuées."
+            'label' => __('badges.archiviste'), 'color' => '#E8C07A',
+            'description' => __('badges.classification_cours_biais_cognitifs')
         ],
         'VOL_100' => [
-            'label' => 'Grand Archiviste', 'color' => '#B8A7E7',
-            'description' => "Masse critique d'archives validée. Votre empreinte profil est désormais indélébile.\n100 analyses effectuées."
+            'label' => __('badges.grand_archiviste'), 'color' => '#B8A7E7',
+            'description' => __('badges.masse_critique_archives_validee')
         ],
         'VOL_150' => [
-            'label' => 'Maître des Données', 'color' => '#ffd700',
-            'description' => "Développement cérébral hypertrophié. Le sujet est devenu un centre nerveux de stockage.\n150 analyses effectuées."
+            'label' => __('badges.maitre_donnees'), 'color' => '#ffd700',
+            'description' => __('badges.developpement_cerebral_hypertrophie')
         ],
         'VOL_200' => [
-            'label' => 'Mémoire Vive', 'color' => '#40e0d0',
-            'description' => "Capacité d'absorption visuelle terrifiante. Une fragmentation neuronale est inévitable à ce stade.\n200 analyses effectuées."
+            'label' => __('badges.memoire_vive'), 'color' => '#40e0d0',
+            'description' => __('badges.capacite_absorption_visuelle')
         ],
 
         // ── TEMPORALITÉ & SAISONS ─────────────────────────────────────────────────────
         'NIGHT_OWL' => [
-            'label' => 'Noctambule', 'color' => '#B8A7E7',
-            'description' => "Prédateur nocturne. Vos fonctions cognitives n'atteignent leur apogée qu'une fois le soleil couché.\nPlus de 50 % des analyses entre 22 h et 4 h (min. 10 analyses)."
+            'label' => __('badges.noctambule'), 'color' => '#B8A7E7',
+            'description' => __('badges.predateur_nocturne_fonctions')
         ],
         'EARLY_BIRD' => [
-            'label' => 'Au Chant du Coq', 'color' => '#E8C07A',
-            'description' => "Métabolisme matinal. Vos récepteurs s'activent avant l'aube, quand le reste de la colonie dort encore.\nPlus de 50 % des analyses entre 4 h et 9 h (min. 10 analyses)."
+            'label' => __('badges.chant_coq'), 'color' => '#E8C07A',
+            'description' => __('badges.metabolisme_matinal_recepteurs')
         ],
         'GHOST_SYSTEM' => [
-            'label' => 'Fantôme du Système', 'color' => '#c0c0c0',
-            'description' => "Longévité exceptionnelle. Ce sujet survit dans nos éprouvettes depuis plus de 6 mois sans aucun signe de rejet.\nCompte de plus de 6 mois avec 10 analyses dans les 3 derniers mois."
+            'label' => __('badges.fantome_systeme'), 'color' => '#c0c0c0',
+            'description' => __('badges.longevite_exceptionnelle_sujet')
         ],
         'SEASON_WINTER' => [
-            'label' => 'Cinéphile d\'Hiver', 'color' => '#a7c7e7',
-            'description' => "Pas d'hibernation constatée. Une frénésie d'analyse s'empare du sujet dès que les températures chutent.\n40 analyses au cours d'un même hiver (déc., jan., fév.)."
+            'label' => __('badges.cinephile_hiver'), 'color' => '#a7c7e7',
+            'description' => __('badges.hibernation_constatee_frenesie')
         ],
         'SEASON_SPRING' => [
-            'label' => 'Cinéphile de Printemps', 'color' => '#9dffb0',
-            'description' => "Réveil printanier. On observe une éclosion massive de nouvelles données synaptiques dans vos registres.\n40 analyses au cours d'un même printemps (mar., avr., mai)."
+            'label' => __('badges.cinephile_printemps'), 'color' => '#9dffb0',
+            'description' => __('badges.reveil_printanier_observe_eclosion')
         ],
         'SEASON_SUMMER' => [
-            'label' => 'Cinéphile d\'Été', 'color' => '#ffd700',
-            'description' => "Résistance à la chaleur. Le sujet maintient une activité intense malgré la surchauffe ambiante.\n40 analyses au cours d'un même été (juin, juil., août)."
+            'label' => __('badges.cinephile_ete'), 'color' => '#ffd700',
+            'description' => __('badges.resistance_chaleur_sujet_maintient')
         ],
         'SEASON_AUTUMN' => [
-            'label' => 'Cinéphile d\'Automne', 'color' => '#E8C07A',
-            'description' => "Constitution de réserves. Vous accumulez les archives avant la période de dormance cyclique.\n40 analyses au cours d'un même automne (sep., oct., nov.)."
+            'label' => __('badges.cinephile_automne'), 'color' => '#E8C07A',
+            'description' => __('badges.constitution_reserves_accumulez')
         ],
 
         // ── ADN : TRAITS DE CARACTÈRE ─────────────────────────────────────────────────
         // Clés DNA_<critère>_POS / _NEG : POS = pôle +10 du critère dans criteria.php (ex. Prévisible), NEG = pôle −10.
         'DNA_COMPLEXITE_POS' => [
-            'label' => 'Chercheur de Sens', 'color' => '#ff00ff',
-            'description' => "Obsession pour les structures complexes. Le sujet ne s'épanouit que lorsque son cerveau frôle la surchauffe.\nComplexité ≥ 6 sur au moins 10 notes de ce critère (films et séries)."
+            'label' => __('commun.chercheur_sens'), 'color' => '#ff00ff',
+            'description' => __('badges.obsession_structures_complexes_sujet')
         ],
         'DNA_COMPLEXITE_NEG' => [
-            'label' => 'Esprit Linéaire', 'color' => '#a7c7e7',
-            'description' => "Besoin de séquences simples. Toute ambiguïté narrative est traitée comme une toxine par votre organisme.\nComplexité ≤ −6 sur au moins 10 notes de ce critère (films et séries)."
+            'label' => __('commun.esprit_lineaire'), 'color' => '#a7c7e7',
+            'description' => __('badges.besoin_sequences_simples_toute')
         ],
         'DNA_PREVISIBILITE_POS' => [
-            'label' => 'Algorithme Stable', 'color' => '#E8C07A',
-            'description' => "Besoin de prédictibilité. Tout imprévu est ressenti comme une erreur de codage génétique.\nPrévisibilité ≥ 6 sur au moins 10 notes de ce critère (films et séries)."
+            'label' => __('commun.algorithme_stable'), 'color' => '#E8C07A',
+            'description' => __('badges.besoin_predictibilite_tout_imprevu')
         ],
         'DNA_PREVISIBILITE_NEG' => [
-            'label' => 'Chasseur d\'Entropie', 'color' => '#B8A7E7',
-            'description' => "Instinct de traqueur. Le sujet est fasciné par l'incertitude et la résolution de mystères complexes.\nPrévisibilité ≤ −6 sur au moins 10 notes de ce critère (films et séries)."
+            'label' => __('commun.chasseur_entropie'), 'color' => '#B8A7E7',
+            'description' => __('badges.instinct_traqueur_sujet_fascine')
         ],
         'DNA_INTENSITE_POS' => [
-            'label' => 'Émetteur Empathique', 'color' => '#ff6b6b',
-            'description' => "Surcharge émotionnelle chronique. Vous absorbez la douleur et la joie des autres comme une éponge biologique.\nCharge émotionnelle ≥ 6 sur au moins 10 notes de ce critère (films et séries)."
+            'label' => __('commun.emetteur_empathique'), 'color' => '#ff6b6b',
+            'description' => __('badges.surcharge_emotionnelle_chronique')
         ],
         'DNA_INTENSITE_NEG' => [
-            'label' => 'Cœur de Silicium', 'color' => '#a7c7e7',
-            'description' => "Isolation thermique parfaite. Votre système limbique semble être protégé par une couche de métal froid.\nCharge émotionnelle ≤ −6 sur au moins 10 notes de ce critère (films et séries)."
+            'label' => __('commun.cur_silicium'), 'color' => '#a7c7e7',
+            'description' => __('badges.isolation_thermique_parfaite_systeme')
         ],
         'DNA_MALAISE_POS' => [
-            'label' => 'Cobaye de l\'Angoisse', 'color' => '#ff4d4d',
-            'description' => "Addiction aux stimuli anxiogènes. Vos glandes surrénales semblent produire du cortisol en continu.\nMalaise ≥ 6 sur au moins 10 notes de ce critère (films et séries)."
+            'label' => __('commun.cobaye_angoisse'), 'color' => '#ff4d4d',
+            'description' => __('badges.addiction_stimuli_anxiogenes_glandes')
         ],
         'DNA_MALAISE_NEG' => [
-            'label' => 'Zone de Confort', 'color' => '#9dffb0',
-            'description' => "Instinct de préservation. Évitement strict de tout pic d'adrénaline pour maintenir un pouls stable.\nMalaise ≤ −6 sur au moins 10 notes de ce critère (films et séries)."
+            'label' => __('commun.zone_confort'), 'color' => '#9dffb0',
+            'description' => __('badges.instinct_preservation_evitement')
         ],
         'DNA_STYLISATION_POS' => [
-            'label' => 'Esthète Radical', 'color' => '#40e0d0',
-            'description' => "Hypertrophie du nerf optique. Le sujet pardonne toute carence narrative si la beauté du plan sature sa rétine.\nStylisation ≥ 6 sur au moins 10 notes de ce critère (films et séries)."
+            'label' => __('commun.esthete_radical'), 'color' => '#40e0d0',
+            'description' => __('badges.hypertrophie_nerf_optique_sujet')
         ],
         'DNA_STYLISATION_NEG' => [
-            'label' => 'Puriste du Code', 'color' => '#c0c0c0',
-            'description' => "Rejet de l'artifice. Seule la structure brute et la lumière naturelle parviennent à stimuler vos récepteurs.\nStylisation ≤ −6 sur au moins 10 notes de ce critère (films et séries)."
+            'label' => __('commun.puriste_du'), 'color' => '#c0c0c0',
+            'description' => __('badges.rejet_artifice_seule_structure_brute')
         ],
         'DNA_DYNAMIQUE_POS' => [
-            'label' => 'Accro à l\'Adrénaline', 'color' => '#ff4500',
-            'description' => "Dépendance aux rythmes cardiaques élevés. Votre métabolisme réclame des doses massives de tension.\nDynamique ≥ 6 sur au moins 10 notes de ce critère (films et séries)."
+            'label' => __('commun.accro_adrenaline'), 'color' => '#ff4500',
+            'description' => __('badges.dependance_rythmes_cardiaques_eleves')
         ],
         'DNA_DYNAMIQUE_NEG' => [
-            'label' => 'Chrono-Dilatateur', 'color' => '#a7c7e7',
-            'description' => "Appréciation des cycles lents. Le sujet observe le temps s'écouler.\nDynamique ≤ −6 sur au moins 10 notes de ce critère (films et séries)."
+            'label' => __('commun.chrono_dilatateur'), 'color' => '#a7c7e7',
+            'description' => __('badges.appreciation_cycles_lents_sujet')
         ],
         'DNA_DEPAYSEMENT_POS' => [
-            'label' => 'Explorateur Orbital', 'color' => '#ffd700',
-            'description' => "Besoin d'expansion constant. Le sujet ne supporte pas le confinement et cherche sans cesse de nouveaux horizons.\nDépaysement ≥ 6 sur au moins 10 notes de ce critère (films et séries)."
+            'label' => __('commun.explorateur_orbital'), 'color' => '#ffd700',
+            'description' => __('badges.besoin_expansion_constant_sujet')
         ],
         'DNA_DEPAYSEMENT_NEG' => [
-            'label' => 'Gardien du Sas', 'color' => '#c0c0c0',
-            'description' => "Sédentarité sécuritaire. L'organisme juge tout changement d'environnement comme une menace potentielle.\nDépaysement ≤ −6 sur au moins 10 notes de ce critère (films et séries)."
+            'label' => __('commun.gardien_sas'), 'color' => '#c0c0c0',
+            'description' => __('badges.sedentarite_securitaire_organisme')
         ],
         'DNA_COHERENCE_POS' => [
-            'label' => 'Ancrage Terrestre', 'color' => '#E8C07A',
-            'description' => "Besoin vital de réalisme. Votre système refuse catégoriquement de quitter le plan physique.\nAncrage dans le réel ≥ 6 sur au moins 10 notes de ce critère (films et séries)."
+            'label' => __('commun.ancrage_terrestre'), 'color' => '#E8C07A',
+            'description' => __('badges.besoin_vital_realisme_systeme_refuse')
         ],
         'DNA_COHERENCE_NEG' => [
-            'label' => 'Vibreur de l\'Étrange', 'color' => '#B8A7E7',
-            'description' => "Tolérance maximale aux anomalies. La gravité est pour vous une variable facultative.\nAncrage dans le réel ≤ −6 sur au moins 10 notes de ce critère (films et séries)."
+            'label' => __('commun.vibreur_etrange'), 'color' => '#B8A7E7',
+            'description' => __('badges.tolerance_maximale_anomalies_gravite')
         ],
 
         // ── ANOMALIES (SECRET) ────────────────────────────────────────────────────────
         'ANOMALY_X3' => [
-            'label' => 'Vision Trouble', 'color' => '#ff00ff',
-            'description' => "Exposition répétée aux radiations de l'Anomalie. Vos capteurs visuels présentent des signes de corruption irréversibles.\n3 visites de la page Anomalie."
+            'label' => __('badges.vision_trouble'), 'color' => '#ff00ff',
+            'description' => __('badges.exposition_repetee_radiations')
         ],
         'KONAMI' => [
-            'label' => 'Anomalie Détectée', 'color' => '#ff0055',
-            'description' => "Un signal inconnu a traversé l'interface. Vous avez trouvé la fréquence interdite.\nCode de corruption."
+            'label' => __('badges.anomalie_detectee'), 'color' => '#ff0055',
+            'description' => __('badges.signal_inconnu_traverse_interface')
         ],
     ];
 }

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/functions/i18n.php';
 /**
  * FICHE.PHP - Détails film, série, saison ou épisode
  */
@@ -36,12 +37,12 @@ function renderDnaMatchBlock(array $m): void {
     echo '<div style="margin-top:10px;padding:10px 12px;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:10px;">';
 
     echo '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">';
-    echo '<div style="font-size:0.58rem;font-weight:800;letter-spacing:1.5px;color:var(--text-dim);text-transform:uppercase;">Match ADN</div>';
+    echo ('<div style="font-size:0.58rem;font-weight:800;letter-spacing:1.5px;color:var(--text-dim);text-transform:uppercase;">' . _h('fiche.match_adn') . '</div>');
     echo '<div style="font-size:1.2rem;font-weight:900;color:' . $gColor . ';">' . $g . '%</div>';
     echo '</div>';
 
     if ($forts) {
-        echo '<div style="font-size:0.56rem;color:var(--text-dim);margin-bottom:3px;">Points forts</div>';
+        echo ('<div style="font-size:0.56rem;color:var(--text-dim);margin-bottom:3px;">' . _h('fiche.points_forts') . '</div>');
         echo '<div style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:7px;">';
         foreach ($forts as $f) {
             echo '<span style="font-size:0.56rem;padding:2px 5px;border-radius:4px;background:rgba(157,255,176,0.1);color:#9dffb0;border:1px solid rgba(157,255,176,0.2);">' . htmlspecialchars($f['label']) . '</span>';
@@ -49,7 +50,7 @@ function renderDnaMatchBlock(array $m): void {
         echo '</div>';
     }
     if ($frictions) {
-        echo '<div style="font-size:0.56rem;color:var(--text-dim);margin-bottom:3px;">Points de friction</div>';
+        echo ('<div style="font-size:0.56rem;color:var(--text-dim);margin-bottom:3px;">' . _h('fiche.points_friction') . '</div>');
         echo '<div style="display:flex;flex-wrap:wrap;gap:3px;">';
         foreach ($frictions as $f) {
             echo '<span style="font-size:0.56rem;padding:2px 5px;border-radius:4px;background:rgba(248,113,113,0.1);color:#f87171;border:1px solid rgba(248,113,113,0.2);">' . htmlspecialchars($f['label']) . '</span>';
@@ -107,7 +108,7 @@ if ($contentType === 'movie') {
     }
 
     if (!$movie) {
-        die("Erreur critique : Impossible de charger les données de ce film.");
+        die(__('fiche.erreur_critique_impossible_charger'));
     }
 
     $stats     = get_movie_stats($movieId);
@@ -163,7 +164,7 @@ if ($contentType === 'movie') {
     }
 
     $backdropImage = $movie['poster'];
-    $pageTitle     = h($movie['title']) . ' · ADN Movie';
+    $pageTitle     = h($movie['title']) . __('commun.titre_onglet_2');
 
 } elseif ($contentType === 'tv') {
     $content = fetch_tmdb_series($tmdbId);
@@ -256,7 +257,7 @@ if ($userId && isset($seriesLocalId)) {
     }
 
     $backdropImage = $content['poster'];
-    $pageTitle     = h($content['title']) . ' · ADN Movie';
+    $pageTitle     = h($content['title']) . __('commun.titre_onglet_2');
 
 } elseif ($contentType === 'season') {
     $content = fetch_tmdb_season($tmdbId, $season);
@@ -290,7 +291,7 @@ if ($userId && isset($seriesLocalId)) {
     }
 
     $backdropImage = $content['poster'];
-    $pageTitle     = 'Saison ' . $season . ($seriesTitle ? ' — ' . h($seriesTitle) : '') . ' · ADN Movie';
+    $pageTitle     = __('fiche.saison') . $season . ($seriesTitle ? ' — ' . h($seriesTitle) : '') . __('commun.titre_onglet_2');
 
 } elseif ($contentType === 'episode') {
     $content = fetch_tmdb_episode($tmdbId, $season, $episode);
@@ -326,7 +327,7 @@ if ($userId && isset($seriesLocalId)) {
     }
 
     $backdropImage = $content['still'];
-    $pageTitle     = h($content['name']) . ' — S' . str_pad($season, 2, '0', STR_PAD_LEFT) . 'E' . str_pad($episode, 2, '0', STR_PAD_LEFT) . ' · ADN Movie';
+    $pageTitle     = h($content['name']) . ' — S' . str_pad($season, 2, '0', STR_PAD_LEFT) . 'E' . str_pad($episode, 2, '0', STR_PAD_LEFT) . __('commun.titre_onglet_2');
 }
 
 // ── SEO ───────────────────────────────────────────────────────────────────────
@@ -345,10 +346,10 @@ if ($contentType === 'movie' && !empty($stats['averages'])) {
         if ($val != 0) $adnParts[] = $label . ' ' . ($val > 0 ? '+' : '') . round($val, 1);
     }
     if (!empty($adnParts)) {
-        $ogDescBase .= "\nADN : " . implode("\n", $adnParts);
+        $ogDescBase .= __('fiche.adn') . implode("\n", $adnParts);
     }
     if ($avgLikeScore !== null) {
-        $ogDescBase .= "\nNote : " . ($avgLikeScore > 0 ? '+' : '') . $avgLikeScore . '/10';
+        $ogDescBase .= __('fiche.note') . ($avgLikeScore > 0 ? '+' : '') . $avgLikeScore . '/10';
     }
 }
 
@@ -375,13 +376,13 @@ if ($contentType !== 'movie') {
 }
 
 $seriesStatusMap = [
-    'Returning Series' => ['label' => 'En cours',     'color' => '#4CAF82'],
-    'Ended'            => ['label' => 'Terminée',     'color' => '#888'],
-    'Canceled'         => ['label' => 'Annulée',      'color' => '#FA6B6B'],
-    'Cancelled'        => ['label' => 'Annulée',      'color' => '#FA6B6B'],
-    'In Production'    => ['label' => 'En production','color' => '#F4A94A'],
-    'Planned'          => ['label' => 'Planifiée',    'color' => '#7EB8F7'],
-    'Pilot'            => ['label' => 'Pilote',       'color' => '#B98FE0'],
+    'Returning Series' => ['label' => __('fiche.en_cours'),     'color' => '#4CAF82'],
+    'Ended'            => ['label' => __('fiche.terminee'),     'color' => '#888'],
+    'Canceled'         => ['label' => __('fiche.annulee'),      'color' => '#FA6B6B'],
+    'Cancelled'        => ['label' => __('fiche.annulee'),      'color' => '#FA6B6B'],
+    'In Production'    => ['label' => __('fiche.en_production'),'color' => '#F4A94A'],
+    'Planned'          => ['label' => __('fiche.planifiee'),    'color' => '#7EB8F7'],
+    'Pilot'            => ['label' => __('fiche.pilote'),       'color' => '#B98FE0'],
 ];
 
 $view = [
@@ -398,19 +399,19 @@ switch ($contentType) {
     case 'movie':
         $genreList = is_array($movie['genres']) ? $movie['genres'] : (json_decode($movie['genres'] ?? '[]', true) ?: []);
         $view['title']    = $movie['title'];
-        $view['eyebrow']  = 'Un film de ' . ($movie['director'] ?? 'Inconnu');
+        $view['eyebrow']  = __('fiche.un_film_de') . ($movie['director'] ?? __('commun.inconnu'));
         $view['poster']   = $movie['poster'];
         if (!empty($movie['year']))    $view['chips'][] = (string)$movie['year'];
         if (!empty($movie['runtime'])) $view['chips'][] = (int)$movie['runtime'] . ' min';
         foreach ($genreList as $g) $view['genres'][] = is_array($g) ? ($g['name'] ?? '') : $g;
         $view['avg_like'] = $avgLikeScore;
-        $view['synopsis'] = $movie['synopsis'] ?? 'Aucun résumé disponible.';
+        $view['synopsis'] = $movie['synopsis'] ?? __('fiche.aucun_resume_disponible');
         $view['radar']    = ['avg' => $stats['averages'], 'user' => $stats['user_note'], 'pol' => $stats['polarization'] ?? 0,
                              'id' => 'movieChart', 'votes' => $voteCount, 'dna' => $userDnaProfile];
         $view['match']    = $dnaMatch;
         $view['wishlist'] = ['on' => $isWishlisted, 'fn' => 'toggleWishlist', 'arg' => (int)$movieId, 'btn' => 'btnWishlist'];
         $view['cast']     = is_array($movie['cast']) ? $movie['cast'] : (json_decode($movie['cast_data'] ?? '[]', true) ?: []);
-        $view['signal']   = ['movie', (int)$movieId, 'Signaler ce film'];
+        $view['signal']   = ['movie', (int)$movieId, __('fiche.signaler_film')];
         $view['comment_ref'] = 'M-' . $movieId;
         $view['archive_id']  = (int)$movieId;
 
@@ -431,7 +432,7 @@ switch ($contentType) {
 
     case 'tv':
         $view['title']    = $content['title'];
-        $view['eyebrow']  = 'Une série de ' . $content['creator'];
+        $view['eyebrow']  = __('fiche.une_serie_de') . $content['creator'];
         $view['poster']   = $content['poster'];
         if (!empty($content['year'])) $view['chips'][] = (string)(int)$content['year'];
         if (!empty($content['total_seasons'])) {
@@ -440,7 +441,7 @@ switch ($contentType) {
         $view['status']   = $seriesStatusMap[$content['status'] ?? ''] ?? null;
         $view['genres']   = $content['genres'] ?? [];
         $view['avg_like'] = $seriesAvgLikeScore;
-        $view['synopsis'] = $content['synopsis'] ?? 'Aucun résumé disponible.';
+        $view['synopsis'] = $content['synopsis'] ?? __('fiche.aucun_resume_disponible');
         $view['radar']    = ['avg' => $seriesStats['averages'], 'user' => $seriesStats['user_note'], 'pol' => $seriesStats['polarization'] ?? 0,
                              'id' => 'seriesChart', 'votes' => $seriesStats['count'], 'dna' => $seriesUserDnaProfile];
         $view['match']    = $seriesDnaMatch;
@@ -448,7 +449,7 @@ switch ($contentType) {
             $view['wishlist'] = ['on' => $seriesIsWishlisted, 'fn' => 'toggleSeriesWishlist', 'arg' => $localSeriesId, 'btn' => 'btnSeriesWishlist'];
         }
         $view['cast']     = $content['cast'] ?? [];
-        $view['signal']   = ['tv', (int)$tmdbId, 'Signaler cette série'];
+        $view['signal']   = ['tv', (int)$tmdbId, __('fiche.signaler_serie')];
         $view['comment_ref'] = 'TV-' . $tmdbId;
         $view['archive_id']  = (int)$tmdbId;
 
@@ -470,12 +471,12 @@ switch ($contentType) {
         break;
 
     case 'season':
-        $view['title']    = 'Saison ' . (int)$season;
+        $view['title']    = __('fiche.saison') . (int)$season;
         $view['eyebrow']  = $seriesTitle;
-        $view['crumbs']   = [['← Retour à la série', content_url('tv', $tmdbId)]];
+        $view['crumbs']   = [[__('fiche.retour_serie'), content_url('tv', $tmdbId)]];
         $view['poster']   = $content['poster'];
         if (!empty($content['episodes'])) {
-            $view['chips'][] = count($content['episodes']) . ' épisode' . (count($content['episodes']) > 1 ? 's' : '');
+            $view['chips'][] = count($content['episodes']) . __('fiche.episode') . (count($content['episodes']) > 1 ? 's' : '');
         }
         $view['synopsis'] = $content['synopsis'] ?? '';
         if ($currentUser && $localSeriesId) {
@@ -491,8 +492,8 @@ switch ($contentType) {
         $view['title']    = $content['name'];
         $view['eyebrow']  = $episodeLabel . ($seriesTitle ? ' · ' . $seriesTitle : '');
         $view['crumbs']   = [
-            ['← Saison ' . (int)$season, content_url('tv', $tmdbId, $season)],
-            ['← Série' . ($seriesTitle ? ' : ' . $seriesTitle : ''), content_url('tv', $tmdbId)],
+            [__('fiche.saison_2') . (int)$season, content_url('tv', $tmdbId, $season)],
+            [__('fiche.serie') . ($seriesTitle ? ' : ' . $seriesTitle : ''), content_url('tv', $tmdbId)],
         ];
         $view['poster']   = $content['still'];
         if (!empty($content['air_date'])) $view['chips'][] = $content['air_date'];
@@ -525,7 +526,7 @@ if ($currentUser) {
             if ($localSeriesId) {
                 $rateCfg = $rateBase + ['endpoint' => 'api/api_rate_series_full.php',
                     'fields' => ['content_kind' => 'tv_full', 'movie_id' => $localSeriesId, 'series_id' => $localSeriesId]];
-                $rateCfg['hint'] = "Cette note s'applique aux saisons que vous n'avez pas encore notées une par une.";
+                $rateCfg['hint'] = __('fiche.note_applique_saisons_avez_encore');
                 $row = db_fetch_one('SELECT scores, like_score, prefs FROM series_ratings WHERE user_id = ? AND series_id = ?', [$userId, $localSeriesId]);
             }
             break;
@@ -564,8 +565,9 @@ if ($currentUser) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= i18n_lang() ?>">
 <head>
+    <?php i18n_head(); ?>
     <meta charset="UTF-8">
     <base href="<?= h($baseHref) ?>">
     <title><?= $pageTitle ?></title>
@@ -614,7 +616,7 @@ if ($currentUser) {
             <!-- En-tête : sur-titre + actions, titre, puces -->
             <header class="fiche-head">
                 <?php if ($view['crumbs']): ?>
-                <nav class="fiche-crumbs" aria-label="Fil d'ariane">
+                <nav class="fiche-crumbs" aria-label="<?= _h('fiche.fil_ariane') ?>">
                     <?php foreach ($view['crumbs'] as [$crumbLabel, $crumbUrl]): ?>
                     <a href="<?= h($crumbUrl) ?>"><?= h($crumbLabel) ?></a>
                     <?php endforeach; ?>
@@ -627,20 +629,20 @@ if ($currentUser) {
                         <?php if ($currentUser): ?>
                             <?php if ($rateCfg): ?>
                             <button type="button" class="btn-base <?= $hasRated ? 'is-done' : 'active' ?>" data-rate-open>
-                                <?= $hasRated ? 'Modifier ma note' : h($nouns['rate']) ?>
+                                <?= $hasRated ? __('fiche.modifier_ma_note') : h($nouns['rate']) ?>
                             </button>
                             <?php endif; ?>
                             <?php if ($view['wishlist']): $wl = $view['wishlist']; ?>
                             <button type="button" id="<?= h($wl['btn']) ?>" class="btn-base <?= $wl['on'] ? 'btn-wishlisted' : '' ?>"
                                     onclick="<?= h($wl['fn']) ?>(<?= (int)$wl['arg'] ?>)">
-                                <?= $wl['on'] ? '🔖 Dans ma watchlist' : '+ Ajouter à ma watchlist' ?>
+                                <?= $wl['on'] ? __('fiche.dans_ma_watchlist') : __('fiche.ajouter_ma_watchlist') ?>
                             </button>
                             <?php endif; ?>
                             <?php if ($view['next']): ?>
-                            <a class="btn-base" href="<?= h($view['next']) ?>">Épisode suivant →</a>
+                            <a class="btn-base" href="<?= h($view['next']) ?>"><?= _h('commun.episode_suivant') ?></a>
                             <?php endif; ?>
                         <?php else: ?>
-                            <a class="btn-base active" href="login.php">Se connecter pour noter</a>
+                            <a class="btn-base active" href="login.php"><?= _h('fiche.connecter_noter') ?></a>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -657,7 +659,7 @@ if ($currentUser) {
                     <?php endif; ?>
                     <?php if ($view['avg_like'] !== null): $al = (float)$view['avg_like']; ?>
                     <span class="badge-meta badge-like <?= $al >= 0 ? 'is-pos' : 'is-neg' ?>"
-                          title="Appréciation moyenne de la communauté, de −10 à +10">★ <?= ($al > 0 ? '+' : '') . $al ?></span>
+                          title="<?= _h('fiche.appreciation_moyenne_communaute_10') ?>">★ <?= ($al > 0 ? '+' : '') . $al ?></span>
                     <?php endif; ?>
                     <?php if ($view['genres'] && ($view['chips'] || $view['status'] || $view['avg_like'] !== null)): ?><span class="fiche-meta__sep" aria-hidden="true"></span><?php endif; ?>
                     <?php foreach ($view['genres'] as $g): ?>
@@ -671,7 +673,7 @@ if ($currentUser) {
             <div class="fiche-body">
                 <?php if ($view['synopsis'] !== '' && $view['synopsis'] !== null): ?>
                 <section class="fiche-synopsis">
-                    <h3>Synopsis</h3>
+                    <h3><?= _h('fiche.synopsis') ?></h3>
                     <p><?= h($view['synopsis']) ?></p>
                 </section>
                 <?php endif; ?>
@@ -697,10 +699,10 @@ if ($currentUser) {
             <!-- Sous la fiche : saga, même genre, commentaires, pied -->
             <div class="fiche-below">
                 <?php if (!empty($saga['parts'])):
-                    fiche_render_movie_row('La saga : ' . mb_strtoupper($saga['name']), $saga['parts'],
+                    fiche_render_movie_row(__('fiche.la_saga') . mb_strtoupper($saga['name']), $saga['parts'],
                         '- ' . (int)$saga['total'] . ' films');
                 endif; ?>
-                <?php fiche_render_movie_row('Dans le même genre', $similarContent); ?>
+                <?php fiche_render_movie_row(__('fiche.dans_meme_genre'), $similarContent); ?>
 
                 <?php if ($view['comment_ref'] && feature_enabled('comments')) renderCommentSection($view['comment_ref'], $currentUser, $userId); ?>
 
@@ -709,9 +711,9 @@ if ($currentUser) {
                     <button type="button" onclick="openSignal('<?= h($view['signal'][0]) ?>', <?= (int)$view['signal'][1] ?>)"><?= h($view['signal'][2]) ?></button>
                     <?php endif; ?>
                     <?php if ($contentType === 'movie' && has_role('admin')): ?>
-                    <button type="button" class="is-danger" onclick="window.purgeFilm(<?= (int)$movieId ?>)">⌫ Purger l'archive</button>
+                    <button type="button" class="is-danger" onclick="window.purgeFilm(<?= (int)$movieId ?>)"><?= _h('fiche.purger_archive') ?></button>
                     <?php endif; ?>
-                    <?php if ($view['archive_id']): ?><span class="fiche-foot__id">Archive : #<?= (int)$view['archive_id'] ?></span><?php endif; ?>
+                    <?php if ($view['archive_id']): ?><span class="fiche-foot__id"><?= _h('fiche.archive', ['view' => (int)$view['archive_id']]) ?></span><?php endif; ?>
                 </div>
                 <div class="fiche-attrib"><?php renderTMDBAttribution(); ?></div>
             </div>

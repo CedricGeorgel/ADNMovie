@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API_NOTIFICATIONS.PHP
  * GET               → comptage non-lus (polling 15s)
@@ -68,7 +69,7 @@ if (($_GET['action'] ?? '') === 'list') {
         $dt   = new DateTime($r['created_at']);
         $diff = $now->getTimestamp() - $dt->getTimestamp();
 
-        if ($diff < 60)          $ago = "À l'instant";
+        if ($diff < 60)          $ago = __('notifications.a_l_instant');
         elseif ($diff < 3600)    $ago = floor($diff / 60) . ' min';
         elseif ($diff < 86400)   $ago = floor($diff / 3600) . 'h';
         else                     $ago = floor($diff / 86400) . 'j';

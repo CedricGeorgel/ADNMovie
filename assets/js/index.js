@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 labels: ['complexite','previsibilite','intensite','malaise','stylisation','dynamique','depaysement','coherence']
                     .map(function (k) { return window.adnWrapLabel ? window.adnWrapLabel(window.adnCriterionName(k)) : k; }),
                 datasets: [{
-                    label: 'SÉQUENCE TYPE',
+                    label: __('accueil.sequence_type'),
                     data: [8, 3, 7, 4, 8, 6, 7, 5],
                     fill: true,
                     backgroundColor: 'rgba(167, 199, 231, 0.2)',

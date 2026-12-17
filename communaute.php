@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/functions/i18n.php';
 /**
  * COMMUNAUTE.PHP — Spécimens actifs & recherche de membres
  */
@@ -163,16 +164,17 @@ $dnaMatches       = ($currentUserId && $filmVotes   >= 10) ? computeDnaMatches($
 $seriesDnaMatches = ($currentUserId && $seriesVotes >= 10) ? computeDnaMatches($currentUserId, 'series') : [];
 ?>
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= i18n_lang() ?>">
 <head>
+    <?php i18n_head(); ?>
     <meta charset="UTF-8">
-    <title>Communauté · ADN Movie</title>
+    <title><?= _h('communaute.titre_onglet_communaute') ?></title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">
     <meta property="og:site_name" content="ADN Movie">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Communauté · ADN Movie">
-    <meta property="og:description" content="Découvrez les spécimens les plus actifs de la communauté ADN Movie.">
+    <meta property="og:title" content="<?= _h('communaute.titre_onglet_communaute') ?>">
+    <meta property="og:description" content="<?= _h('communaute.decouvrez_specimens_plus_actifs') ?>">
     <meta property="og:image" content="https://adnmovie.fr/assets/Icons/Named_logo1.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="assets/style.css?v=<?= filemtime('assets/style.css') ?>">
@@ -188,21 +190,21 @@ $seriesDnaMatches = ($currentUserId && $seriesVotes >= 10) ? computeDnaMatches($
     <main class="main-untitled">
         <!-- Search -->
         <input id="searchInput" type="text" class="search-input"
-               placeholder="Rechercher un spécimen par pseudo…"
+               placeholder="<?= _h('communaute.rechercher_specimen_pseudo') ?>"
                autocomplete="off" autocorrect="off" autocapitalize="off">
 
         <!-- Spécimens les plus actifs -->
-        <p class="communaute-section-label">Spécimens les plus actifs</p>
+        <p class="communaute-section-label"><?= _h('communaute.specimens_plus_actifs') ?></p>
         <div class="community-grid" id="communityGrid"></div>
 
         <?php if ($currentUserId && (!empty($dnaMatches) || !empty($seriesDnaMatches))): ?>
         <!-- ── Résonances ADN ─────────────────────────────────────── -->
         <div class="dna-section">
-            <h2 class="dna-section-title">RÉSONANCES ADN</h2>
-            <p class="dna-section-desc">Ces séquences génomiques présentent une convergence supérieure à 80% avec la tienne. Un accord bilatéral est requis pour lever l'anonymat.</p>
+            <h2 class="dna-section-title"><?= _h('communaute.resonances_adn') ?></h2>
+            <p class="dna-section-desc"><?= _h('communaute.sequences_genomiques_presentent') ?></p>
 
             <?php if (!empty($dnaMatches)): ?>
-            <p class="dna-type-label">Génomes ayant le même ADN de film</p>
+            <p class="dna-type-label"><?= _h('communaute.genomes_ayant_meme_adn_film') ?></p>
             <div class="dna-match-grid dna-match-grid--film">
                 <?php foreach (array_slice($dnaMatches, 0, 3) as $m): ?>
                 <div class="dna-match-card" data-match-id="<?= h($m['user_id']) ?>" data-match-pct="<?= $m['match_pct'] ?>">
@@ -216,15 +218,15 @@ $seriesDnaMatches = ($currentUserId && $seriesVotes >= 10) ? computeDnaMatches($
                             </a>
                             <div class="dna-card-info">
                                 <a href="adn.php?id=<?= urlencode($m['user']['id']) ?>" class="dna-card-username"><?= h($m['user']['username']) ?></a>
-                                <div class="dna-card-resonance">Lien génomique tissé · <?= $m['match_pct'] ?>% de résonance</div>
+                                <div class="dna-card-resonance"><?= _h('communaute.lien_genomique_tisse_resonance', ['x' => $m['match_pct']]) ?></div>
                             </div>
                         </div>
                     <?php else: ?>
                         <div class="dna-card-user">
                             <img alt="" src="assets/avatar-glitch.gif" class="dna-card-avatar--anon">
                             <div class="dna-card-info">
-                                <span class="label-glitch dna-card-genome-label" data-text="GÉNOME_INCONNU">GÉNOME_INCONNU</span>
-                                <div class="dna-card-pct"><?= $m['match_pct'] ?>% de résonance génomique</div>
+                                <span class="label-glitch dna-card-genome-label" data-text="GÉNOME_INCONNU"><?= _h('communaute.genome_inconnu') ?></span>
+                                <div class="dna-card-pct"><?= _h('communaute.resonance_genomique', ['x' => $m['match_pct']]) ?></div>
                             </div>
                         </div>
                     <?php endif; ?>
@@ -232,13 +234,13 @@ $seriesDnaMatches = ($currentUserId && $seriesVotes >= 10) ? computeDnaMatches($
                     <?= renderDnaBarsPair($currentUserId, $m['user_id'], $m['match_pct']) ?>
                     <div class="dna-card-cta">
                     <?php if ($m['mutual']): ?>
-                        <div class="dna-card-established">Résonance ADN établie</div>
+                        <div class="dna-card-established"><?= _h('communaute.resonance_adn_etablie') ?></div>
                     <?php elseif ($m['i_revealed'] && !$m['they_revealed']): ?>
-                        <button class="btn-dna-cancel dna-sync-btn" data-match-id="<?= h($m['user_id']) ?>" data-state="pending">Annuler la synchronisation</button>
+                        <button class="btn-dna-cancel dna-sync-btn" data-match-id="<?= h($m['user_id']) ?>" data-state="pending"><?= _h('communaute.annuler_synchronisation') ?></button>
                     <?php elseif ($m['they_revealed'] && !$m['i_revealed']): ?>
-                        <button class="btn-base active dna-sync-btn" data-match-id="<?= h($m['user_id']) ?>" data-state="validate">Valider la synchronisation</button>
+                        <button class="btn-base active dna-sync-btn" data-match-id="<?= h($m['user_id']) ?>" data-state="validate"><?= _h('communaute.valider_synchronisation') ?></button>
                     <?php else: ?>
-                        <button class="btn-dna-sync dna-sync-btn" data-match-id="<?= h($m['user_id']) ?>" data-state="none">Synchroniser les ADN</button>
+                        <button class="btn-dna-sync dna-sync-btn" data-match-id="<?= h($m['user_id']) ?>" data-state="none"><?= _h('communaute.synchroniser_adn') ?></button>
                     <?php endif; ?>
                     </div>
                 </div>
@@ -247,7 +249,7 @@ $seriesDnaMatches = ($currentUserId && $seriesVotes >= 10) ? computeDnaMatches($
             <?php endif; ?>
 
             <?php if (!empty($seriesDnaMatches)): ?>
-            <p class="dna-type-label">Génomes ayant le même ADN de série</p>
+            <p class="dna-type-label"><?= _h('communaute.genomes_ayant_meme_adn_serie') ?></p>
             <div class="dna-match-grid">
                 <?php foreach (array_slice($seriesDnaMatches, 0, 3) as $m): ?>
                 <div class="dna-match-card" data-match-id="<?= h($m['user_id']) ?>" data-match-pct="<?= $m['match_pct'] ?>" data-dna-type="series">
@@ -261,15 +263,15 @@ $seriesDnaMatches = ($currentUserId && $seriesVotes >= 10) ? computeDnaMatches($
                             </a>
                             <div class="dna-card-info">
                                 <a href="adn.php?id=<?= urlencode($m['user']['id']) ?>" class="dna-card-username"><?= h($m['user']['username']) ?></a>
-                                <div class="dna-card-resonance">Lien génomique tissé · <?= $m['match_pct'] ?>% de résonance</div>
+                                <div class="dna-card-resonance"><?= _h('communaute.lien_genomique_tisse_resonance', ['x' => $m['match_pct']]) ?></div>
                             </div>
                         </div>
                     <?php else: ?>
                         <div class="dna-card-user">
                             <img alt="" src="assets/avatar-glitch.gif" class="dna-card-avatar--anon">
                             <div class="dna-card-info">
-                                <span class="label-glitch dna-card-genome-label" data-text="GÉNOME_INCONNU">GÉNOME_INCONNU</span>
-                                <div class="dna-card-pct"><?= $m['match_pct'] ?>% de résonance génomique</div>
+                                <span class="label-glitch dna-card-genome-label" data-text="GÉNOME_INCONNU"><?= _h('communaute.genome_inconnu') ?></span>
+                                <div class="dna-card-pct"><?= _h('communaute.resonance_genomique', ['x' => $m['match_pct']]) ?></div>
                             </div>
                         </div>
                     <?php endif; ?>
@@ -277,13 +279,13 @@ $seriesDnaMatches = ($currentUserId && $seriesVotes >= 10) ? computeDnaMatches($
                     <?= renderDnaBarsPair($currentUserId, $m['user_id'], $m['match_pct']) ?>
                     <div class="dna-card-cta">
                     <?php if ($m['mutual']): ?>
-                        <div class="dna-card-established">Résonance ADN établie</div>
+                        <div class="dna-card-established"><?= _h('communaute.resonance_adn_etablie') ?></div>
                     <?php elseif ($m['i_revealed'] && !$m['they_revealed']): ?>
-                        <button class="btn-dna-cancel dna-sync-btn" data-match-id="<?= h($m['user_id']) ?>" data-state="pending" data-dna-type="series">Annuler la synchronisation</button>
+                        <button class="btn-dna-cancel dna-sync-btn" data-match-id="<?= h($m['user_id']) ?>" data-state="pending" data-dna-type="series"><?= _h('communaute.annuler_synchronisation') ?></button>
                     <?php elseif ($m['they_revealed'] && !$m['i_revealed']): ?>
-                        <button class="btn-base active dna-sync-btn" data-match-id="<?= h($m['user_id']) ?>" data-state="validate" data-dna-type="series">Valider la synchronisation</button>
+                        <button class="btn-base active dna-sync-btn" data-match-id="<?= h($m['user_id']) ?>" data-state="validate" data-dna-type="series"><?= _h('communaute.valider_synchronisation') ?></button>
                     <?php else: ?>
-                        <button class="btn-dna-sync dna-sync-btn" data-match-id="<?= h($m['user_id']) ?>" data-state="none" data-dna-type="series">Synchroniser les ADN</button>
+                        <button class="btn-dna-sync dna-sync-btn" data-match-id="<?= h($m['user_id']) ?>" data-state="none" data-dna-type="series"><?= _h('communaute.synchroniser_adn') ?></button>
                     <?php endif; ?>
                     </div>
                 </div>

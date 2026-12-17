@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API_RENTA_RECOMMEND.PHP
  * Recommande les meilleurs abonnements selon l'ADN utilisateur.
@@ -17,7 +18,7 @@ require_once __DIR__ . '/../functions/core_db.php';
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Non connecté']);
+    echo json_encode(['success' => false, 'message' => __('commun.non_connecte')]);
     exit;
 }
 
@@ -26,7 +27,7 @@ $userId = $_SESSION['user_id'];
 // ── ADN utilisateur ───────────────────────────────────────────
 $userDnaRows = db_fetch_all('SELECT criterio, avg_score FROM user_dna WHERE user_id = ?', [$userId]);
 if (empty($userDnaRows)) {
-    echo json_encode(['success' => false, 'message' => 'ADN insuffisant — notez plus de films.']);
+    echo json_encode(['success' => false, 'message' => __('profil.adn_insuffisant_notez_plus_films')]);
     exit;
 }
 $userDna = array_column($userDnaRows, 'avg_score', 'criterio');

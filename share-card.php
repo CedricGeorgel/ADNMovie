@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/functions/i18n.php';
 require_once __DIR__ . '/functions/utils.php';
 require_once __DIR__ . '/functions/ratings_logic.php';
 require_once __DIR__ . '/functions/snapshot_logic.php';
@@ -83,7 +84,7 @@ if (!$userId) {
 }
 
 $user = get_user_by_id($userId);
-if (!$user || !empty($user['is_anonymized'])) { http_response_code(404); die('Séquence introuvable.'); }
+if (!$user || !empty($user['is_anonymized'])) { http_response_code(404); die(__('carte_partage.sequence_introuvable')); }
 
 // Accès réservé au propriétaire du profil (les admins peuvent voir tous les profils)
 if (!$currentUserId) { header('Location: login.php'); exit; }
@@ -123,22 +124,22 @@ $CRITERIA_KEYS = ['complexite','previsibilite','intensite','malaise','stylisatio
 $CRIT_FR       = criteria_field('name');
 
 $TRAIT_PHRASES = [
-    'complexite'    => [true  => 'Un esprit qui cherche le sens là où les autres voient le chaos.',
-                        false => 'La clarté narrative comme condition du plaisir cinématographique.'],
-    'previsibilite' => [true  => 'Le cinéma comme rituel rassurant, la surprise n\'est pas bienvenue.',
-                        false => 'Le cinéma comme expérience émotionnelle totale.'],
-    'intensite'     => [true  => 'Un spectateur qui veut être traversé, pas simplement distrait.',
-                        false => 'Le cinéma comme espace de contemplation et de silence.'],
-    'malaise'       => [true  => 'Attiré par les zones d\'inconfort que seul l\'écran peut créer.',
-                        false => 'Le cinéma comme refuge, jamais comme épreuve.'],
-    'stylisation'   => [true  => 'La forme comme langage, l\'image comme pensée visible.',
-                        false => 'Le réel brut, sans filtre ni artifice esthétique.'],
-    'dynamique'     => [true  => 'L\'adrénaline narrative comme seul carburant.',
-                        false => 'Le temps suspendu, la lenteur comme révélation.'],
-    'depaysement'   => [true  => 'Un voyageur des mondes que seul l\'écran peut ouvrir.',
-                        false => 'Le familier comme terrain de l\'exploration universelle.'],
-    'coherence'     => [true  => 'La logique interne du récit comme fondement du plaisir.',
-                        false => 'L\'irréel assumé, la cohérence n\'est qu\'une convention.'],
+    'complexite'    => [true  => __('carte_partage.esprit_cherche_sens_autres_voient'),
+                        false => __('carte_partage.clarte_narrative_comme_condition')],
+    'previsibilite' => [true  => __('carte_partage.cinema_comme_rituel_rassurant'),
+                        false => __('carte_partage.cinema_comme_experience_emotionnelle')],
+    'intensite'     => [true  => __('carte_partage.spectateur_veut_etre_traverse'),
+                        false => __('carte_partage.cinema_comme_espace_contemplation')],
+    'malaise'       => [true  => __('carte_partage.attire_zones_inconfort_seul_ecran'),
+                        false => __('carte_partage.cinema_comme_refuge_jamais_comme')],
+    'stylisation'   => [true  => __('carte_partage.forme_comme_langage_image_comme'),
+                        false => __('carte_partage.reel_brut_filtre_ni_artifice')],
+    'dynamique'     => [true  => __('carte_partage.adrenaline_narrative_comme_seul'),
+                        false => __('carte_partage.temps_suspendu_lenteur_comme')],
+    'depaysement'   => [true  => __('carte_partage.voyageur_mondes_seul_ecran_peut'),
+                        false => __('carte_partage.familier_comme_terrain_exploration')],
+    'coherence'     => [true  => __('carte_partage.logique_interne_recit_comme'),
+                        false => __('carte_partage.irreel_assume_coherence_convention')],
 ];
 
 $dominantCrit = null;
@@ -160,7 +161,7 @@ $dominantPhrase = $dominantCrit ? ($TRAIT_PHRASES[$dominantCrit][$dominantDir] ?
 $prevPeriodKey  = get_previous_period_key('monthly');
 $mutationRate   = get_dna_mutation_rate($userId, $prevPeriodKey, 'monthly');
 $mutationPct    = number_format($mutationRate, 0) . '%';
-$stabilityLabel = $mutationRate < 10 ? 'PROFIL STABLE' : ($mutationRate < 30 ? 'EN ÉVOLUTION' : 'EN MUTATION');
+$stabilityLabel = $mutationRate < 10 ? __('carte_partage.profil_stable') : ($mutationRate < 30 ? __('carte_partage.en_evolution') : __('carte_partage.en_mutation'));
 
 // ── Méta ──────────────────────────────────────────────────────────────────────
 $username    = h($user['username']);
@@ -177,7 +178,7 @@ $absStr = [];
 foreach ($CRITERIA_KEYS as $i => $c) $absStr[$c] = abs((float)($filmScores[$i] ?? 0));
 arsort($absStr);
 $top4 = array_slice(array_keys($absStr), 0, 4);
-$months_fr = ['','Jan','Fév','Mar','Avr','Mai','Juin','Juil','Août','Sep','Oct','Nov','Déc'];
+$months_fr = ['',__('commun.jan'),__('commun.fev'),__('commun.mar'),__('commun.avr'),__('commun.mai'),__('commun.juin'),__('commun.juil'),__('commun.aout'),__('commun.sep'),__('commun.oct'),__('commun.nov'),__('commun.dec')];
 $periods   = array_keys($historyGrouped);
 $evoLabels = array_map(function($p) use ($months_fr) {
     [$y,$m] = explode('-',$p); return $months_fr[(int)$m]." '".substr($y,2); }, $periods);
@@ -241,7 +242,7 @@ function sc_bottom(string $pct, string $stability, string $trait, string $phrase
                 <span style="font-size:0.95rem;font-weight:bold;color:#E8C07A;
                              font-family:'Courier New',monospace;"><?= h($trait) ?></span><br>
                 <span style="font-size:0.48rem;letter-spacing:1.5px;text-transform:uppercase;
-                             color:#444;font-family:'Courier New',monospace;">TRAIT DOMINANT</span>
+                             color:#444;font-family:'Courier New',monospace;"><?= _h('carte_partage.trait_dominant') ?></span>
             </div>
         </div>
         <?php if ($showPhrase && $phrase): ?>
@@ -252,10 +253,11 @@ function sc_bottom(string $pct, string $stability, string $trait, string $phrase
 <?php }
 ?>
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= i18n_lang() ?>">
 <head>
+    <?php i18n_head(); ?>
     <meta charset="UTF-8">
-    <title>Carte — <?= $username ?> · ADN Movie</title>
+    <title><?= _h('carte_partage.titre_onglet_carte', ['username' => $username]) ?></title>
     <meta name="viewport" content="width=device-width,initial-scale=1.0">
     <link rel="icon" href="/assets/Icons/Logo2.ico">
     <link rel="stylesheet" href="assets/style.css?v=<?= filemtime('assets/style.css') ?>">
@@ -265,14 +267,14 @@ function sc_bottom(string $pct, string $stability, string $trait, string $phrase
 <body class="share-card-page">
 <div class="sc-page">
 
-    <a class="sc-back" href="adn.php?id=<?= urlencode($userId) ?>">← Retour au profil</a>
-    <p class="sc-title">Générer une carte</p>
+    <a class="sc-back" href="adn.php?id=<?= urlencode($userId) ?>"><?= _h('carte_partage.retour_profil') ?></a>
+    <p class="sc-title"><?= _h('carte_partage.generer_carte') ?></p>
 
     <div class="sc-tabs">
-        <button class="sc-tab active"  onclick="switchFormat('story',  this)">Story</button>
-        <button class="sc-tab"         onclick="switchFormat('square', this)">Carré</button>
+        <button class="sc-tab active"  onclick="switchFormat('story',  this)"><?= _h('carte_partage.story') ?></button>
+        <button class="sc-tab"         onclick="switchFormat('square', this)"><?= _h('carte_partage.carre') ?></button>
         <button class="sc-tab"         onclick="switchFormat('discord',this)">Discord</button>
-        <button class="sc-tab"         onclick="switchFormat('iframe', this)">Iframe</button>
+        <button class="sc-tab"         onclick="switchFormat('iframe', this)"><?= _h('carte_partage.iframe') ?></button>
     </div>
 
     <div class="sc-preview">
@@ -295,8 +297,7 @@ function sc_bottom(string $pct, string $stability, string $trait, string $phrase
                 <p style="margin:0 0 2px;font-size:0.85rem;font-weight:bold;letter-spacing:1px;color:#e0e0e0;
                           white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:4px;"><?= $username ?></p>
                 <p style="margin:0;font-size:0.55rem;color:#555;">
-                    <?= $totalRated ?> analyse<?= $totalRated>1?'s':'' ?>
-                    <?php if ($memberSince): ?> depuis le <?= $memberSince ?><?php endif; ?>
+                    <?= _h('carte_partage.analyse', ['totalRated' => $totalRated, 'totalRated2' => $totalRated>1?'s':'']) ?>                    <?php if ($memberSince): ?> <?= _h('carte_partage.depuis_le', ['memberSince' => $memberSince]) ?><?php endif; ?>
                 </p>
             </div>
             <img src="/assets/Icons/Named_logo1.png" alt="ADN Movie" loading="eager"
@@ -312,8 +313,8 @@ function sc_bottom(string $pct, string $stability, string $trait, string $phrase
 
             <!-- Films empilés -->
             <div style="flex:1;display:flex;flex-direction:column;gap:10px;min-width:0;overflow:hidden;">
-                <?php if ($lovedRow) sc_film($lovedUri, $lovedRow['title'], $lovedRow['year']??'', '❤ Plus aimé',  '#9dffb0', '130px', false); ?>
-                <?php if ($hatedRow) sc_film($hatedUri, $hatedRow['title'], $hatedRow['year']??'', '☠ Moins aimé', '#FF6B6B', '130px', false); ?>
+                <?php if ($lovedRow) sc_film($lovedUri, $lovedRow['title'], $lovedRow['year']??'', __('carte_partage.plus_aime'),  '#9dffb0', '130px', false); ?>
+                <?php if ($hatedRow) sc_film($hatedUri, $hatedRow['title'], $hatedRow['year']??'', __('carte_partage.moins_aime'), '#FF6B6B', '130px', false); ?>
             </div>
         </div>
 
@@ -341,8 +342,7 @@ function sc_bottom(string $pct, string $stability, string $trait, string $phrase
                 <p style="margin:0 0 2px;font-size:0.82rem;font-weight:bold;letter-spacing:1px;color:#e0e0e0;
                           white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:4px;"><?= $username ?></p>
                 <p style="margin:0;font-size:0.52rem;color:#555;">
-                    <?= $totalRated ?> analyse<?= $totalRated>1?'s':'' ?>
-                    <?php if ($memberSince): ?> depuis le <?= $memberSince ?><?php endif; ?>
+                    <?= _h('carte_partage.analyse', ['totalRated' => $totalRated, 'totalRated2' => $totalRated>1?'s':'']) ?>                    <?php if ($memberSince): ?> <?= _h('carte_partage.depuis_le', ['memberSince' => $memberSince]) ?><?php endif; ?>
                 </p>
             </div>
             <img src="/assets/Icons/Named_logo1.png" alt="ADN Movie" loading="eager"
@@ -354,8 +354,8 @@ function sc_bottom(string $pct, string $stability, string $trait, string $phrase
         <div style="flex:1;display:flex;gap:16px;min-height:0;overflow:hidden;">
             <?php renderShareHelix($filmScores, $hasSeriesAdn?$serieScores:[], $statsFilm, $hasSeriesAdn?$statsSerie:null, 120); ?>
             <div style="flex:1;display:flex;flex-direction:row;gap:10px;min-width:0;overflow:hidden;">
-                <?php if ($lovedRow) sc_film($lovedUri, $lovedRow['title'], $lovedRow['year']??'', '❤ Plus aimé',  '#9dffb0', '180px'); ?>
-                <?php if ($hatedRow) sc_film($hatedUri, $hatedRow['title'], $hatedRow['year']??'', '☠ Moins aimé', '#FF6B6B', '180px'); ?>
+                <?php if ($lovedRow) sc_film($lovedUri, $lovedRow['title'], $lovedRow['year']??'', __('carte_partage.plus_aime'),  '#9dffb0', '180px'); ?>
+                <?php if ($hatedRow) sc_film($hatedUri, $hatedRow['title'], $hatedRow['year']??'', __('carte_partage.moins_aime'), '#FF6B6B', '180px'); ?>
             </div>
         </div>
 
@@ -384,8 +384,7 @@ function sc_bottom(string $pct, string $stability, string $trait, string $phrase
                 <p style="margin:0 0 2px;font-size:0.8rem;font-weight:bold;letter-spacing:1px;color:#e0e0e0;
                           white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:4px;"><?= $username ?></p>
                 <p style="margin:0;font-size:0.5rem;color:#555;">
-                    <?= $totalRated ?> analyse<?= $totalRated>1?'s':'' ?>
-                    <?php if ($memberSince): ?> depuis le <?= $memberSince ?><?php endif; ?>
+                    <?= _h('carte_partage.analyse', ['totalRated' => $totalRated, 'totalRated2' => $totalRated>1?'s':'']) ?>                    <?php if ($memberSince): ?> <?= _h('carte_partage.depuis_le', ['memberSince' => $memberSince]) ?><?php endif; ?>
                 </p>
             </div>
             <img src="/assets/Icons/Named_logo1.png" alt="ADN Movie" loading="eager"
@@ -397,8 +396,8 @@ function sc_bottom(string $pct, string $stability, string $trait, string $phrase
         <div style="flex:1;display:flex;gap:18px;min-height:0;overflow:hidden;">
             <?php renderShareHelix($filmScores, $hasSeriesAdn?$serieScores:[], $statsFilm, $hasSeriesAdn?$statsSerie:null, 100); ?>
             <div style="flex:1;display:flex;gap:14px;min-width:0;overflow:hidden;">
-                <?php if ($lovedRow) sc_film($lovedUri, $lovedRow['title'], $lovedRow['year']??'', '❤ Plus aimé',  '#9dffb0', '160px'); ?>
-                <?php if ($hatedRow) sc_film($hatedUri, $hatedRow['title'], $hatedRow['year']??'', '☠ Moins aimé', '#FF6B6B', '160px'); ?>
+                <?php if ($lovedRow) sc_film($lovedUri, $lovedRow['title'], $lovedRow['year']??'', __('carte_partage.plus_aime'),  '#9dffb0', '160px'); ?>
+                <?php if ($hatedRow) sc_film($hatedUri, $hatedRow['title'], $hatedRow['year']??'', __('carte_partage.moins_aime'), '#FF6B6B', '160px'); ?>
             </div>
         </div>
 
@@ -410,7 +409,7 @@ function sc_bottom(string $pct, string $stability, string $trait, string $phrase
             </div>
             <div>
                 <span style="font-size:0.9rem;font-weight:bold;color:#E8C07A;font-family:'Courier New',monospace;"><?= h($dominantLabel) ?></span>
-                <span style="font-size:0.45rem;letter-spacing:1.5px;text-transform:uppercase;color:#444;font-family:'Courier New',monospace;margin-left:4px;">TRAIT DOMINANT</span>
+                <span style="font-size:0.45rem;letter-spacing:1.5px;text-transform:uppercase;color:#444;font-family:'Courier New',monospace;margin-left:4px;"><?= _h('carte_partage.trait_dominant') ?></span>
             </div>
             <?php if ($dominantPhrase): ?>
             <p style="margin:0;font-size:0.68rem;color:#7EC8E3;font-family:'Courier New',monospace;
@@ -425,13 +424,13 @@ function sc_bottom(string $pct, string $stability, string $trait, string $phrase
     <!-- ══ PANNEAU IFRAME ════════════════════════════════════════════════════ -->
     <div id="panel-iframe" style="display:none;flex-direction:column;align-items:center;gap:16px;width:100%;max-width:560px;">
         <div style="width:100%;background:#0d0d0d;border:1px solid #1e1e1e;border-radius:12px;padding:24px;box-sizing:border-box;">
-            <p style="font-size:0.55rem;letter-spacing:2px;text-transform:uppercase;color:#555;margin:0 0 12px;">Format</p>
+            <p style="font-size:0.55rem;letter-spacing:2px;text-transform:uppercase;color:#555;margin:0 0 12px;"><?= _h('carte_partage.format') ?></p>
             <div style="display:flex;gap:6px;background:#111;padding:4px;border-radius:6px;border:1px solid #1e1e1e;margin-bottom:20px;width:fit-content;">
-                <button class="sc-tab iframe-fmt active" onclick="setIframeFmt('story',  this)">Story</button>
-                <button class="sc-tab iframe-fmt"        onclick="setIframeFmt('square', this)">Carré</button>
+                <button class="sc-tab iframe-fmt active" onclick="setIframeFmt('story',  this)"><?= _h('carte_partage.story') ?></button>
+                <button class="sc-tab iframe-fmt"        onclick="setIframeFmt('square', this)"><?= _h('carte_partage.carre') ?></button>
                 <button class="sc-tab iframe-fmt"        onclick="setIframeFmt('discord',this)">Discord</button>
             </div>
-            <p style="font-size:0.55rem;letter-spacing:2px;text-transform:uppercase;color:#555;margin:0 0 8px;">Code à coller</p>
+            <p style="font-size:0.55rem;letter-spacing:2px;text-transform:uppercase;color:#555;margin:0 0 8px;"><?= _h('carte_partage.a_coller') ?></p>
             <textarea id="iframeCode" readonly rows="4"
                 style="width:100%;background:#111;border:1px solid #1e1e1e;color:#9dffb0;
                        font-family:'Courier New',monospace;font-size:0.68rem;padding:12px;
@@ -440,14 +439,15 @@ function sc_bottom(string $pct, string $stability, string $trait, string $phrase
         <button id="copyIframeBtn" onclick="copyIframeCode()"
             style="padding:12px 28px;background:#1e1e1e;border:1px solid #333;border-radius:8px;
                    color:#e0e0e0;font-family:'Courier New',monospace;font-size:0.75rem;
-                   letter-spacing:1px;cursor:pointer;transition:opacity 0.2s;">Copier le code</button>
+                   letter-spacing:1px;cursor:pointer;transition:opacity 0.2s;"><?= _h('carte_partage.copier_le') ?></button>
         <p style="font-size:0.58rem;color:#333;letter-spacing:1px;text-align:center;margin:0;">
-            Collez ce code dans n'importe quelle page HTML.
+            <?= _h('carte_partage.collez_dans_importe_quelle_page_html') ?>
+
         </p>
     </div>
 
-    <button class="sc-dl-btn" id="dlBtn" onclick="downloadCard()">↓ Télécharger le PNG</button>
-    <p class="sc-hint" id="dlHint">Patienter le chargement des images avant de télécharger.</p>
+    <button class="sc-dl-btn" id="dlBtn" onclick="downloadCard()"><?= _h('carte_partage.telecharger_png') ?></button>
+    <p class="sc-hint" id="dlHint"><?= _h('carte_partage.patienter_chargement_images_avant') ?></p>
 
 </div>
 

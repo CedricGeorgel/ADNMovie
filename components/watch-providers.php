@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * WATCH-PROVIDERS.PHP
  * - YouTube : lien direct via YouTube Data API v3 (cache BDD, sentinel 'NONE')
@@ -153,7 +154,7 @@ function renderWatchProviders(int $tmdbId, string $title = '', array $userPlatfo
     $hasVip       = function_exists('has_vip_access') && has_vip_access();
 
     if (!$hasProviders && !$hasVip) {
-        echo '<p class="no-providers">Non disponible en streaming actuellement.</p>';
+        echo ('<p class="no-providers">' . _h('fiche.non_disponible_streaming') . '</p>');
         return;
     }
 
@@ -180,15 +181,15 @@ function renderWatchProviders(int $tmdbId, string $title = '', array $userPlatfo
     }
     ?>
     <div class="watch-providers">
-        <h3>OÙ REGARDER ?</h3>
+        <h3><?= _h('fiche.ou_regarder') ?></h3>
 
         <?php if (!$hasProviders): ?>
-            <p class="no-providers" style="margin-bottom:0;">Non disponible en streaming actuellement.</p>
+            <p class="no-providers" style="margin-bottom:0;"><?= _h('fiche.non_disponible_streaming') ?></p>
         <?php endif; ?>
 
         <?php if (!empty($providers['flatrate'])): ?>
             <div class="provider-section">
-                <span class="provider-type">Streaming</span>
+                <span class="provider-type"><?= _h('fiche.streaming') ?></span>
                 <div class="provider-logos">
                     <?php foreach ($providers['flatrate'] as $p):
                         _render_provider_link($p, $title, $youtubeId, $jwUrl, 'movie', $userPlatformIds, true);
@@ -199,7 +200,7 @@ function renderWatchProviders(int $tmdbId, string $title = '', array $userPlatfo
 
         <?php if (!empty($providers['buy'])): ?>
             <div class="provider-section">
-                <span class="provider-type">Achat / Location</span>
+                <span class="provider-type"><?= _h('fiche.achat_location') ?></span>
                 <div class="provider-logos">
                     <?php foreach ($providers['buy'] as $p):
                         _render_provider_link($p, $title, $youtubeId, $jwUrl, 'movie', [], false);
@@ -213,7 +214,8 @@ function renderWatchProviders(int $tmdbId, string $title = '', array $userPlatfo
                 <span class="provider-type" style="opacity:0.4;">VIP</span>
                 <div class="provider-logos">
                     <button id="btn-play-imdb" onclick="window.playImdb(<?= $tmdbId ?>)" style="background:none; border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.45); font-size:0.6rem; cursor:pointer; text-transform:uppercase; letter-spacing:1px; padding:7px 12px; border-radius:8px; white-space:nowrap;">
-                        ▶ IMDb Player
+                        <?= _h('fiche.imdb_player') ?>
+
                     </button>
                 </div>
             </div>

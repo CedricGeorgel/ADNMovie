@@ -32,7 +32,7 @@ function toggleStatus(type, movieId) {
     .then(res => res.json())
     .then(data => {
         if (data.success) location.reload();
-        else adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.');
+        else adnToast(data.message || __('commun.erreur_survenue_veuillez_reessayer'));
     });
 }
 
@@ -44,24 +44,24 @@ function openCreateRoomModal() {
     modal.innerHTML = `
         <div class="modal-content">
             <button class="modal-close" onclick="closeModal('createRoomModal')">&times;</button>
-            <h3>CRÉER UNE SÉANCE</h3>
+            <h3>${__('commun.creer_seance')}</h3>
             <form id="createRoomForm" style="margin-top:20px;" onsubmit="submitCreateRoom(); return false;">
                 <div class="slider-group">
-                    <label class="slider-labels">NOM DE LA SÉANCE</label>
+                    <label class="slider-labels">${__('commun.nom_seance')}</label>
                     <input type="text" name="room_name" placeholder="ex: Soirée Pizza" class="input-room-create">
                 </div>
                 <div style="display:flex;gap:10px;margin-top:16px;">
                     <label style="flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border:1px solid var(--border);border-radius:12px;cursor:pointer;font-size:0.8rem;transition:border-color .2s;">
                         <input type="radio" name="room_visibility" value="0" checked style="accent-color:var(--pastel-blue);">
-                        <span>Privée</span>
+                        <span>${__('commun.privee')}</span>
                     </label>
                     <label style="flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border:1px solid var(--border);border-radius:12px;cursor:pointer;font-size:0.8rem;transition:border-color .2s;">
                         <input type="radio" name="room_visibility" value="1" style="accent-color:var(--pastel-blue);">
-                        <span>Publique</span>
+                        <span>${__('commun.publique')}</span>
                     </label>
                 </div>
                 <div class="modal-actions" style="margin-top:20px;">
-                    <button type="submit" class="btn-base active">Lancer la séance</button>
+                    <button type="submit" class="btn-base active">${__('commun.lancer_seance')}</button>
                 </div>
             </form>
         </div>`;
@@ -71,7 +71,7 @@ function openCreateRoomModal() {
 function submitCreateRoom() {
     const nameInput = document.querySelector('input[name="room_name"]');
     const name = nameInput ? nameInput.value.trim() : "";
-    if (!name) return adnToast("Donnez un nom à votre séance.");
+    if (!name) return adnToast(__('commun.donnez_nom_seance'));
 
     const visibilityEl = document.querySelector('input[name="room_visibility"]:checked');
     const isPublic = visibilityEl ? visibilityEl.value : '0';
@@ -86,7 +86,7 @@ function submitCreateRoom() {
         if (data.success) {
             window.location.href = 'session.php?id=' + data.room_id;
         } else {
-            adnToast(data.message || "Impossible de créer la séance.");
+            adnToast(data.message || __('commun.impossible_creer_seance'));
         }
     });
 }
@@ -94,13 +94,13 @@ function submitCreateRoom() {
 /* ── PROFIL & ADN ───────────────────────────────────────────────────────── */
 
 function confirmAnonymization() {
-    if (confirm("Supprimer votre compte ? Cette action est irréversible.") && 
-        confirm("Dernière chance : Vos analyses deviendront anonymes. On y va ?")) {
+    if (confirm(__('commun.supprimer_compte_action_irreversible')) && 
+        confirm(__('commun.derniere_chance_analyses_deviendront'))) {
         fetch('api/api_anonymize.php', { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
         .then(res => res.json())
         .then(data => {
             if (data.success) window.location.href = 'index.php';
-            else adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.');
+            else adnToast(data.message || __('commun.erreur_survenue_veuillez_reessayer'));
         })
         .catch(err => console.error("Erreur API:", err));
     }
@@ -120,12 +120,12 @@ function copyAdnLink(userId, ref) {
             btn.classList.add(isGlitched ? 'copied-glitch' : 'copied');
             setTimeout(() => btn.classList.remove('copied', 'copied-glitch'), 2200);
         } else if (isGlitched) {
-            adnToast("ALERTE : Séquence instable copiée. L'archive semble corrompue...", 'info');
+            adnToast(__('commun.alerte_sequence_instable_copiee'), 'info');
         } else {
-            adnToast("Lien ADN copié !", 'success');
+            adnToast(__('commun.lien_adn_copie'), 'success');
         }
     }).catch(() => {
-        prompt("Copiez ce lien manuellement :", url);
+        prompt(__('commun.copiez_lien_manuellement'), url);
     });
 }
 
@@ -155,7 +155,7 @@ function _renderCommentNode(node, depth) {
 
     const collapseBtn = hasChildren
         ? `<button class="c-collapse" onclick="toggleCommentThread(this)"
-               title="Réduire" style="background:none;border:none;cursor:pointer;
+               title="${__('commun.reduire')}" style="background:none;border:none;cursor:pointer;
                color:${color};font-size:0.75rem;padding:0 2px;flex-shrink:0;align-self:flex-start;margin-top:14px;">▼</button>`
         : `<span style="width:14px;flex-shrink:0;"></span>`;
 
@@ -234,8 +234,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!data.success || !data.comments.length) {
                     // dossier vierge : on invite à ouvrir le fil plutôt que d'afficher un vide
                     commentsList.innerHTML = commentForm
-                        ? '<p style="color:var(--text-dim);font-size:0.8rem;font-style:italic;">Le dossier est encore vierge. Votre analyse sera la première.</p>'
-                        : '<p style="color:var(--text-dim);font-size:0.8rem;font-style:italic;">Le dossier est encore vierge. Connectez-vous pour y déposer la première analyse.</p>';
+                        ? ('<p style="color:var(--text-dim);font-size:0.8rem;font-style:italic;">' + __('commun.dossier_encore_vierge_analyse_sera') + '</p>')
+                        : ('<p style="color:var(--text-dim);font-size:0.8rem;font-style:italic;">' + __('commun.dossier_encore_vierge_connectez') + '</p>');
                     return;
                 }
                 const tree = _buildCommentTree(data.comments);
@@ -268,7 +268,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (parentEl) parentEl.value = '';
                         cancelReply();
                         loadComments();
-                    } else { adnToast(data.message || 'Une erreur est survenue. Veuillez réessayer.'); }
+                    } else { adnToast(data.message || __('commun.erreur_survenue_veuillez_reessayer')); }
                 } catch(err) { console.error('Erreur post commentaire :', err); }
             });
         }
@@ -306,7 +306,7 @@ window.replyToComment = function (commentId, username) {
 
     if (parentEl)  parentEl.value = commentId;
     if (document.getElementById('commentInput')) textarea.value = '@' + username + ' ';
-    if (label)     label.textContent = 'Réponse à @' + username;
+    if (label)     label.textContent = __('commun.reponse_a') + username;
     if (indicator) indicator.style.display = 'flex';
 
     textarea.focus();
@@ -339,7 +339,7 @@ window.playImdbEpisode = function(tmdbId, season, episode) {
 };
 
 window.purgeFilm = function(id) {
-    if (confirm('Purger l\'archive et toutes ses notes ?') && confirm('Action irréversible. Confirmer ?')) {
+    if (confirm(__('commun.purger_archive_toutes_notes')) && confirm(__('commun.action_irreversible_confirmer'))) {
         fetch('api/api_delete_movie.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -348,7 +348,7 @@ window.purgeFilm = function(id) {
         .then(r => r.json())
         .then(d => {
             if (d.success) window.location.href = 'home.php';
-            else adnToast(d.message || 'Une erreur est survenue. Veuillez réessayer.');
+            else adnToast(d.message || __('commun.erreur_survenue_veuillez_reessayer'));
         });
     }
 };
@@ -357,7 +357,7 @@ window.purgeFilm = function(id) {
  * Suppression administrative d'un commentaire
  */
 window.deleteComment = function(commentId) {
-    if (!confirm("Voulez-vous vraiment supprimer définitivement cette pensée ?")) return;
+    if (!confirm(__('commun.voulez_vraiment_supprimer'))) return;
 
     fetch('api/api_delete_comment.php', {
         method: 'POST',
@@ -369,7 +369,7 @@ window.deleteComment = function(commentId) {
         if (data.success) {
             location.reload();
         } else {
-            adnToast(data.message || "Impossible de supprimer.");
+            adnToast(data.message || __('commun.impossible_supprimer'));
         }
     })
     .catch(err => console.error("Échec de la purge :", err));
@@ -554,9 +554,9 @@ window.buildChatBubble = function(msg, isMe, opts) {
     const safeUsername  = esc(msg.username || '');
     const safeAvatar    = (msg.avatar || 'assets/default-avatar.png').replace(/"/g, '&quot;');
     const roleShield    = (msg.role === 'admin' || msg.role === 'superadmin')
-        ? '<span title="Administrateur" style="color:#f87171;font-size:0.65em;margin-left:3px;vertical-align:middle;">🛡</span>'
+        ? ('<span title="' + __('commun.administrateur') + '" style="color:#f87171;font-size:0.65em;margin-left:3px;vertical-align:middle;">🛡</span>')
         : (msg.role === 'moderator')
-            ? '<span title="Modérateur" style="color:#6ee7b7;font-size:0.65em;margin-left:3px;vertical-align:middle;">🛡</span>'
+            ? ('<span title="' + __('commun.moderateur') + '" style="color:#6ee7b7;font-size:0.65em;margin-left:3px;vertical-align:middle;">🛡</span>')
             : '';
 
     // Bulle reply preview (Discord-style)
@@ -610,7 +610,7 @@ window.buildChatBubble = function(msg, isMe, opts) {
     if (opts.replyInputId) {
         const replyBtn = document.createElement('button');
         replyBtn.textContent = '↩';
-        replyBtn.title = 'Répondre';
+        replyBtn.title = __('commun.repondre');
         replyBtn.style.cssText = `position:absolute;${isMe?'left:-26px':'right:-26px'};top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-dim);font-size:0.75rem;cursor:pointer;opacity:0;transition:opacity 0.15s;padding:4px;`;
         replyBtn.addEventListener('click', () => {
             document.getElementById(opts.replyInputId).value = msg.id;
@@ -730,20 +730,20 @@ window.cancelChatReply = function() {
     }
 
     function loadList() {
-        listEl.innerHTML = '<div class="notif-empty">Chargement…</div>';
+        listEl.innerHTML = ('<div class="notif-empty">' + __('commun.chargement') + '</div>');
         fetch('api/api_notifications.php?action=list')
             .then(r => r.json())
             .then(d => {
                 updateCount(d.count);
                 listEl.innerHTML = '';
                 if (!d.notifications || d.notifications.length === 0) {
-                    listEl.innerHTML = '<div class="notif-empty">Aucune notification.</div>';
+                    listEl.innerHTML = ('<div class="notif-empty">' + __('commun.aucune_notification') + '</div>');
                     return;
                 }
                 d.notifications.forEach(n => listEl.appendChild(renderItem(n)));
             })
             .catch(() => {
-                listEl.innerHTML = '<div class="notif-empty">Erreur de chargement.</div>';
+                listEl.innerHTML = ('<div class="notif-empty">' + __('commun.erreur_chargement') + '</div>');
             });
     }
 
@@ -916,7 +916,7 @@ window.cancelChatReply = function() {
                 if (data.badge) {
                     const badge = document.createElement('div');
                     badge.id = 'konami-badge';
-                    badge.textContent = '⬆⬆⬇⬇ BADGE DÉBLOQUÉ · ANOMALIE DÉTECTÉE';
+                    badge.textContent = __('commun.badge_debloque_anomalie_detectee');
                     document.body.appendChild(badge);
                     setTimeout(() => badge.remove(), 3000);
                 }

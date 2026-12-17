@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/i18n.php';
 /**
  * NOTIFICATIONS_LOGIC.PHP
  * Fonctions de création et lecture des notifications internes.
@@ -29,7 +30,7 @@ function notify_mention(string $mentionedUsername, string $fromUserId, string $f
          ON DUPLICATE KEY UPDATE title = VALUES(title), created_at = NOW(), is_read = 0",
         [$target['id'], $roomId, "{$fromUsername} vous a mentionné", "session.php?id={$roomId}"]
     );
-    send_push_to_user($target['id'], 'ADN Movie', "{$fromUsername} vous a mentionné", "session.php?id={$roomId}");
+    send_push_to_user($target['id'], 'ADN Movie', __('notifications.vous_a_mentionne', ['fromUsername' => $fromUsername]), "session.php?id={$roomId}");
 
     return $target['id'];
 }
@@ -63,7 +64,7 @@ function notify_room_message(string $roomId, string $senderUserId, array $exclud
         );
 
         if (!$alreadyUnread) {
-            send_push_to_user($m['user_id'], 'ADN Movie', 'Nouveau message dans votre séance', "session.php?id={$roomId}");
+            send_push_to_user($m['user_id'], 'ADN Movie', __('notifications.nouveau_message_dans_seance'), "session.php?id={$roomId}");
         }
     }
 }
@@ -91,12 +92,12 @@ function ref_id_to_url(string $refId): string {
 function ref_id_to_title(string $refId): string {
     if (str_starts_with($refId, 'M-')) {
         $row = db_fetch_one('SELECT title FROM movies WHERE tmdb_id = ?', [(int)substr($refId, 2)]);
-        return $row['title'] ?? 'un film';
+        return $row['title'] ?? __('notifications.un_film');
     }
-    if (str_starts_with($refId, 'TV-')) return 'une série';
-    if (str_starts_with($refId, 'S-'))  return 'une saison';
-    if (str_starts_with($refId, 'E-'))  return 'un épisode';
-    return 'un contenu';
+    if (str_starts_with($refId, 'TV-')) return __('notifications.une_serie');
+    if (str_starts_with($refId, 'S-'))  return __('notifications.une_saison');
+    if (str_starts_with($refId, 'E-'))  return __('notifications.un_episode');
+    return __('notifications.un_contenu');
 }
 
 /**
@@ -122,7 +123,7 @@ function notify_moderation_mention(string $fromUsername, string $sourceId, strin
              ON DUPLICATE KEY UPDATE title = VALUES(title), created_at = NOW(), is_read = 0",
             [$member['id'], 'mod-' . $sourceId, "{$fromUsername} a mentionné la modération", $link]
         );
-        send_push_to_user($member['id'], 'ADN Movie', "{$fromUsername} a mentionné la modération", $link);
+        send_push_to_user($member['id'], 'ADN Movie', __('notifications.mentionne_moderation', ['fromUsername' => $fromUsername]), $link);
     }
 }
 
@@ -144,7 +145,7 @@ function notify_comment(string $refId, string $commenterUserId, string $movieTit
              ON DUPLICATE KEY UPDATE title = VALUES(title), created_at = NOW(), is_read = 0",
             [$p['user_id'], $refId, "Nouvelle analyse sur « {$movieTitle} »", $link]
         );
-        send_push_to_user($p['user_id'], 'ADN Movie', "Nouvelle analyse sur « {$movieTitle} »", $link);
+        send_push_to_user($p['user_id'], 'ADN Movie', __('notifications.nouvelle_analyse', ['movieTitle' => $movieTitle]), $link);
     }
 }
 
@@ -157,7 +158,7 @@ function notify_admins_report(string $reporterUsername, string $reportType, stri
     if (empty($admins)) return;
 
     $typeLabel = ($reportType === 'bug') ? 'bug' : 'feature';
-    $title     = "{$reporterUsername} a soumis un {$typeLabel} : {$reportTitle}";
+    $title     = __('notifications.a_soumis_un', ['reporterUsername' => $reporterUsername, 'typeLabel' => $typeLabel, 'reportTitle' => $reportTitle]);
 
     foreach ($admins as $admin) {
         db_execute(
@@ -177,7 +178,7 @@ function notify_mods_signal(string $reporterUsername, string $entityType, int $r
 
     $labels = ['comment' => 'commentaire', 'content' => 'liste/critique', 'movie' => 'film'];
     $label  = $labels[$entityType] ?? $entityType;
-    $title  = "{$reporterUsername} a signalé un {$label}";
+    $title  = __('notifications.a_signale_un', ['reporterUsername' => $reporterUsername, 'label' => $label]);
 
     foreach ($staff as $member) {
         db_execute(
@@ -235,7 +236,7 @@ function notify_friend_request(string $fromUserId, string $fromUsername, string 
          ON DUPLICATE KEY UPDATE title = VALUES(title), created_at = NOW(), is_read = 0",
         [$toUserId, $fromUserId, "{$fromUsername} souhaite tisser un lien avec vous", "adn.php?id={$fromUserId}"]
     );
-    send_push_to_user($toUserId, 'ADN Movie', "{$fromUsername} souhaite tisser un lien avec vous", "adn.php?id={$fromUserId}");
+    send_push_to_user($toUserId, 'ADN Movie', __('notifications.souhaite_tisser_lien', ['fromUsername' => $fromUsername]), "adn.php?id={$fromUserId}");
 }
 
 /**
@@ -248,7 +249,7 @@ function notify_friend_accepted(string $fromUserId, string $fromUsername, string
          ON DUPLICATE KEY UPDATE title = VALUES(title), created_at = NOW(), is_read = 0",
         [$toUserId, $fromUserId, "{$fromUsername} a tissé un lien avec vous", "chat.php?with={$fromUserId}"]
     );
-    send_push_to_user($toUserId, 'ADN Movie', "{$fromUsername} a tissé un lien avec vous", "chat.php?with={$fromUserId}");
+    send_push_to_user($toUserId, 'ADN Movie', __('notifications.tisse_lien', ['fromUsername' => $fromUsername]), "chat.php?with={$fromUserId}");
 }
 
 /**
@@ -275,10 +276,10 @@ function notify_friends_dna_vote(string $voterId, int $contentId, array $voteSco
 
     $dnaTable     = $type === 'series' ? 'user_series_dna' : 'user_dna';
     $sourcePrefix = $type === 'series' ? 'fvs_' : 'fvm_'; // friend_vote_series / friend_vote_movie
-    $label        = $type === 'series' ? 'une série' : 'un film';
+    $label        = $type === 'series' ? __('notifications.une_serie') : __('notifications.un_film');
     $link         = content_url($type === 'series' ? 'tv' : 'movie', (int)$contentId);
 
-    $voterName = db_fetch_one('SELECT username FROM users WHERE id = ?', [$voterId])['username'] ?? 'Un Spécimen';
+    $voterName = db_fetch_one('SELECT username FROM users WHERE id = ?', [$voterId])['username'] ?? __('notifications.un_specimen');
 
     foreach ($friends as $friend) {
         $friendId = $friend['id'];
@@ -311,7 +312,7 @@ function notify_friends_dna_vote(string $voterId, int $contentId, array $voteSco
         $pct    = round(($cosine + 1) / 2 * 100, 1);
         if ($pct < 80) continue;
 
-        $title    = "{$voterName} a noté {$label} dont l'ADN résonne à {$pct}% avec le vôtre";
+        $title    = __('notifications.note_dont_adn_resonne', ['voterName' => $voterName, 'label' => $label, 'pct' => $pct]);
         $sourceId = $sourcePrefix . $voterId . '_' . $contentId;
 
         db_execute(

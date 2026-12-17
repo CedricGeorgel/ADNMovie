@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 require_once __DIR__ . '/../config/features.php';
 require_feature('comments');
 /**
@@ -36,16 +37,16 @@ try {
     foreach ($rows as $row) {
         $shield = '';
         if ($row['role'] === 'admin' || $row['role'] === 'superadmin') {
-            $shield = '<span title="Administrateur" style="color:#f87171;font-size:0.65em;margin-left:3px;vertical-align:middle;">🛡</span>';
+            $shield = ('<span title="' . _h('commun.administrateur') . '" style="color:#f87171;font-size:0.65em;margin-left:3px;vertical-align:middle;">🛡</span>');
         } elseif ($row['role'] === 'moderator') {
-            $shield = '<span title="Modérateur" style="color:#6ee7b7;font-size:0.65em;margin-left:3px;vertical-align:middle;">🛡</span>';
+            $shield = ('<span title="' . _h('commun.moderateur') . '" style="color:#6ee7b7;font-size:0.65em;margin-left:3px;vertical-align:middle;">🛡</span>');
         }
 
         $comments[] = [
             'id'           => (int)$row['id'],
             'parent_id'    => $row['parent_id'] ? (int)$row['parent_id'] : null,
             'user_id'      => $row['user_id'],
-            'username'     => $row['username'] ?? 'Anonyme',
+            'username'     => $row['username'] ?? __('commun.anonyme'),
             'avatar'       => $row['avatar']   ?? 'assets/default-avatar.png',
             'role_badge'   => $shield,
             'content_html' => nl2br(formatCommentContent($row['content'])),

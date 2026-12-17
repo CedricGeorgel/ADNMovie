@@ -37,10 +37,10 @@ let SERIE   = { ...D.serie };
 const PURGED = { film: false, serie: false };   // côté remis à zéro par une purge
 
 const BADGE_AXIS = {
-    complexite: ['Chercheur de Sens', 'Esprit Linéaire'],      previsibilite: ['Algorithme Stable', "Chasseur d'Entropie"],
-    intensite:  ['Émetteur Empathique', 'Cœur de Silicium'],   malaise:       ["Cobaye de l'Angoisse", 'Zone de Confort'],
-    stylisation:['Esthète Radical', 'Puriste du Code'],        dynamique:     ["Accro à l'Adrénaline", 'Chrono-Dilatateur'],
-    depaysement:['Explorateur Orbital', 'Gardien du Sas'],     coherence:     ['Ancrage Terrestre', "Vibreur de l'Étrange"],
+    complexite: [__('commun.chercheur_sens'), __('commun.esprit_lineaire')],      previsibilite: [__('commun.algorithme_stable'), __('commun.chasseur_entropie')],
+    intensite:  [__('commun.emetteur_empathique'), __('commun.cur_silicium')],   malaise:       [__('commun.cobaye_angoisse'), __('commun.zone_confort')],
+    stylisation:[__('commun.esthete_radical'), __('commun.puriste_du')],        dynamique:     [__('commun.accro_adrenaline'), __('commun.chrono_dilatateur')],
+    depaysement:[__('commun.explorateur_orbital'), __('commun.gardien_sas')],     coherence:     [__('commun.ancrage_terrestre'), __('commun.vibreur_etrange')],
 };
 const hasBadge = k => D.badges.includes(k);
 const ampDir   = a => hasBadge(`DNA_${a.toUpperCase()}_POS`) ? 1 : hasBadge(`DNA_${a.toUpperCase()}_NEG`) ? -1 : 0;
@@ -52,25 +52,25 @@ const SIDE = { complexite: 'dynamique', previsibilite: 'malaise', intensite: 'co
 
 // Liens (Clonage, Hybridation) : amis acceptés dont l'ADN est public, avec leurs deux ADN pour l'aperçu
 const FRIENDS = (S.friends || []).map(f => ({ value: f.value, label: f.label, adn: { film: f.film, serie: f.serie } }));
-const friendOf = v => FRIENDS.find(o => o.value === v) || { label: 'un Lien', adn: null };
+const friendOf = v => FRIENDS.find(o => o.value === v) || { label: __('laboratoire.un_lien'), adn: null };
 // Empreinte d'auteur : réalisateurs dont vous avez aimé au moins 2 films
 const AUTHORS = (S.authors || []).map(a => ({ value: a.value, label: `${a.label} (${a.count})` }));
 const authorOf = v => (AUTHORS.find(o => o.value === v) || { label: v }).label.replace(/ \(\d+\)$/, '');
 // Rétromutation : 3, 6 ou 12 mois en arrière, s'il y avait au moins 10 notes à cette date
-const RETRO = (S.retro || []).map(r => ({ value: r.value, label: `Il y a ${r.value} mois`, locked: !r.open,
-                                           cond: '10 notes à cette date', progress: r.open ? null : [r.count, 10] }));
+const RETRO = (S.retro || []).map(r => ({ value: r.value, label: __('laboratoire.il_y_a_mois', {x: r.value}), locked: !r.open,
+                                           cond: __('laboratoire.n10_notes_date'), progress: r.open ? null : [r.count, 10] }));
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 // Greffe de genre : un genre s'ouvre après 10 notes dans ce genre (vérifié par le serveur)
 const GENRES = S.genres.slice(0, 12).map(g => ({
     value: g.value, label: cap(g.value), adn: g.adn || null,
-    locked: !g.open, cond: 'Notez 10 contenus du genre', progress: g.open ? null : [g.count, 10],
+    locked: !g.open, cond: __('laboratoire.notez_10_contenus_genre'), progress: g.open ? null : [g.count, 10],
 }));
-const DECADES = S.decades.map(y => ({ value: y, label: `Années ${y >= 2000 ? y : String(y).slice(2)}` }));
+const DECADES = S.decades.map(y => ({ value: y, label: __('laboratoire.annees', {y: y >= 2000 ? y : String(y).slice(2)}) }));
 const STRAINS = {   // teinte des barres de l'hélice (voir .mut-dna[data-strain] dans le CSS)
-    native:  { label: 'Native' },
-    cryo:    { label: 'Cryo' },
-    spectre: { label: 'Spectre' },
-    fossile: { label: 'Ambre fossile', locked: true, cond: 'Niveau de séquence 5' },
+    native:  { label: __('laboratoire.native') },
+    cryo:    { label: __('laboratoire.cryo') },
+    spectre: { label: __('laboratoire.spectre') },
+    fossile: { label: __('laboratoire.ambre_fossile'), locked: true, cond: __('laboratoire.niveau_sequence_5') },
 };
 
 /* Mutation spontanée : l'axe du jour est tiré une fois par jour, caché au spécimen */
@@ -85,12 +85,12 @@ const RANDOM_D    = DAY % 2 ? 4 : -4;
 //   EX  expression, cosmétique, n'occupe aucun port
 // prio : ordre d'application (remplacements → mélanges → inversions → axe par axe → filtres)
 const CATALOG = [
-    { id: 'amp', code: 'AX-01', fam: 'axes', name: 'Surexpression', prio: 3, dur: '24h',
-      effect: 'Renforce un de vos traits : un axe gagne 5 points vers le pôle de votre badge.',
-      side: 'un axe lié perd 2 points.',
-      cond: 'Badge du trait correspondant', unlocked: () => AXES.some(ampDir),
+    { id: 'amp', code: 'AX-01', fam: 'axes', name: __('laboratoire.surexpression'), prio: 3, dur: '24h',
+      effect: __('laboratoire.renforce_traits_axe_gagne_5_points'),
+      side: __('laboratoire.axe_lie_perd_2_points'),
+      cond: __('laboratoire.badge_trait_correspondant'), unlocked: () => AXES.some(ampDir),
       config: 'axis', axisLocked: a => !ampDir(a),
-      axisTitle: a => ampDir(a) ? `Vers « ${C[a][ampDir(a) > 0 ? 'pos' : 'neg']} »` : `Badge requis : ${BADGE_AXIS[a].join(' ou ')}`,
+      axisTitle: a => ampDir(a) ? __('laboratoire.vers', {ampDir: C[a][ampDir(a) > 0 ? 'pos' : 'neg']}) : __('laboratoire.badge_requis', {BADGE_AXIS: BADGE_AXIS[a].join(' ou ')}),
       apply(s, p) {
           const d = ampDir(p.axis);
           s.v[p.axis] = clamp(s.v[p.axis] + (s.boost ? 8 : 5) * d);
@@ -98,162 +98,162 @@ const CATALOG = [
       },
       param: p => `${C[p.axis].name} ${ampDir(p.axis) > 0 ? '+5' : '−5'}` },
 
-    { id: 'inv', code: 'AX-02', fam: 'axes', name: 'Allèle miroir', prio: 4, dur: '24h',
-      effect: 'Inverse un seul axe : si vous aimez le lent, on vous propose du nerveux.', cond: '', unlocked: () => true,
-      side: 'un axe lié compte moitié moins.',
+    { id: 'inv', code: 'AX-02', fam: 'axes', name: __('laboratoire.allele_miroir'), prio: 4, dur: '24h',
+      effect: __('laboratoire.inverse_seul_axe_si_aimez_lent'), cond: '', unlocked: () => true,
+      side: __('laboratoire.axe_lie_compte_moitie_moins'),
       config: 'axis', apply(s, p) {
           s.v[p.axis] = -s.v[p.axis];
-          if (s.sideOn) s.filters.push({ text: `${C[SIDE[p.axis]].name} compte moitié moins`, side: true });
-      }, param: p => `${C[p.axis].name} en miroir` },
+          if (s.sideOn) s.filters.push({ text: __('laboratoire.compte_moitie_moins', {name: C[SIDE[p.axis]].name}), side: true });
+      }, param: p => __('laboratoire.en_miroir', {name: C[p.axis].name}) },
 
-    { id: 'neu', code: 'AX-03', fam: 'axes', name: 'Silenceur', prio: 6, dur: '24h',
-      effect: 'Retire un axe du calcul, il ne compte plus dans vos recos.', cond: '', unlocked: () => true,
-      config: 'axis', apply(s, p) { s.ignored.add(p.axis); }, param: p => `${C[p.axis].name} ignoré` },
+    { id: 'neu', code: 'AX-03', fam: 'axes', name: __('laboratoire.silenceur'), prio: 6, dur: '24h',
+      effect: __('laboratoire.retire_axe_calcul_compte_plus_dans'), cond: '', unlocked: () => true,
+      config: 'axis', apply(s, p) { s.ignored.add(p.axis); }, param: p => __('laboratoire.ignore', {name: C[p.axis].name}) },
 
-    { id: 'ant', code: 'GN-01', fam: 'genome', name: 'Négatif', prio: 2, dur: '24h',
-      effect: 'Inverse les 8 axes : on vous propose l\'opposé de vos goûts.', cond: '', unlocked: () => true,
-      config: null, apply(s) { AXES.forEach(a => s.v[a] = -s.v[a]); }, param: () => '8 axes en miroir' },
+    { id: 'ant', code: 'GN-01', fam: 'genome', name: __('laboratoire.negatif'), prio: 2, dur: '24h',
+      effect: __('laboratoire.inverse_8_axes_propose_oppose_gouts'), cond: '', unlocked: () => true,
+      config: null, apply(s) { AXES.forEach(a => s.v[a] = -s.v[a]); }, param: () => __('laboratoire.n8_axes_miroir') },
 
-    { id: 'scu', code: 'GN-02', fam: 'genome', name: 'Génome de synthèse', prio: 0, dur: '24h',
-      effect: 'Réglez vous-même les 8 axes. Votre ADN réel n\'est pas touché.', cond: '', unlocked: () => true,
-      config: 'sculpt', apply(s, p) { AXES.forEach(a => s.v[a] = p.values[a]); }, param: () => 'Réglage manuel des 8 axes' },
+    { id: 'scu', code: 'GN-02', fam: 'genome', name: __('laboratoire.genome_synthese'), prio: 0, dur: '24h',
+      effect: __('laboratoire.reglez_meme_8_axes_adn_reel_touche'), cond: '', unlocked: () => true,
+      config: 'sculpt', apply(s, p) { AXES.forEach(a => s.v[a] = p.values[a]); }, param: () => __('laboratoire.reglage_manuel_8_axes') },
 
-    { id: 'gen', code: 'GN-03', fam: 'genome', name: 'Greffe de genre', prio: 1, dur: '24h',
-      effect: 'Mélange votre ADN avec le profil type d\'un genre.', cond: 'Notez 10 contenus d\'un même genre', unlocked: () => GENRES.some(g => !g.locked),
-      config: 'options', options: GENRES, optLabel: 'Genre',
-      side: 'vos autres contenus aimés pèsent un peu moins.',
+    { id: 'gen', code: 'GN-03', fam: 'genome', name: __('laboratoire.greffe_genre'), prio: 1, dur: '24h',
+      effect: __('laboratoire.melange_adn_profil_type_genre'), cond: __('laboratoire.notez_10_contenus_meme_genre'), unlocked: () => GENRES.some(g => !g.locked),
+      config: 'options', options: GENRES, optLabel: __('laboratoire.genre'),
+      side: __('laboratoire.autres_contenus_aimes_pesent_peu'),
       apply(s, p) {
           const g = GENRES.find(o => o.value === p.opt), k = s.boost ? 2 / 3 : 1 / 2;
           if (g && g.adn) AXES.forEach(a => { if (g.adn[a] != null) s.v[a] = clamp(s.v[a] + (g.adn[a] - s.v[a]) * k); });
-          if (s.sideOn) s.filters.push({ text: 'Vos autres contenus aimés pèsent un peu moins', side: true });
+          if (s.sideOn) s.filters.push({ text: __('laboratoire.autres_contenus_aimes_pesent_peu_2'), side: true });
       },
       param: p => (GENRES.find(o => o.value === p.opt) || { label: p.opt }).label },
 
-    { id: 'epo', code: 'FL-01', fam: 'flux', name: 'Datation', prio: 7, dur: '24h',
-      effect: 'Privilégie une décennie dans vos recos.', cond: '', unlocked: () => true,
-      config: 'options', options: DECADES, optLabel: 'Décennie',
-      apply(s, p) { s.filters.push({ text: `Datation : ${(DECADES.find(o => o.value === +p.opt) || { label: p.opt }).label}` }); },
+    { id: 'epo', code: 'FL-01', fam: 'flux', name: __('laboratoire.datation'), prio: 7, dur: '24h',
+      effect: __('laboratoire.privilegie_decennie_dans_recos'), cond: '', unlocked: () => true,
+      config: 'options', options: DECADES, optLabel: __('laboratoire.decennie'),
+      apply(s, p) { s.filters.push({ text: __('laboratoire.datation_2', {label: (DECADES.find(o => o.value === +p.opt) || { label: p.opt }).label}) }); },
       param: p => (DECADES.find(o => o.value === +p.opt) || { label: p.opt }).label },
 
-    { id: 'sig', code: 'FL-02', fam: 'flux', name: 'Empreinte d\'auteur', prio: 1, dur: '24h', media: ['film'],
-      effect: 'Privilégie un réalisateur dont vous avez aimé des films : ses films non vus prennent jusqu\'à 2 places sur 6.',
-      side: 'moins de recos d\'exploration.',
-      cond: 'Aimer au moins 2 films d\'un même réalisateur', unlocked: () => AUTHORS.length > 0,
-      config: 'options', options: AUTHORS, optLabel: 'Réalisateur',
+    { id: 'sig', code: 'FL-02', fam: 'flux', name: __('laboratoire.empreinte_auteur'), prio: 1, dur: '24h', media: ['film'],
+      effect: __('laboratoire.privilegie_realisateur_dont_avez'),
+      side: __('laboratoire.moins_recos_exploration'),
+      cond: __('laboratoire.aimer_moins_2_films_meme_realisateur'), unlocked: () => AUTHORS.length > 0,
+      config: 'options', options: AUTHORS, optLabel: __('laboratoire.realisateur'),
       apply(s, p) {
-          s.filters.push({ text: `Empreinte : ${authorOf(p.opt)}, ${s.boost ? 3 : 2} places` });
-          if (s.sideOn) s.filters.push({ text: 'Moins de recos d\'exploration', side: true });
+          s.filters.push({ text: __('laboratoire.empreinte_places', {opt: authorOf(p.opt), boost: s.boost ? 3 : 2}) });
+          if (s.sideOn) s.filters.push({ text: __('laboratoire.moins_recos_exploration_2'), side: true });
       },
       param: p => authorOf(p.opt) },
 
-    { id: 'fmt', code: 'FL-03', fam: 'flux', name: 'Dose courte', prio: 7, dur: '24h', media: ['film'],
-      effect: 'Uniquement des films de moins de 90 min.', cond: '', unlocked: () => true,
-      config: null, apply(s) { s.filters.push({ text: 'Dose courte, moins de 90 min' }); }, param: () => 'Moins de 90 min' },
+    { id: 'fmt', code: 'FL-03', fam: 'flux', name: __('laboratoire.dose_courte'), prio: 7, dur: '24h', media: ['film'],
+      effect: __('laboratoire.uniquement_films_moins_90_min'), cond: '', unlocked: () => true,
+      config: null, apply(s) { s.filters.push({ text: __('laboratoire.dose_courte_moins_90_min') }); }, param: () => __('laboratoire.moins_90_min') },
 
-    { id: 'srb', code: 'FL-04', fam: 'flux', name: 'Souche B', prio: 7, dur: '24h',
-      effect: 'Plus de place aux nanars et aux films bancals qu\'on aime quand même.', cond: '', unlocked: () => true,
-      side: 'moins de recos d\'exploration.',
+    { id: 'srb', code: 'FL-04', fam: 'flux', name: __('laboratoire.souche'), prio: 7, dur: '24h',
+      effect: __('laboratoire.plus_place_nanars_films_bancals_aime'), cond: '', unlocked: () => true,
+      side: __('laboratoire.moins_recos_exploration'),
       config: null, apply(s) {
-          s.filters.push({ text: s.boost ? 'Souche B, trois places' : 'Souche B élargie' });
-          if (s.sideOn) s.filters.push({ text: 'Moins de recos d\'exploration', side: true });
-      }, param: () => 'Place élargie' },
+          s.filters.push({ text: s.boost ? __('laboratoire.souche_trois_places') : __('laboratoire.souche_elargie') });
+          if (s.sideOn) s.filters.push({ text: __('laboratoire.moins_recos_exploration_2'), side: true });
+      }, param: () => __('laboratoire.place_elargie') },
 
-    { id: 'ins', code: 'FL-05', fam: 'flux', name: 'Entropie', prio: 7, dur: '24h',
-      effect: 'Double le Facteur Chaos : plus de recos hors de vos habitudes.', cond: '', unlocked: () => true,
-      side: 'plus de place « série B ».',
+    { id: 'ins', code: 'FL-05', fam: 'flux', name: __('laboratoire.entropie'), prio: 7, dur: '24h',
+      effect: __('laboratoire.double_facteur_chaos_plus_recos_hors'), cond: '', unlocked: () => true,
+      side: __('laboratoire.plus_place_serie'),
       config: null, apply(s) {
-          s.filters.push({ text: s.boost ? 'Facteur Chaos ×3' : 'Facteur Chaos ×2' });
-          if (s.sideOn) s.filters.push({ text: 'Plus de place « série B »', side: true });
-      }, param: () => 'Facteur Chaos ×2' },
+          s.filters.push({ text: s.boost ? __('laboratoire.facteur_chaos_3') : __('laboratoire.facteur_chaos_2') });
+          if (s.sideOn) s.filters.push({ text: __('laboratoire.plus_place_serie_2'), side: true });
+      }, param: () => __('laboratoire.facteur_chaos_2') },
 
-    { id: 'rnd', code: 'AX-04', fam: 'axes', name: 'Mutation spontanée', prio: 5, dur: '24h',
-      effect: 'Décale un axe au hasard. Vous saurez lequel demain.', cond: '', unlocked: () => true,
-      config: null, apply(s) { s.hidden = { axis: RANDOM_AXIS, d: RANDOM_D * (s.boost ? 1.5 : 1) }; s.filters.push({ text: '1 axe décalé, révélé demain', secret: true }); },
-      param: () => 'Axe du jour : ██████' },
+    { id: 'rnd', code: 'AX-04', fam: 'axes', name: __('laboratoire.mutation_spontanee'), prio: 5, dur: '24h',
+      effect: __('laboratoire.decale_axe_hasard_saurez_lequel'), cond: '', unlocked: () => true,
+      config: null, apply(s) { s.hidden = { axis: RANDOM_AXIS, d: RANDOM_D * (s.boost ? 1.5 : 1) }; s.filters.push({ text: __('laboratoire.n1_axe_decale_revele_demain'), secret: true }); },
+      param: () => __('laboratoire.axe_jour') },
 
-    { id: 'pol', code: 'FL-06', fam: 'flux', name: 'Polarité', prio: 7, dur: '24h', media: ['film'],
-      effect: 'Uniquement des films qui divisent, ou uniquement des films qui font l\'unanimité.', cond: 'Badges Anticonformiste / Maître du Consensus',
+    { id: 'pol', code: 'FL-06', fam: 'flux', name: __('laboratoire.polarite'), prio: 7, dur: '24h', media: ['film'],
+      effect: __('laboratoire.uniquement_films_divisent_uniquement'), cond: __('laboratoire.badges_anticonformiste_maitre'),
       unlocked: () => hasBadge('POLARIZED') || hasBadge('MASTER_CONSENSUS'),
-      config: 'options', optLabel: 'Mode',
+      config: 'options', optLabel: __('laboratoire.mode'),
       options: [
-          { value: 'disc', label: 'Discorde', locked: !hasBadge('POLARIZED'), cond: 'Badge Anticonformiste' },
-          { value: 'unan', label: 'Unanimité', locked: !hasBadge('MASTER_CONSENSUS'), cond: 'Badge Maître du Consensus' },
+          { value: 'disc', label: __('laboratoire.discorde'), locked: !hasBadge('POLARIZED'), cond: __('laboratoire.badge_anticonformiste') },
+          { value: 'unan', label: __('laboratoire.unanimite'), locked: !hasBadge('MASTER_CONSENSUS'), cond: __('laboratoire.badge_maitre_consensus') },
       ],
-      apply(s, p) { s.filters.push({ text: p.opt === 'disc' ? 'Discorde : films qui divisent' : 'Unanimité : films qui rassemblent' }); },
-      param: p => p.opt === 'disc' ? 'Films qui divisent' : 'Films qui rassemblent' },
+      apply(s, p) { s.filters.push({ text: p.opt === 'disc' ? __('laboratoire.discorde_films_divisent') : __('laboratoire.unanimite_films_rassemblent') }); },
+      param: p => p.opt === 'disc' ? __('laboratoire.films_divisent') : __('laboratoire.films_rassemblent') },
 
-    { id: 'emp', code: 'LN-02', fam: 'liens', name: 'Clonage', prio: 0, dur: '24h',
-      effect: 'Empruntez l\'ADN d\'un Lien tel quel, pour voir ses recos. Ce que vous avez déjà vu reste écarté.',
-      cond: 'Tisser un lien avec un Spécimen dont l\'ADN est public', unlocked: () => FRIENDS.length > 0,
-      config: 'options', options: FRIENDS, optLabel: 'Séquence liée',
+    { id: 'emp', code: 'LN-02', fam: 'liens', name: __('laboratoire.clonage'), prio: 0, dur: '24h',
+      effect: __('laboratoire.empruntez_adn_lien_tel_quel_voir'),
+      cond: __('laboratoire.tisser_lien_specimen_dont_adn_public'), unlocked: () => FRIENDS.length > 0,
+      config: 'options', options: FRIENDS, optLabel: __('laboratoire.sequence_liee'),
       apply(s, p) {
           const f = friendOf(p.opt).adn;
           if (f && f[s.med]) AXES.forEach(a => s.v[a] = clamp(f[s.med][a] ?? 0));
-          s.filters.push({ text: `Recos tirées des notes de ${friendOf(p.opt).label}` });
+          s.filters.push({ text: __('laboratoire.recos_tirees_notes', {label: friendOf(p.opt).label}) });
       },
-      param: p => `ADN de ${friendOf(p.opt).label}` },
+      param: p => __('laboratoire.adn_de', {label: friendOf(p.opt).label}) },
 
     // Aurum : Symbiotes seulement, dans le port doré seulement ; invisibles pour les autres membres
-    { id: 'cat', code: 'AU-01', fam: 'aurum', name: 'Catalyseur', prio: -1, gold: true, hidden: !AURUM,
-      effect: 'Renforce les mutagènes de ce côté : Surexpression +8, Mutation spontanée ±6, Greffe plus marquée, Souche B et Entropie ×3.',
-      cond: '', unlocked: () => true, config: null, apply(s) { s.boost = true; }, param: () => 'Mutagènes renforcés' },
-    { id: 'fix', code: 'AU-02', fam: 'aurum', name: 'Fixateur', prio: -1, gold: true, hidden: !AURUM,
-      effect: 'La mutation de ce côté tient 48 h au lieu de 24 h.',
-      cond: '', unlocked: () => true, config: null, apply(s) { s.filters.push({ text: 'Mutation fixée 48 h' }); }, param: () => 'Mutation fixée 48 h' },
-    { id: 'fus', code: 'AU-03', fam: 'aurum', name: 'Hybridation', prio: 1, gold: true, core: true, hidden: !AURUM, dur: '24h',
-      effect: 'Mélange votre ADN avec celui d\'un Lien, pour trouver quoi voir à deux. Suffit à faire une mutation.',
-      cond: 'Tisser un lien avec un Spécimen dont l\'ADN est public', unlocked: () => FRIENDS.length > 0,
-      config: 'options', options: FRIENDS, optLabel: 'Séquence liée',
+    { id: 'cat', code: 'AU-01', fam: 'aurum', name: __('commun.catalyseur'), prio: -1, gold: true, hidden: !AURUM,
+      effect: __('laboratoire.renforce_mutagenes_cote'),
+      cond: '', unlocked: () => true, config: null, apply(s) { s.boost = true; }, param: () => __('laboratoire.mutagenes_renforces') },
+    { id: 'fix', code: 'AU-02', fam: 'aurum', name: __('commun.fixateur'), prio: -1, gold: true, hidden: !AURUM,
+      effect: __('laboratoire.mutation_cote_tient_48_h_lieu_24_h'),
+      cond: '', unlocked: () => true, config: null, apply(s) { s.filters.push({ text: __('laboratoire.mutation_fixee_48_h') }); }, param: () => __('laboratoire.mutation_fixee_48_h') },
+    { id: 'fus', code: 'AU-03', fam: 'aurum', name: __('laboratoire.hybridation'), prio: 1, gold: true, core: true, hidden: !AURUM, dur: '24h',
+      effect: __('laboratoire.melange_adn_celui_lien_trouver_quoi'),
+      cond: __('laboratoire.tisser_lien_specimen_dont_adn_public'), unlocked: () => FRIENDS.length > 0,
+      config: 'options', options: FRIENDS, optLabel: __('laboratoire.sequence_liee'),
       apply(s, p) {
           const f = friendOf(p.opt).adn;
           if (f && f[s.med]) AXES.forEach(a => s.v[a] = clamp((s.v[a] + (f[s.med][a] ?? 0)) / 2));
-          s.filters.push({ text: `Vos notes et celles de ${friendOf(p.opt).label}, à poids égal` });
+          s.filters.push({ text: __('laboratoire.notes_celles_poids_egal', {label: friendOf(p.opt).label}) });
       },
-      param: p => `Hybridation avec ${friendOf(p.opt).label}` },
+      param: p => __('laboratoire.hybridation_avec', {label: friendOf(p.opt).label}) },
 
-    { id: 'purge', code: 'CAS9', fam: 'purge', name: 'Purge', prio: 99, purge: true, noBoth: true,
-      effect: 'Efface votre ADN séries ou films, qui repart de zéro. Vos notes restent. Une fois tous les 30 jours par ADN.',
-      cond: '', unlocked: () => true, config: null, apply() {}, param: () => 'Dose de purge' },
+    { id: 'purge', code: 'CAS9', fam: 'purge', name: __('laboratoire.purge'), prio: 99, purge: true, noBoth: true,
+      effect: __('laboratoire.efface_adn_series_films_repart_zero'),
+      cond: '', unlocked: () => true, config: null, apply() {}, param: () => __('laboratoire.dose_purge') },
 
-    { id: 'reg', code: 'GN-04', fam: 'genome', name: 'Rétromutation', prio: 0, dur: '24h',
-      effect: 'Revenez à votre ADN d\'il y a 3, 6 ou 12 mois : seules vos notes d\'alors comptent.',
-      cond: 'Avoir 10 notes il y a 3 mois ou plus', unlocked: () => RETRO.some(o => !o.locked),
-      config: 'options', options: RETRO, optLabel: 'Revenir à',
-      apply(s, p) { s.filters.push({ text: `Notes d'il y a ${p.opt} mois seulement` }); },
-      param: p => `ADN d'il y a ${p.opt} mois` },
+    { id: 'reg', code: 'GN-04', fam: 'genome', name: __('laboratoire.retromutation'), prio: 0, dur: '24h',
+      effect: __('laboratoire.revenez_adn_3_6_12_mois_seules_notes'),
+      cond: __('laboratoire.avoir_10_notes_3_mois_plus'), unlocked: () => RETRO.some(o => !o.locked),
+      config: 'options', options: RETRO, optLabel: __('laboratoire.revenir_a'),
+      apply(s, p) { s.filters.push({ text: __('laboratoire.notes_mois_seulement', {opt: p.opt}) }); },
+      param: p => __('laboratoire.adn_mois', {opt: p.opt}) },
 
-    { id: 'mrk', code: 'EX-01', fam: 'expr', name: 'Phénotype', expr: true,
-      effect: 'Affiche sous votre pseudo le titre d\'un de vos badges.', cond: 'Obtenir un badge', unlocked: () => D.badges.length > 0,
-      config: 'options', optLabel: 'Badge affiché',
+    { id: 'mrk', code: 'EX-01', fam: 'expr', name: __('laboratoire.phenotype'), expr: true,
+      effect: __('laboratoire.affiche_sous_pseudo_titre_badges'), cond: __('laboratoire.obtenir_badge'), unlocked: () => D.badges.length > 0,
+      config: 'options', optLabel: __('laboratoire.badge_affiche'),
       options: D.badges.map(k => ({ value: k, label: D.badgeLabels[k] })) },
 
     // Masqué tant que les visuels de souches ne sont pas refaits
-    { id: 'stn', code: 'EX-02', fam: 'expr', name: 'Pigment', expr: true, hidden: true,
-      effect: 'Change la couleur de votre hélice sur votre profil public.', cond: 'Paliers de niveau', unlocked: () => true,
-      config: 'options', optLabel: 'Souche',
+    { id: 'stn', code: 'EX-02', fam: 'expr', name: __('laboratoire.pigment'), expr: true, hidden: true,
+      effect: __('laboratoire.change_couleur_helice_profil_public'), cond: __('laboratoire.paliers_niveau'), unlocked: () => true,
+      config: 'options', optLabel: __('laboratoire.souche_2'),
       options: Object.entries(STRAINS).map(([value, s]) => ({ value, label: s.label, locked: s.locked, cond: s.cond })) },
 ];
 const byId = id => CATALOG.find(m => m.id === id);
 
 const FAMILIES = [
-    { value: 'all',    label: 'Tous' },
-    { value: 'axes',   label: 'AX', title: 'Axe : agit sur un seul axe' },
-    { value: 'genome', label: 'GN', title: 'Génome : réécrit les 8 axes' },
-    { value: 'liens',  label: 'LN', title: 'Lien : passe par l\'ADN d\'un lien' },
-    { value: 'flux',   label: 'FL', title: 'Flux : filtre les recos sans toucher l\'ADN' },
-    { value: 'expr',   label: 'EX', title: 'Expression : cosmétique, sans port' },
-    ...(AURUM ? [{ value: 'aurum', label: 'AU', title: 'Aurum : port doré, réservé aux Symbiotes' }] : []),
+    { value: 'all',    label: __('laboratoire.tous') },
+    { value: 'axes',   label: 'AX', title: __('laboratoire.axe_agit_seul_axe') },
+    { value: 'genome', label: 'GN', title: __('laboratoire.genome_reecrit_8_axes') },
+    { value: 'liens',  label: 'LN', title: __('laboratoire.lien_passe_adn_lien') },
+    { value: 'flux',   label: 'FL', title: __('laboratoire.flux_filtre_recos_toucher_adn') },
+    { value: 'expr',   label: 'EX', title: __('laboratoire.expression_cosmetique_port') },
+    ...(AURUM ? [{ value: 'aurum', label: 'AU', title: __('laboratoire.aurum_port_dore_reserve_symbiotes') }] : []),
 ];
 const FAM_ORDER = FAMILIES.map(f => f.value);
 // code en deux étages (famille au-dessus, numéro en dessous), coloré par famille
 const MOL = window.MUT_MOL;   // molécule SVG du mutagène (molecules.js)
-const DURATION = '24 h d\'effet, une fois appliqué';
+const DURATION = __('laboratoire.n24_h_effet_fois_applique');
 
 /* ── État ───────────────────────────────────────────────────────────────── */
 // Deux groupes de 3 ports : séries à gauche de l'hélice, films à droite (même ordre que le profil)
 const MEDIA = ['serie', 'film'];
-const MEDIA_LABEL = { serie: 'Séries', film: 'Films' };
-const MEDIA_SIDE  = { serie: 'côté séries', film: 'côté films' };
+const MEDIA_LABEL = { serie: __('laboratoire.series'), film: __('commun.films') };
+const MEDIA_SIDE  = { serie: __('laboratoire.cote_series'), film: __('laboratoire.cote_films') };
 const BASE = () => ({ film: FILM, serie: SERIE });
 
 const state = {
@@ -302,11 +302,11 @@ async function api(body) {
                                      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         j = await r.json();
     } catch (_) {
-        j = { success: false, message: 'Liaison avec le Séquenceur perdue, réessayez dans un instant.' };
+        j = { success: false, message: __('laboratoire.liaison_sequenceur_perdue_reessayez') };
     }
     if (j.state) S = j.state;
     if (!j.success) {
-        log(j.message || 'Manipulation refusée par le Séquenceur', 'danger');
+        log(j.message || __('laboratoire.manipulation_refusee_sequenceur'), 'danger');
         if (j.state) { fromServer(); rebuildOpen(); refresh(true); }
     }
     return !!j.success;
@@ -319,8 +319,8 @@ const cooling   = med => !state.applied[med] && Date.now() < state.applyLockUnti
 const sideBusy  = med => state.applied[med] || cooling(med);
 // le mutagène peut-il entrer de ce côté maintenant ? (la purge passe pendant le délai, pas sur une mutation active)
 const canGo     = (m, med) => allowed(m, med) && !(m.purge ? state.applied[med] : sideBusy(med));
-const busyText  = med => state.applied[med] ? `ADN ${MEDIA_LABEL[med].toLowerCase()} muté, encore ${hLeft(state.appliedUntil[med])}`
-                                            : `ADN ${MEDIA_LABEL[med].toLowerCase()} : nouvelle mutation dans ${hLeft(state.applyLockUntil[med])}`;
+const busyText  = med => state.applied[med] ? __('laboratoire.adn_mute_encore', {med: MEDIA_LABEL[med].toLowerCase(), med2: hLeft(state.appliedUntil[med])})
+                                            : __('laboratoire.adn_nouvelle_mutation_dans', {med: MEDIA_LABEL[med].toLowerCase(), med2: hLeft(state.applyLockUntil[med])});
 function defaultParams(m) {
     if (m.config === 'axis')    return { axis: AXES.find(a => !(m.axisLocked && m.axisLocked(a))) };
     if (m.config === 'options') { const o = m.options.find(o => !o.locked); return { opt: o ? o.value : null }; }
@@ -417,12 +417,12 @@ function renderTracks(s, real, preview = null) {
         fill.style.opacity = Math.abs(d) > 0.05 ? 1 : 0;
 
         const pole = t.querySelector('.mut-track-pole');
-        if (ign)                  { pole.textContent = 'Ignoré par le Séquenceur'; pole.className = 'mut-track-pole'; }
-        else if (Math.abs(m) < .5){ pole.textContent = 'Équilibré'; pole.className = 'mut-track-pole'; }
+        if (ign)                  { pole.textContent = __('laboratoire.ignore_sequenceur'); pole.className = 'mut-track-pole'; }
+        else if (Math.abs(m) < .5){ pole.textContent = __('commun.equilibre'); pole.className = 'mut-track-pole'; }
         else { pole.textContent = C[a][m > 0 ? 'pos' : 'neg']; pole.className = 'mut-track-pole ' + (m > 0 ? 'is-pos' : 'is-neg'); }
 
         const delta = t.querySelector('.mut-track-delta');
-        if (ign) { delta.innerHTML = 'IGNORÉ'; delta.className = 'mut-track-delta'; }
+        if (ign) { delta.innerHTML = __('laboratoire.ignore_2'); delta.className = 'mut-track-delta'; }
         else {
             delta.innerHTML = `${Math.abs(d) > 0.05 ? fmt(d) : '0,0'}<small>${fmtV(m)}</small>`;
             delta.className = 'mut-track-delta' + (d > 0.05 ? ' is-pos' : d < -0.05 ? ' is-neg' : '');
@@ -510,12 +510,12 @@ const helix = (() => {
         layer.appendChild(img);
         slots.push({ kind, axis, media, img, variant: null });
     };
-    NORMAL.forEach(a => add(refL, 'Reflets', a, 'film'));
-    NORMAL.forEach(a => add(refL, 'Reflets', a, 'serie'));
-    add(refL, 'Reflets', EXC, 'serie'); add(refL, 'Reflets', EXC, 'film');
-    NORMAL.forEach(a => add(barL, 'Barres', a, 'film'));
-    NORMAL.forEach(a => add(barL, 'Barres', a, 'serie'));
-    add(barL, 'Barres', EXC, 'serie'); add(barL, 'Barres', EXC, 'film');
+    NORMAL.forEach(a => add(refL, __('laboratoire.reflets'), a, 'film'));
+    NORMAL.forEach(a => add(refL, __('laboratoire.reflets'), a, 'serie'));
+    add(refL, __('laboratoire.reflets'), EXC, 'serie'); add(refL, __('laboratoire.reflets'), EXC, 'film');
+    NORMAL.forEach(a => add(barL, __('laboratoire.barres'), a, 'film'));
+    NORMAL.forEach(a => add(barL, __('laboratoire.barres'), a, 'serie'));
+    add(barL, __('laboratoire.barres'), EXC, 'serie'); add(barL, __('laboratoire.barres'), EXC, 'film');
 
     // précharge les 96 variantes pour que les fondus ne clignotent pas
     Object.values(D.files).forEach(u => { const i = new Image(); i.src = u; });
@@ -575,9 +575,9 @@ const helix = (() => {
         dna.querySelectorAll('.mut-dna-img').forEach(img => img.classList.toggle('is-hot', i >= 0 && img.dataset.axis === AXES[i]));
         if (i < 0 || !last.film) { tag.classList.remove('is-on'); return; }
         const a = AXES[i];
-        const val = s => s.ignored.has(a) ? 'ignoré' : fmtV(s.v[a]);
+        const val = s => s.ignored.has(a) ? __('laboratoire.ignore_3') : fmtV(s.v[a]);
         tag.style.top = ROW_Y[a] + '%';
-        tag.innerHTML = `<b>${esc(C[a].short)}</b><span>Série ${val(last.serie)}</span><span>Films ${val(last.film)}</span>`;
+        tag.innerHTML = `<b>${esc(C[a].short)}</b><span>${__('laboratoire.serie', {serie: val(last.serie)})}</span><span>${__('laboratoire.films', {film: val(last.film)})}</span>`;
         tag.classList.add('is-on');
     }
 
@@ -625,7 +625,7 @@ const hhmm = until => {
 };
 function timerText(p, med) {
     if (p.id === 'purge') return 'DOSE';
-    return state.applied[med] ? hhmm(state.appliedUntil[med]) : 'PRÊT';
+    return state.applied[med] ? hhmm(state.appliedUntil[med]) : __('laboratoire.pret');
 }
 
 function renderPorts() {
@@ -652,8 +652,8 @@ function renderPorts() {
             pe.classList.remove('is-full', 'is-purge');
             pe.classList.toggle('is-target', want[med] === i);
             if (pe.dataset.id !== 'sealed') {
-                pe.dataset.id = 'sealed'; pe.title = 'Port scellé : séquence incomplète';
-                pe.innerHTML = `${LOCK}<span class="mut-sr">Port ${MEDIA_LABEL[med]} ${i + 1} scellé</span>`;
+                pe.dataset.id = 'sealed'; pe.title = __('laboratoire.port_scelle_sequence_incomplete');
+                pe.innerHTML = `${LOCK}<span class="mut-sr">${__('laboratoire.port_scelle', {med: MEDIA_LABEL[med], x: i + 1})}</span>`;
             }
             return;
         }
@@ -662,8 +662,8 @@ function renderPorts() {
         pe.classList.toggle('is-target', want[med] === i);
         if (!p) {
             if (pe.dataset.id !== '') {
-                pe.dataset.id = ''; pe.title = i === GOLD ? 'Port doré : mutagènes Aurum seulement' : '';
-                pe.innerHTML = `<span class="mut-port-empty" aria-hidden="true"></span><span class="mut-sr">${i === GOLD ? `Port doré ${MEDIA_LABEL[med]} libre` : `Port ${MEDIA_LABEL[med]} ${i + 1} libre`}</span>`;
+                pe.dataset.id = ''; pe.title = i === GOLD ? __('laboratoire.port_dore_mutagenes_aurum_seulement') : '';
+                pe.innerHTML = `<span class="mut-port-empty" aria-hidden="true"></span><span class="mut-sr">${i === GOLD ? __('laboratoire.port_dore_libre', {med: MEDIA_LABEL[med]}) : __('laboratoire.port_libre', {med: MEDIA_LABEL[med], x: i + 1})}</span>`;
             }
             return;
         }
@@ -678,14 +678,14 @@ function renderPorts() {
                 <span class="mut-vial" data-fam="${m.fam}" aria-label="${m.code}, ${esc(m.name)}">${MOL(m.id)}</span>
                 <span class="mut-port-code">${m.code}</span>
                 <span class="mut-port-timer" title="${esc(DURATION)}"></span>
-                <button type="button" class="mut-eject" aria-label="Retirer ${m.code} ${MEDIA_SIDE[med]}">
+                <button type="button" class="mut-eject" aria-label="${__('laboratoire.retirer', {code: m.code, med: MEDIA_SIDE[med]})}">
                     <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
                 </button>`;
             pe.querySelector('.mut-eject').addEventListener('click', () => eject(med, i));
         }
         pe.querySelector('.mut-port-timer').textContent = timerText(p, med);
     }));
-    const hud = med => doses(med) ? `PURGE ${doses(med)}/3` : `${state.ports[med].filter((p, i) => p && i !== GOLD).length}/${PORTS}`;
+    const hud = med => doses(med) ? __('laboratoire.purge_3', {med: doses(med)}) : `${state.ports[med].filter((p, i) => p && i !== GOLD).length}/${PORTS}`;
     $('#mutHudSerie').textContent = hud('serie');
     $('#mutHudFilm').textContent  = hud('film');
     $('#mutReset').disabled = portsUsed() === 0;
@@ -910,12 +910,12 @@ const itemEls = CATALOG.filter(m => !m.hidden)
         <span>
             <span class="mut-item-code">${m.code}</span><span class="mut-item-name">${esc(m.name)}</span>
             <span class="mut-item-effect" style="display:block">${esc(m.effect)}</span>
-            ${m.side ? `<span class="mut-item-side">Effet secondaire : ${esc(m.side)}</span>` : ''}
-            ${lock === 'seq' ? `<span class="mut-item-seq"><span class="mut-seq-bar" aria-hidden="true"><i style="width:${Math.round((itemOf(m).progress ?? 0) * 100)}%"></i></span>Séquence incomplète</span><span class="mut-item-cond">Continuez à noter et à commenter pour la compléter.</span>` : ''}
-            ${lock === 'badge' && m.cond ? `<span class="mut-item-cond">Déblocage : ${esc(m.cond)}</span>` : ''}
-            ${lock === 'soon' ? '<span class="mut-item-cond">En cours de synthèse</span>' : ''}
+            ${m.side ? `<span class="mut-item-side">${__('laboratoire.effet_secondaire', {side: esc(m.side)})}</span>` : ''}
+            ${lock === 'seq' ? `<span class="mut-item-seq"><span class="mut-seq-bar" aria-hidden="true"><i style="width:${Math.round((itemOf(m).progress ?? 0) * 100)}%"></i></span>${__('laboratoire.sequence_incomplete')}</span><span class="mut-item-cond">${__('laboratoire.continuez_noter_commenter_completer')}</span>` : ''}
+            ${lock === 'badge' && m.cond ? `<span class="mut-item-cond">${__('laboratoire.deblocage', {cond: esc(m.cond)})}</span>` : ''}
+            ${lock === 'soon' ? ('<span class="mut-item-cond">' + __('laboratoire.cours_synthese') + '</span>') : ''}
         </span>
-        <span class="mut-item-state">${lock === 'soon' ? 'Bientôt' : lock ? 'Verrouillé' : ''}</span>`;
+        <span class="mut-item-state">${lock === 'soon' ? __('commun.bientot') : lock ? __('laboratoire.verrouille') : ''}</span>`;
     node.appendChild(head);
     if (unlocked) {
         const cfg = el('div', 'mut-config');
@@ -929,7 +929,7 @@ const itemEls = CATALOG.filter(m => !m.hidden)
     reserveEl.appendChild(node);
     return { m, node, head, unlocked };
 });
-$('#mutReserveCount').textContent = `${itemEls.filter(x => x.unlocked).length} sur ${itemEls.length} disponibles`;
+$('#mutReserveCount').textContent = __('laboratoire.sur_disponibles', {unlocked: itemEls.filter(x => x.unlocked).length, itemEls: itemEls.length});
 
 function updateItemStates() {
     itemEls.forEach(({ m, node, unlocked }) => {
@@ -944,9 +944,9 @@ function updateItemStates() {
             node.classList.toggle('is-spent', MEDIA.every(med => state.purgeLocked[med]));
             return;
         }
-        if (on.length)     { st.textContent = on.length === 2 ? 'Séries, Films' : MEDIA_LABEL[on[0]]; st.className = 'mut-item-state is-active'; }
-        else if (exprOn)   { st.textContent = 'Exprimé'; st.className = 'mut-item-state is-active'; }
-        else               { st.textContent = m.expr ? 'Sans port' : ''; st.className = 'mut-item-state'; }
+        if (on.length)     { st.textContent = on.length === 2 ? __('laboratoire.series_films') : MEDIA_LABEL[on[0]]; st.className = 'mut-item-state is-active'; }
+        else if (exprOn)   { st.textContent = __('laboratoire.exprime'); st.className = 'mut-item-state is-active'; }
+        else               { st.textContent = m.expr ? __('laboratoire.sans_port') : ''; st.className = 'mut-item-state'; }
     });
 }
 
@@ -990,7 +990,7 @@ function buildConfig(m, body) {
     const rebuild = () => { buildConfig(m, body); refresh(false); };
 
     if (m.config === 'axis') {
-        const wrap = el('div', '', '<div class="mut-config-label">Axe ciblé</div>');
+        const wrap = el('div', '', ('<div class="mut-config-label">' + __('laboratoire.axe_cible') + '</div>'));
         const chips = el('div', 'mut-chips');
         AXES.forEach(a => {
             const locked = m.axisLocked ? m.axisLocked(a) : false;
@@ -1005,7 +1005,7 @@ function buildConfig(m, body) {
         const chips = el('div', 'mut-chips');
         const current = m.id === 'mrk' ? (state.expr.mrk ?? p.opt) : p.opt;
         m.options.forEach(o => {
-            const title = o.locked ? `Déblocage : ${o.cond}${o.progress ? ` (${o.progress[0]} sur ${o.progress[1]})` : ''}` : '';
+            const title = o.locked ? __('laboratoire.deblocage_2', {cond: o.cond, progress: o.progress ? ` (${o.progress[0]} sur ${o.progress[1]})` : ''}) : '';
             const b = chip(o.label + (o.progress && o.locked ? ` ${o.progress[0]}/${o.progress[1]}` : ''), current === o.value, { locked: o.locked, title });
             b.addEventListener('click', () => { p.opt = o.value; rebuild(); });
             chips.appendChild(b);
@@ -1013,7 +1013,7 @@ function buildConfig(m, body) {
         wrap.appendChild(chips); body.appendChild(wrap);
     }
     if (m.config === 'sculpt') {
-        const wrap = el('div', '', '<div class="mut-config-label">Réglage des axes (−10 à +10)</div>');
+        const wrap = el('div', '', ('<div class="mut-config-label">' + __('laboratoire.reglage_axes_10_10') + '</div>'));
         const grid = el('div', 'mut-sculpt');
         AXES.forEach(a => {
             const lab = el('label');
@@ -1030,18 +1030,18 @@ function buildConfig(m, body) {
     if (m.expr) {
         const actions = el('div', 'mut-config-actions');
         const on = m.id === 'mrk' ? !!state.expr.mrk : state.expr.stn !== 'native';
-        const apply = el('button', 'mut-btn mut-btn--primary', m.id === 'mrk' ? 'Exprimer ce titre' : 'Appliquer la souche');
+        const apply = el('button', 'mut-btn mut-btn--primary', m.id === 'mrk' ? __('laboratoire.exprimer_titre') : __('laboratoire.appliquer_souche'));
         apply.type = 'button';
         apply.disabled = !p.opt || (m.id === 'mrk' ? state.expr.mrk === p.opt : state.expr.stn === p.opt);
         apply.addEventListener('click', () => expressApply(m, p));
         actions.appendChild(apply);
         if (on) {
-            const off = el('button', 'mut-btn mut-btn--ghost', 'Retirer');
+            const off = el('button', 'mut-btn mut-btn--ghost', __('commun.retirer'));
             off.type = 'button';
             off.addEventListener('click', () => expressOff(m));
             actions.appendChild(off);
         }
-        actions.appendChild(el('span', 'mut-config-note', 'Cosmétique, n\'occupe aucun port'));
+        actions.appendChild(el('span', 'mut-config-note', __('laboratoire.cosmetique_occupe_aucun_port')));
         body.appendChild(actions);
         return;
     }
@@ -1049,13 +1049,13 @@ function buildConfig(m, body) {
     if (m.purge) { buildPurgeConfig(m, body, rebuild); return; }
 
     // Cible : séries, films ou les deux
-    const tWrap = el('div', '', '<div class="mut-config-label">Appliquer sur</div>');
+    const tWrap = el('div', '', ('<div class="mut-config-label">' + __('laboratoire.appliquer_sur') + '</div>'));
     const tChips = el('div', 'mut-chips');
-    [['serie', 'Séries'], ['film', 'Films'], ['both', 'Les deux']].forEach(([v, label]) => {
+    [['serie', __('laboratoire.series')], ['film', __('commun.films')], ['both', __('laboratoire.les_deux')]].forEach(([v, label]) => {
         const ok = v === 'both' ? !m.media : allowed(m, v);
         const busy = v === 'both' ? MEDIA.filter(sideBusy) : sideBusy(v) ? [v] : [];
         const b = chip(label, targetOf(m) === v, { locked: !ok || busy.length > 0,
-            title: !ok ? `${m.name} ne s'applique qu'aux ${MEDIA_LABEL[m.media[0]].toLowerCase()}` : busy.length ? busy.map(busyText).join('. ') : '' });
+            title: !ok ? __('laboratoire.ne_s_applique_qu_aux', {name: m.name, media: MEDIA_LABEL[m.media[0]].toLowerCase()}) : busy.length ? busy.map(busyText).join('. ') : '' });
         b.addEventListener('click', () => { state.target[m.id] = v; if (v !== 'both') setView(v); rebuild(); });
         tChips.appendChild(b);
     });
@@ -1068,7 +1068,7 @@ function buildConfig(m, body) {
     const busyMeds = targetsOf(m).filter(sideBusy);
     const meds = targetsOf(m).filter(med => portIndex(m.id, med) < 0);
     const full = meds.filter(med => slotFor(m, med) < 0);
-    const inj = el('button', 'mut-btn mut-btn--primary', 'Injecter');
+    const inj = el('button', 'mut-btn mut-btn--primary', __('laboratoire.injecter'));
     inj.type = 'button';
     inj.disabled = busyMeds.length > 0 || !meds.length || full.length > 0 || (m.config === 'options' && !p.opt) || (m.config === 'axis' && !p.axis);
     inj.addEventListener('click', () => inject(m, meds, inj));
@@ -1076,40 +1076,40 @@ function buildConfig(m, body) {
     MEDIA.forEach(med => {
         const i = portIndex(m.id, med);
         if (i < 0 || state.applied[med]) return;
-        const off = el('button', 'mut-btn mut-btn--ghost', `Retirer ${MEDIA_SIDE[med]}`);
+        const off = el('button', 'mut-btn mut-btn--ghost', __('laboratoire.retirer_2', {med: MEDIA_SIDE[med]}));
         off.type = 'button';
         off.addEventListener('click', () => eject(med, i));
         actions.appendChild(off);
     });
     const note = busyMeds.length ? busyMeds.map(busyText).join('. ')
-               : !meds.length ? 'Déjà injecté sur cette cible'
-               : full.length ? `Ports ${full.map(med => MEDIA_LABEL[med].toLowerCase()).join(' et ')} pleins : retirez un mutagène`
+               : !meds.length ? __('laboratoire.deja_injecte_cible')
+               : full.length ? __('laboratoire.ports_pleins_retirez_mutagene', {med: full.map(med => MEDIA_LABEL[med].toLowerCase()).join(' et ')})
                : DURATION;
     actions.appendChild(el('span', `mut-config-note${busyMeds.length || full.length || !meds.length ? ' is-warn' : ''}`, note));
     body.appendChild(actions);
 }
 
 function buildPurgeConfig(m, body, rebuild) {
-    const tWrap = el('div', '', '<div class="mut-config-label">ADN à purger</div>');
+    const tWrap = el('div', '', ('<div class="mut-config-label">' + __('laboratoire.adn_purger') + '</div>'));
     const tChips = el('div', 'mut-chips');
     MEDIA.forEach(med => {
         const lockedSide = state.purgeLocked[med];
-        const b = chip(MEDIA_LABEL[med], targetOf(m) === med, { locked: lockedSide, title: lockedSide ? `ADN ${MEDIA_LABEL[med].toLowerCase()} déjà purgé, recharge dans 30 jours` : '' });
+        const b = chip(MEDIA_LABEL[med], targetOf(m) === med, { locked: lockedSide, title: lockedSide ? __('laboratoire.adn_deja_purge_recharge_dans_30', {med: MEDIA_LABEL[med].toLowerCase()}) : '' });
         b.addEventListener('click', () => { state.target[m.id] = med; setView(med); rebuild(); });
         tChips.appendChild(b);
     });
     tWrap.appendChild(tChips); body.appendChild(tWrap);
     const med = targetOf(m), n = doses(med);
     body.appendChild(el('div', 'mut-projection is-danger',
-        `<b>${n} dose${n > 1 ? 's' : ''} sur 3</b> ${MEDIA_SIDE[med]}.`));
+        `<b>${__('laboratoire.dose_3', {x: n, x2: n > 1 ? 's' : ''})}</b> ${MEDIA_SIDE[med]}.`));
     const actions = el('div', 'mut-config-actions');
-    const inj = el('button', 'mut-btn mut-btn--danger', 'Injecter une dose');
+    const inj = el('button', 'mut-btn mut-btn--danger', __('laboratoire.injecter_dose'));
     inj.type = 'button';
     const spent = state.purgeLocked[med];
     inj.disabled = n >= 3 || spent || state.applied[med];
     inj.addEventListener('click', () => inject(m, [med], inj));
     actions.appendChild(inj);
-    actions.appendChild(el('span', 'mut-config-note', state.applied[med] ? `ADN ${MEDIA_LABEL[med].toLowerCase()} muté : réinitialisez d'abord` : spent ? `ADN ${MEDIA_LABEL[med].toLowerCase()} : recharge dans 30 jours` : n >= 3 ? 'Maintenez « Purger » sur l\'hélice' : 'La purge force aussi les ports scellés'));
+    actions.appendChild(el('span', 'mut-config-note', state.applied[med] ? __('laboratoire.adn_mute_reinitialisez_abord', {med: MEDIA_LABEL[med].toLowerCase()}) : spent ? __('laboratoire.adn_recharge_dans_30_jours', {med: MEDIA_LABEL[med].toLowerCase()}) : n >= 3 ? __('laboratoire.maintenez_purger_helice') : __('laboratoire.purge_force_aussi_ports_scelles')));
     body.appendChild(actions);
 }
 
@@ -1128,22 +1128,22 @@ function updateProjection(m, body) {
     const lines = [];
     meds.forEach(med => {
         const tag = meds.length > 1 ? `<span class="mut-proj-media">${MEDIA_LABEL[med]}</span> ` : '';
-        if (portIndex(m.id, med) >= 0) { lines.push(`${tag}<b>En cours :</b> ${esc(m.param(state.ports[med][portIndex(m.id, med)].params))}`); return; }
+        if (portIndex(m.id, med) >= 0) { lines.push(`${tag}<b>${__('laboratoire.en_cours')}</b> ${esc(m.param(state.ports[med][portIndex(m.id, med)].params))}`); return; }
         const now = seq(med), next = withCandidate(m, med);
-        if (!next) { lines.push(`${tag}Aucun port libre`); return; }
+        if (!next) { lines.push(__('laboratoire.aucun_port_libre', {tag: tag})); return; }
         AXES.forEach(a => {
-            if (next.ignored.has(a)) { if (!now.ignored.has(a)) lines.push(`${tag}<b>${esc(C[a].name)}</b> → ignoré`); return; }
+            if (next.ignored.has(a)) { if (!now.ignored.has(a)) lines.push(`${__('laboratoire.ignore_4', {tag: tag, name: esc(C[a].name)})}`); return; }
             const d = next.v[a] - now.v[a];
             if (Math.abs(d) > 0.05) {
                 const side = next.sides.has(a) && !now.sides.has(a) && m.id === 'amp';
-                lines.push(`${tag}<span class="${side ? 'is-side' : ''}">${side ? 'Effet secondaire : ' : ''}<b>${esc(C[a].name)}</b> ${fmt(d)} → ${fmtV(next.v[a])}</span>`);
+                lines.push(`${tag}<span class="${side ? 'is-side' : ''}">${side ? __('laboratoire.effet_secondaire_2') : ''}<b>${esc(C[a].name)}</b> ${fmt(d)} → ${fmtV(next.v[a])}</span>`);
             }
         });
         next.filters.filter(f => !now.filters.some(g => g.text === f.text))
-            .forEach(f => lines.push(tag + (f.secret ? 'Un axe sera décalé en secret, révélé demain'
-                : f.side ? `<span class="is-side">Effet secondaire : ${esc(f.text)}</span>` : `Filtre : ${esc(f.text)}`)));
+            .forEach(f => lines.push(tag + (f.secret ? __('laboratoire.axe_sera_decale_secret_revele_demain')
+                : f.side ? `<span class="is-side">${__('laboratoire.effet_secondaire_3', {text: esc(f.text)})}</span>` : __('laboratoire.filtre', {text: esc(f.text)}))));
     });
-    box.innerHTML = lines.length ? lines.slice(0, 7).join('<br>') + (lines.length > 7 ? `<br>… et ${lines.length - 7} autres changements` : '') : 'Aucun changement visible sur la séquence';
+    box.innerHTML = lines.length ? lines.slice(0, 7).join('<br>') + (lines.length > 7 ? `<br>${__('laboratoire.autres_changements', {lines: lines.length - 7})}` : '') : __('laboratoire.aucun_changement_visible_sequence');
 }
 
 /* ── Actions ────────────────────────────────────────────────────────────── */
@@ -1177,12 +1177,12 @@ function land(m, med, slot, params) {
     const pe = portEls[med][slot];
     pe.dataset.id = '';
     if (!REDUCED) { pe.classList.remove('is-filling'); void pe.offsetWidth; pe.classList.add('is-filling'); }
-    if (prev) log(`${byId(prev.id).code} remplacé ${MEDIA_SIDE[med]}`, 'info');
-    log(`${m.code} injecté ${MEDIA_SIDE[med]} : ${m.param(params)}`, 'pos');
+    if (prev) log(__('laboratoire.remplace', {code: byId(prev.id).code, med: MEDIA_SIDE[med]}), 'info');
+    log(__('laboratoire.injecte', {code: m.code, med: MEDIA_SIDE[med], params: m.param(params)}), 'pos');
     api({ action: 'set', media: med, slot, id: m.id, params });
     const sd = state.ports[med].some(q => q && q.id === 'cat') ? '3' : '2';
-    if (m.id === 'amp' && state.sideFx[med]) log(`Effet secondaire : ${C[SIDE[params.axis]].name} ${ampDir(params.axis) > 0 ? '−' : '+'}${sd}`, 'warn');
-    else if (m.side && m.id !== 'amp' && state.sideFx[med]) log(`Effet secondaire : ${m.side}`, 'warn');
+    if (m.id === 'amp' && state.sideFx[med]) log(__('laboratoire.effet_secondaire_4', {name: C[SIDE[params.axis]].name, axis: ampDir(params.axis) > 0 ? '−' : '+', sd: sd}), 'warn');
+    else if (m.side && m.id !== 'amp' && state.sideFx[med]) log(__('laboratoire.effet_secondaire', {side: m.side}), 'warn');
 }
 
 // injection depuis le réglage : un port libre par média ciblé
@@ -1214,7 +1214,7 @@ function eject(med, i, silent = false) {
         const done = () => {
             pe.classList.remove('is-draining', 'is-filling');
             state.ports[med][i] = null;
-            if (!silent) { log(`${m.code} retiré ${MEDIA_SIDE[med]}`, 'info'); helix.glitch(); api({ action: 'clear', media: med, slot: i }); }
+            if (!silent) { log(__('laboratoire.retire', {code: m.code, med: MEDIA_SIDE[med]}), 'info'); helix.glitch(); api({ action: 'clear', media: med, slot: i }); }
             rebuildOpen();
             refresh(true);
             res();
@@ -1231,11 +1231,11 @@ async function resetPorts() {
     // l'ADN revient à l'état pur, mais le délai de 24 h de chaque côté appliqué continue de courir
     const wasApplied = MEDIA.filter(med => state.applied[med]);
     wasApplied.forEach(med => { state.applied[med] = false; state.applyLockUntil[med] = state.appliedUntil[med]; });
-    log('Réinitialisation : retrait de tous les mutagènes…', 'info');
+    log(__('laboratoire.reinitialisation_retrait_tous'), 'info');
     for (const med of MEDIA) for (let i = state.ports[med].length - 1; i >= 0; i--) if (state.ports[med][i]) { await eject(med, i, true); await new Promise(r => setTimeout(r, REDUCED ? 0 : 70)); }
     helix.glitch();
-    log('Séquence réinitialisée, retour à l\'ADN pur', 'info');
-    wasApplied.forEach(med => log(`${MEDIA_LABEL[med]} : nouvelle mutation possible dans ${hLeft(state.applyLockUntil[med])}`, 'warn'));
+    log(__('laboratoire.sequence_reinitialisee_retour_adn'), 'info');
+    wasApplied.forEach(med => log(__('laboratoire.nouvelle_mutation_possible_dans', {med: MEDIA_LABEL[med], med2: hLeft(state.applyLockUntil[med])}), 'warn'));
 }
 
 function expressApply(m, p) {
@@ -1245,13 +1245,13 @@ function expressApply(m, p) {
         const line = $('#mutMarkerLine');
         line.hidden = false; line.textContent = D.badgeLabels[p.opt];
         line.style.animation = 'none'; void line.offsetWidth; line.style.animation = '';
-        log(`Phénotype exprimé : ${D.badgeLabels[p.opt]}`, 'pos');
+        log(__('laboratoire.phenotype_exprime', {opt: D.badgeLabels[p.opt]}), 'pos');
     }
     rebuildOpen();
     updateItemStates();
 }
 function expressOff(m) {
-    if (m.id === 'mrk') { state.expr.mrk = null; $('#mutMarkerLine').hidden = true; log('Phénotype retiré', 'info'); api({ action: 'phenotype', badge: null }); }
+    if (m.id === 'mrk') { state.expr.mrk = null; $('#mutMarkerLine').hidden = true; log(__('laboratoire.phenotype_retire'), 'info'); api({ action: 'phenotype', badge: null }); }
     rebuildOpen();
     updateItemStates();
 }
@@ -1264,14 +1264,14 @@ function renderSideFx() {
         const med = b.dataset.media, on = state.sideFx[med] !== false;
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
         b.disabled = !!state.applied[med];
-        b.title = state.applied[med] ? `ADN ${MEDIA_LABEL[med].toLowerCase()} muté : réinitialisez d'abord`
-                : on ? `Effets secondaires actifs ${MEDIA_SIDE[med]} : cliquez pour les couper` : `Effets secondaires coupés ${MEDIA_SIDE[med]} : cliquez pour les réactiver`;
+        b.title = state.applied[med] ? __('laboratoire.adn_mute_reinitialisez_abord', {med: MEDIA_LABEL[med].toLowerCase()})
+                : on ? __('laboratoire.effets_secondaires_actifs_cliquez', {med: MEDIA_SIDE[med]}) : __('laboratoire.effets_secondaires_coupes_cliquez', {med: MEDIA_SIDE[med]});
     });
 }
 sideFxBtns.forEach(b => b.addEventListener('click', async () => {
     const med = b.dataset.media, on = state.sideFx[med] === false;
     state.sideFx[med] = on;
-    log(`Effets secondaires ${on ? 'réactivés' : 'coupés'} ${MEDIA_SIDE[med]}`, on ? 'info' : 'warn');
+    log(__('laboratoire.effets_secondaires_2', {on: on ? __('laboratoire.reactives') : __('laboratoire.coupes'), med: MEDIA_SIDE[med]}), on ? 'info' : 'warn');
     rebuildOpen(); refresh(true);
     await api({ action: 'side', media: med, on });
 }));
@@ -1299,14 +1299,14 @@ function refresh(changed = true) {
     panel.classList.toggle('is-mutated', muts > 0);
     const live = MEDIA.filter(med => state.applied[med]);
     $('#adnSwitchDot').classList.toggle('is-on', live.length > 0);
-    $('#adnSwitchState').textContent = live.length ? ', mutation active' : '';
+    $('#adnSwitchState').textContent = live.length ? __('laboratoire.mutation_active') : '';
     const left = med => hLeft(state.appliedUntil[med]).toUpperCase();
     $('#mutState').textContent =
-          totalDoses ? (MEDIA.some(med => doses(med) === 3) ? 'PURGE PRÊTE' : `PURGE, DOSE ${Math.max(doses('serie'), doses('film'))} SUR 3`)
-        : pendingSides().length ? 'SÉQUENCE PRÊTE, À APPLIQUER'
-        : live.length === 2 ? `ADN MUTÉ, SÉRIES ${left('serie')}, FILMS ${left('film')}`
-        : live.length ? `ADN ${MEDIA_LABEL[live[0]].toUpperCase()} MUTÉ, ENCORE ${left(live[0])}`
-        : 'ADN PUR';
+          totalDoses ? (MEDIA.some(med => doses(med) === 3) ? __('laboratoire.purge_prete') : __('laboratoire.purge_dose_3', {doses: Math.max(doses('serie'), doses('film'))}))
+        : pendingSides().length ? __('laboratoire.sequence_prete_appliquer')
+        : live.length === 2 ? __('laboratoire.adn_mute_series_films', {left: left('serie'), left2: left('film')})
+        : live.length ? __('laboratoire.adn_mute_encore_2', {live: MEDIA_LABEL[live[0]].toUpperCase(), live2: left(live[0])})
+        : __('laboratoire.adn_pur');
     MEDIA.forEach(med => renderIntegrity(med, integrity(sNow[med], base[med])));
     renderSideFx();
     renderAction();
@@ -1333,7 +1333,7 @@ function actionMode() {
     return 'apply';
 }
 const purgeSides = () => MEDIA.filter(med => doses(med) === 3);
-const sidesText  = sides => sides.length === 2 ? 'séries et films' : sides[0] === 'film' ? 'les films' : 'les séries';
+const sidesText  = sides => sides.length === 2 ? __('laboratoire.series_films_2') : sides[0] === 'film' ? __('laboratoire.les_films') : __('laboratoire.les_series');
 function renderAction() {
     const mode = actionMode(), { btn, label } = action;
     action.mode = mode;
@@ -1341,27 +1341,27 @@ function renderAction() {
     let text, enabled = false;
     if (mode === 'apply') {
         const ps = pendingSides();
-        text = ps.length === 1 ? `Appliquer ${ps[0] === 'film' ? 'les films' : 'les séries'}` : 'Appliquer';
+        text = ps.length === 1 ? __('laboratoire.appliquer_2', {ps: ps[0] === 'film' ? __('laboratoire.les_films') : __('laboratoire.les_series')}) : __('laboratoire.appliquer');
         enabled = ps.length > 0;
     }
     else if (mode === 'applied') {
         const busy = MEDIA.filter(sideBusy);
-        const one = med => state.applied[med] ? `actifs ${hLeft(state.appliedUntil[med])}` : `dans ${hLeft(state.applyLockUntil[med])}`;
+        const one = med => state.applied[med] ? __('laboratoire.actifs', {med: hLeft(state.appliedUntil[med])}) : __('laboratoire.dans', {med: hLeft(state.applyLockUntil[med])});
         const bothCooling = busy.length === 2 && busy.every(cooling) && one('serie') === one('film');
-        text = bothCooling ? `Nouvelle mutation ${one('film')}`
-             : busy.length === 2 ? (busy.every(med => state.applied[med]) ? `Séries ${hLeft(state.appliedUntil.serie)}, films ${hLeft(state.appliedUntil.film)}` : `Séries ${one('serie')}, films ${one('film')}`)
-             : state.applied[busy[0]] ? `${MEDIA_LABEL[busy[0]]} mutés, encore ${hLeft(state.appliedUntil[busy[0]])}`
-             : `${MEDIA_LABEL[busy[0]]} : nouvelle mutation dans ${hLeft(state.applyLockUntil[busy[0]])}`;
+        text = bothCooling ? __('laboratoire.nouvelle_mutation', {one: one('film')})
+             : busy.length === 2 ? (busy.every(med => state.applied[med]) ? __('laboratoire.series_films_3', {serie: hLeft(state.appliedUntil.serie), film: hLeft(state.appliedUntil.film)}) : __('laboratoire.series_films_4', {one: one('serie'), one2: one('film')}))
+             : state.applied[busy[0]] ? __('laboratoire.mutes_encore', {busy: MEDIA_LABEL[busy[0]], busy2: hLeft(state.appliedUntil[busy[0]])})
+             : __('laboratoire.nouvelle_mutation_dans', {busy: MEDIA_LABEL[busy[0]], busy2: hLeft(state.applyLockUntil[busy[0]])});
     }
     else if (mode === 'purge-wait') {
         const med = doses('film') >= doses('serie') ? 'film' : 'serie';
-        text = `Purge ${MEDIA_LABEL[med].toLowerCase()}, dose ${doses(med)} sur 3`;
+        text = __('laboratoire.purge_dose_3_2', {med: MEDIA_LABEL[med].toLowerCase(), med2: doses(med)});
     }
-    else if (mode === 'purge')   { text = Date.now() < action.hintUntil ? 'Maintenez enfoncé' : `Purger ${sidesText(purgeSides())}`; enabled = true; }
-    else                         { text = 'Purge en cours…'; }
+    else if (mode === 'purge')   { text = Date.now() < action.hintUntil ? __('laboratoire.maintenez_enfonce') : __('laboratoire.purger', {purgeSides: sidesText(purgeSides())}); enabled = true; }
+    else                         { text = __('laboratoire.purge_cours'); }
     if (!btn.classList.contains('is-holding')) label.textContent = text;
     btn.disabled = !enabled;
-    btn.title = mode === 'apply' && !enabled ? 'Placez au moins un mutagène dans un port' : '';
+    btn.title = mode === 'apply' && !enabled ? __('laboratoire.placez_moins_mutagene_dans_port') : '';
     // remplissage rouge de chaque moitié de l'encart
     document.querySelectorAll('.mut-purge-fill').forEach(f => {
         const n = doses(f.dataset.media);
@@ -1391,7 +1391,7 @@ async function applyMutation() {
     panel.classList.remove('is-applying'); void panel.offsetWidth; panel.classList.add('is-applying');
     sides.forEach(med => {
         const n = mutagensUsed(med);
-        log(`Mutation ${MEDIA_LABEL[med].toLowerCase()} appliquée pour 24 h, ${n} mutagène${n > 1 ? 's' : ''}. Vos recos ${med === 'film' ? 'films' : 'séries'} sont recalculées.`, 'pos');
+        log(__('laboratoire.mutation_appliquee_24_h_mutagene', {med: MEDIA_LABEL[med].toLowerCase(), x: n, x2: n > 1 ? 's' : '', med2: med === 'film' ? 'films' : __('commun.series')}), 'pos');
         state.ports[med].forEach((p, i) => { if (p) portEls[med][i].dataset.id = ''; });
     });
     refresh(false);
@@ -1429,7 +1429,7 @@ async function applyMutation() {
         if (e.type === 'keydown') { if (e.key !== ' ' && e.key !== 'Enter') return; if (e.repeat) { e.preventDefault(); return; } e.preventDefault(); }
         holding = true; start = performance.now() - p * HOLD_MS;
         btn.classList.add('is-holding');
-        label.textContent = 'Purge en cours…';
+        label.textContent = __('laboratoire.purge_cours');
         raf = requestAnimationFrame(tick);
     };
     const up = e => {
@@ -1462,7 +1462,7 @@ async function applyMutation() {
         }
         const panel = $('#mutPanel');
         panel.classList.remove('is-purging'); void panel.offsetWidth; panel.classList.add('is-purging');
-        log(`PURGE : effacement de l'ADN ${sidesText(sides).replace('les ', '')}`, 'danger');
+        log(__('laboratoire.purge_effacement_adn', {sides: sidesText(sides).replace('les ', '')}), 'danger');
         await Promise.all(sides.flatMap(med => state.ports[med].map((x, i) => x ? eject(med, i, true) : null)));
         sides.forEach(med => {
             const zero = Object.fromEntries(AXES.map(a => [a, 0]));
@@ -1476,7 +1476,7 @@ async function applyMutation() {
         setP(0);
         rebuildOpen();
         refresh(true);
-        setTimeout(() => log('ADN remis à zéro, vos prochaines notes reconstruiront la séquence', 'warn'), REDUCED ? 0 : 700);
+        setTimeout(() => log(__('laboratoire.adn_remis_zero_prochaines_notes'), 'warn'), REDUCED ? 0 : 700);
     }
 })();
 
@@ -1488,7 +1488,7 @@ $('#mutReset').addEventListener('click', resetPorts);
    s'anime de l'une à l'autre pour que la page ne saute pas. */
 (() => {
     const views = $('#adnViews'), sw = $('#adnSwitch'), title = $('#adnHeadTitle');
-    const TITLES = { adn: 'ANALYSE & DISTINCTIONS', lab: 'LABORATOIRE DE MUTATION' };
+    const TITLES = { adn: __('commun.analyse_distinctions'), lab: __('laboratoire.laboratoire_mutation_2') };
     let current = 'adn', busy = false;
     const viewEl = v => views.querySelector(`.adn-view[data-view="${v}"]`);
 
@@ -1544,7 +1544,7 @@ const bootIO = new IntersectionObserver(([e]) => {
     bootIO.disconnect();
     panel.classList.add('is-booted');
     helix.boot();
-    const lines = [['Séquenceur en ligne', 'info'], [`ADN réel chargé, ${AXES.length} axes`, ''], [`${PORTS * 2} ports d'injection ouverts : ${PORTS} séries, ${PORTS} films`, '']];
+    const lines = [[__('laboratoire.sequenceur_ligne'), 'info'], [__('laboratoire.adn_reel_charge_axes', {AXES: AXES.length}), ''], [__('laboratoire.ports_injection_ouverts_series_films', {PORTS: PORTS * 2, PORTS2: PORTS}), '']];
     lines.forEach(([msg, k], i) => setTimeout(() => log(msg, k), REDUCED ? 0 : 250 + i * 380));
 }, { threshold: 0.2 });
 bootIO.observe(panel);

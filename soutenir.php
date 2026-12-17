@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/functions/i18n.php';
 /**
  * SOUTENIR.PHP : page « Soutenir le projet », liée depuis le pied de page.
  * Présente le statut Symbiote comme un merci aux soutiens, pas comme une offre : tout le site reste ouvert à tous.
@@ -19,31 +20,32 @@ const KOFI_PAGE  = 'https://ko-fi.com/cedricgeorgel';
 const KOFI_EMBED = 'https://ko-fi.com/cedricgeorgel/?hidefeed=true&widget=true&embed=true&preview=true';
 
 $gifts = [
-    ['code' => 'SÉQ', 'mol' => null, 'name' => 'Séquence accélérée',
-     'text' => 'Ta séquence se complète deux fois plus vite : les mutagènes et les ports du laboratoire se débloquent plus tôt.'],
-    ['code' => 'PORT', 'mol' => null, 'name' => 'Port doré',
-     'text' => 'Un port de plus de chaque côté de l\'hélice, réservé aux mutagènes Aurum.'],
-    ['code' => 'AU-01', 'mol' => 'cat', 'name' => 'Catalyseur',
-     'text' => 'Renforce les autres mutagènes du même côté : Surexpression, Mutation spontanée, Greffe de genre, Souche B et Entropie frappent plus fort.'],
-    ['code' => 'AU-02', 'mol' => 'fix', 'name' => 'Fixateur',
-     'text' => 'Ta mutation tient 48 h au lieu de 24 h.'],
-    ['code' => 'SYM', 'mol' => null, 'name' => 'Badge Symbiote',
-     'text' => 'Un badge doré « Symbiote » à côté de ton pseudo, sur ton profil.'],
-    ['code' => 'BIENTÔT', 'mol' => null, 'name' => 'Hélice à tes couleurs', 'soon' => true,
-     'text' => 'Une teinte d\'hélice rien qu\'à toi, visible sur ton profil public.'],
+    ['code' => __('soutenir.seq'), 'mol' => null, 'name' => __('soutenir.sequence_acceleree'),
+     'text' => __('soutenir.sequence_complete_deux_fois_plus')],
+    ['code' => 'PORT', 'mol' => null, 'name' => __('soutenir.port_dore'),
+     'text' => __('soutenir.port_plus_chaque_cote_helice_reserve')],
+    ['code' => 'AU-01', 'mol' => 'cat', 'name' => __('commun.catalyseur'),
+     'text' => __('soutenir.renforce_autres_mutagenes_meme_cote')],
+    ['code' => 'AU-02', 'mol' => 'fix', 'name' => __('commun.fixateur'),
+     'text' => __('soutenir.mutation_tient_48_h_lieu_24_h')],
+    ['code' => 'SYM', 'mol' => null, 'name' => __('soutenir.badge_symbiote'),
+     'text' => __('soutenir.badge_dore_symbiote_cote_pseudo')],
+    ['code' => __('soutenir.bientot'), 'mol' => null, 'name' => __('soutenir.helice_couleurs'), 'soon' => true,
+     'text' => __('soutenir.teinte_helice_rien_toi_visible')],
 ];
 ?>
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= i18n_lang() ?>">
 <head>
+    <?php i18n_head(); ?>
     <meta charset="UTF-8">
-    <title>Soutenir le projet - ADN Movie</title>
+    <title><?= _h('soutenir.titre_onglet_soutenir_projet') ?></title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">
     <meta property="og:site_name" content="ADN Movie">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Soutenir ADN Movie">
-    <meta property="og:description" content="Un projet passionné, sans pub. Un petit merci pour celles et ceux qui le soutiennent.">
+    <meta property="og:title" content="<?= _h('soutenir.soutenir_adn_movie') ?>">
+    <meta property="og:description" content="<?= _h('soutenir.projet_passionne_pub_petit_merci') ?>">
     <meta property="og:image" content="https://adnmovie.fr/assets/Icons/Named_logo1.png">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:image" content="https://adnmovie.fr/assets/Icons/Named_logo1.png">
@@ -94,15 +96,15 @@ $gifts = [
     <?php renderHeader($currentUser); ?>
 
     <main class="sp-wrap">
-        <h1 class="sp-title">SOUTENIR LE PROJET</h1>
-        <p class="sp-lead">ADN Movie est un projet passionné, sans pub et sans abonnement. Le faire tourner a un petit coût (serveur, données), alors si tu as envie de donner un coup de main, c'est possible.</p>
-        <p class="sp-lead">Rien n'est obligatoire : tout le site reste ouvert à tous, que tu soutiennes ou non. C'est juste notre façon de dire merci à celles et ceux qui le font. En biologie, la symbiose, c'est quand deux organismes s'aident l'un l'autre : celles et ceux qui soutiennent ADN Movie deviennent des <strong style="color:#f0c27f;">Symbiotes</strong>.</p>
+        <h1 class="sp-title"><?= _h('soutenir.soutenir_projet') ?></h1>
+        <p class="sp-lead"><?= _h('soutenir.adn_movie_projet_passionne_pub') ?></p>
+        <p class="sp-lead"><?= __('soutenir.rien_obligatoire_tout_site_reste', ['strong' => '<strong style="color:#f0c27f;">', '/strong' => '</strong>']) ?></p>
 
         <?php if ($isSymbiote): ?>
-        <div class="sp-thanks">Tu es déjà Symbiote. Merci, vraiment.</div>
+        <div class="sp-thanks"><?= _h('soutenir.es_deja_symbiote_merci_vraiment') ?></div>
         <?php endif; ?>
 
-        <h2 class="sp-h2">Un petit cadeau pour les Symbiotes</h2>
+        <h2 class="sp-h2"><?= _h('soutenir.petit_cadeau_symbiotes') ?></h2>
         <div class="sp-gifts">
             <?php foreach ($gifts as $g): ?>
             <div class="sp-gift<?= !empty($g['soon']) ? ' is-soon' : '' ?>">
@@ -116,25 +118,24 @@ $gifts = [
             <?php endforeach; ?>
         </div>
 
-        <h2 class="sp-h2">Comment faire</h2>
+        <h2 class="sp-h2"><?= _h('soutenir.comment_faire') ?></h2>
         <div class="sp-how">
-            <p>Le soutien passe par Ko-fi, du montant que tu veux.
-            <strong>Écris ton pseudo ADN Movie dans le message</strong> (ou utilise la même adresse e-mail que ton compte) : ton statut Symbiote s'active tout seul.</p>
+            <p><?= __('soutenir.soutien_passe_ko_fi_montant_veux') ?></p>
             <?php if ($currentUser): ?>
-            <p>Ton pseudo : <strong class="sp-pseudo"><?= h($currentUser['username'] ?? '') ?></strong></p>
+            <p><?= __('soutenir.ton_pseudo', ['strong' => '<strong class="sp-pseudo">', 'currentUser' => h($currentUser['username'] ?? ''), '/strong' => '</strong>']) ?></p>
             <?php else: ?>
-            <p>Pas encore de compte ? <a href="login.php" style="color:var(--pastel-blue);">Crée-le d'abord</a>, pour qu'on puisse te reconnaître.</p>
+            <p><?= __('soutenir.encore_compte_cree_abord_puisse', ['a' => '<a href="login.php" style="color:var(--pastel-blue);">', '/a' => '</a>']) ?></p>
             <?php endif; ?>
             <div class="sp-actions">
-                <button type="button" class="sp-btn" id="spKofiBtn" aria-expanded="false" aria-controls="spKofi">Soutenir sur Ko-fi</button>
-                <a class="sp-link" href="<?= h(KOFI_PAGE) ?>" target="_blank" rel="noopener">ou ouvrir Ko-fi dans un nouvel onglet</a>
+                <button type="button" class="sp-btn" id="spKofiBtn" aria-expanded="false" aria-controls="spKofi"><?= _h('soutenir.soutenir_ko_fi') ?></button>
+                <a class="sp-link" href="<?= h(KOFI_PAGE) ?>" target="_blank" rel="noopener"><?= _h('soutenir.ouvrir_ko_fi_dans_nouvel_onglet') ?></a>
             </div>
             <div class="sp-kofi" id="spKofi" hidden></div>
         </div>
 
         <p class="sp-note">
-            Un souci, ou ton statut ne s'est pas activé ? <a href="<?= h($contactUrl) ?>">Envoie-nous un ticket</a>, on s'en occupe.
-            Et si tu préfères simplement noter des films et en parler autour de toi, c'est déjà un très beau soutien.
+            <?= __('soutenir.souci_statut_active_envoie_ticket', ['a' => ('<a href="' . (h($contactUrl)) . '">'), '/a' => '</a>']) ?>
+
         </p>
     </main>
 </div>
@@ -153,12 +154,12 @@ document.querySelectorAll('.sp-glyph[data-mol]').forEach(function (g) { g.innerH
             var f = document.createElement('iframe');
             f.id = 'kofiframe';
             f.src = <?= json_encode(KOFI_EMBED) ?>;
-            f.title = 'Soutenir ADN Movie sur Ko-fi';
+            f.title = __('soutenir.soutenir_adn_movie_ko_fi');
             box.appendChild(f);
         }
         box.hidden = !open;
         btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        btn.textContent = open ? 'Fermer Ko-fi' : 'Soutenir sur Ko-fi';
+        btn.textContent = open ? __('soutenir.fermer_ko_fi') : __('soutenir.soutenir_ko_fi');
         if (open) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
 })();

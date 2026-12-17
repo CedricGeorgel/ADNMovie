@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API_RECO_REFRESH.PHP
  * POST type=film|series
@@ -14,16 +15,16 @@ require_once __DIR__ . '/../functions/core_db.php';
 start_persistent_session();
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Non connecté']); exit;
+    echo json_encode(['success' => false, 'message' => __('commun.non_connecte')]); exit;
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    echo json_encode(['success' => false, 'message' => 'Méthode invalide']); exit;
+    echo json_encode(['success' => false, 'message' => __('sequencage.methode_invalide')]); exit;
 }
 
 $userId = $_SESSION['user_id'];
 $type   = $_POST['type'] ?? '';
 if (!in_array($type, ['film', 'series'])) {
-    echo json_encode(['success' => false, 'message' => 'Type invalide']); exit;
+    echo json_encode(['success' => false, 'message' => __('commun.type_invalide')]); exit;
 }
 
 // ── Hash ADN actuel ───────────────────────────────────────────────────────────
@@ -46,11 +47,11 @@ $adnChanged = !$last || $last['adn_hash'] !== $currentHash;
 
 if (!$cooldownOk) {
     $daysLeft = (int)ceil((strtotime($last['refreshed_at']) + 7 * 24 * 3600 - time()) / 86400);
-    echo json_encode(['success' => false, 'message' => "Cooldown actif — disponible dans {$daysLeft}j"]);
+    echo json_encode(['success' => false, 'message' => __('sequencage.cooldown_actif_disponible_dans', ['daysLeft' => $daysLeft])]);
     exit;
 }
 if (!$adnChanged) {
-    echo json_encode(['success' => false, 'message' => 'ADN inchangé depuis le dernier refresh']);
+    echo json_encode(['success' => false, 'message' => __('sequencage.adn_inchange_depuis_dernier_refresh')]);
     exit;
 }
 

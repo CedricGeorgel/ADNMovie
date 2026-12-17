@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/functions/i18n.php';
 require_once 'functions/utils.php';
 require_once 'functions/auth.php';
 require_once 'functions/rooms_logic.php';
@@ -54,16 +55,17 @@ $memberCount = count($room['members']);
 
 ?>
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= i18n_lang() ?>">
 <head>
+    <?php i18n_head(); ?>
     <meta charset="UTF-8">
-    <title><?= h($room['name']) ?> · ADN Movie</title>
+    <title><?= _h('seance.titre_onglet', ['room' => h($room['name'])]) ?></title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">
     <meta property="og:site_name" content="ADN Movie">
     <meta property="og:type" content="website">
     <meta property="og:title" content="ADN Movie">
-    <meta property="og:description" content="Découvrez vos résonances cinématographiques">
+    <meta property="og:description" content="<?= _h('commun.decouvrez_resonances') ?>">
     <meta property="og:image" content="https://adnmovie.fr/assets/Icons/Named_logo1.png">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:image" content="https://adnmovie.fr/assets/Icons/Named_logo1.png">
@@ -85,19 +87,19 @@ $memberCount = count($room['members']);
 
             <header class="session-header">
                 <div class="session-title-block" style="width:100%;">
-                    <span class="session-badge"><?= !empty($room['is_public']) ? 'Séance Publique' : 'Séance Privée' ?></span>
+                    <span class="session-badge"><?= !empty($room['is_public']) ? __('seance.seance_publique') : __('seance.seance_privee') ?></span>
                     <h1><?= h($room['name']) ?></h1>
-                    <code class="room-id-display" onclick="copyToClipboard('<?= h($roomId) ?>')">Code : <?= h($roomId) ?></code>
+                    <code class="room-id-display" onclick="copyToClipboard('<?= h($roomId) ?>')"><?= _h('seance.texte', ['roomId' => h($roomId)]) ?></code>
                     <?php if ($isHost): ?>
                     <div id="session-desc-wrap" style="margin-top:10px;width:100%;">
                         <div id="session-desc-display" onclick="sessionDescEdit()" style="font-size:0.8rem;color:var(--text-dim);cursor:pointer;min-height:1.4em;">
-                            <?= $room['description'] ? h($room['description']) : '<span style="opacity:0.4;font-style:italic;">Ajouter une description…</span>' ?>
+                            <?= $room['description'] ? h($room['description']) : ('<span style="opacity:0.4;font-style:italic;">' . _h('seance.ajouter_description') . '</span>') ?>
                         </div>
                         <div id="session-desc-edit" style="display:none;flex-direction:column;gap:8px;width:100%;">
                             <textarea id="session-desc-input" rows="3" style="width:100%;min-height:70px;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:8px;color:#fff;padding:10px;font-size:0.8rem;resize:vertical;outline:none;font-family:inherit;box-sizing:border-box;"><?= h($room['description'] ?? '') ?></textarea>
                             <div style="display:flex;gap:6px;">
-                                <button class="btn-base active" style="font-size:0.7rem;padding:6px 14px;" onclick="sessionDescSave()">Enregistrer</button>
-                                <button class="btn-base" style="font-size:0.7rem;padding:6px 14px;" onclick="sessionDescCancel()">Annuler</button>
+                                <button class="btn-base active" style="font-size:0.7rem;padding:6px 14px;" onclick="sessionDescSave()"><?= _h('commun.enregistrer') ?></button>
+                                <button class="btn-base" style="font-size:0.7rem;padding:6px 14px;" onclick="sessionDescCancel()"><?= _h('commun.annuler') ?></button>
                             </div>
                         </div>
                     </div>
@@ -107,8 +109,7 @@ $memberCount = count($room['members']);
                 </div>
                 <div class="session-members" id="memberList">
                     <span class="member-count-badge">
-                        <?= $memberCount ?> participant<?= $memberCount > 1 ? 's' : '' ?>
-                    </span>
+                        <?= _h('seance.participant', ['memberCount' => $memberCount, 'memberCount2' => $memberCount > 1 ? 's' : '']) ?>                    </span>
                     <?php foreach ($room['members'] as $mId):
                         $mUser = $allUsers[$mId] ?? null;
                         if ($mUser): renderAvatar($mUser, $mId); endif;
@@ -118,8 +119,8 @@ $memberCount = count($room['members']);
 
             <?php if ($isHost): ?>
             <div class="session-actions-top" style="margin-bottom:20px; display:flex; align-items:center; gap:10px; width:100%;">
-                <button class="btn-base active" onclick="openCreateEventModal()">Créer un évènement</button>
-                <button class="btn-base btn-manage" style="margin-left:auto;" onclick="openManageMembersModal()">Manager</button>
+                <button class="btn-base active" onclick="openCreateEventModal()"><?= _h('seance.creer_evenement') ?></button>
+                <button class="btn-base btn-manage" style="margin-left:auto;" onclick="openManageMembersModal()"><?= _h('seance.manager') ?></button>
             </div>
             <?php endif; ?>
 
@@ -131,8 +132,8 @@ $memberCount = count($room['members']);
 
             <section class="session-interaction-area">
                 <nav class="session-tabs">
-                    <button class="session-tab-btn active" data-target="vote">Scrutin</button>
-                    <button class="session-tab-btn" data-target="chat">Transmission</button>
+                    <button class="session-tab-btn active" data-target="vote"><?= _h('seance.scrutin') ?></button>
+                    <button class="session-tab-btn" data-target="chat"><?= _h('seance.transmission') ?></button>
                     <?php if (empty($room['is_public'])): ?>
                     <button class="session-tab-btn" data-target="adn">ADN</button>
                     <?php endif; ?>
@@ -142,15 +143,15 @@ $memberCount = count($room['members']);
                     <section id="section-vote" class="session-pane session-pane--vote active">
                         <div class="pane-header">
                             <div class="vote-header-content">
-                                <h2>FILMS AU VOTE</h2>
+                                <h2><?= _h('seance.films_vote') ?></h2>
 
                                 <div class="search-trigger-wrapper vote-search">
-                                    <input type="text" id="movieSearchInput" placeholder="Proposer un film..." autocomplete="off">
+                                    <input type="text" id="movieSearchInput" placeholder="<?= _h('seance.proposer_film') ?>" autocomplete="off">
                                     <div id="searchResultsOverlay" class="search-results-overlay"></div>
                                 </div>
 
                                 <div class="sort-controls">
-                                    <button class="sort-btn active" data-sort="date">RÉCENTS</button>
+                                    <button class="sort-btn active" data-sort="date"><?= _h('seance.recents') ?></button>
                                     <button class="sort-btn" data-sort="votes">VOTES</button>
                                 </div>
                             </div>
@@ -158,7 +159,7 @@ $memberCount = count($room['members']);
 
                         <div id="sessionMoviesGrid" class="movie-grid" style="padding:16px; overflow-y:auto; gap:12px;">
                             <?php if (empty($proposed)): ?>
-                                <div class="empty-state"><p>Aucun film proposé pour le moment...</p></div>
+                                <div class="empty-state"><p><?= _h('seance.aucun_film_propose_moment') ?></p></div>
                             <?php else: ?>
                                 <?php foreach (array_reverse($proposed) as $prop):
                                     $m = get_movie_smart((int)$prop['movie_id']);
@@ -179,7 +180,7 @@ $memberCount = count($room['members']);
 
                     <div class="session-right-col<?= !empty($room['is_public']) ? ' no-adn' : '' ?>">
                         <section id="section-chat" class="session-pane session-pane--chat">
-                            <div class="pane-header"><h2>Flux de communication</h2></div>
+                            <div class="pane-header"><h2><?= _h('seance.flux_communication') ?></h2></div>
                             <div id="chatMessages" class="chat-display"></div>
                             <form id="chatForm" class="chat-input-area" onsubmit="return false;" style="flex-direction:column;gap:0;">
                                 <input type="hidden" id="chatReplyToId" value="">
@@ -194,11 +195,11 @@ $memberCount = count($room['members']);
                                                    font-size:0.9rem;cursor:pointer;line-height:1;">✕</button>
                                 </div>
                                 <div style="display:flex;gap:6px;width:100%;">
-                                    <input type="text" id="chatInput" placeholder="Message… (@ mention)" autocomplete="off"
+                                    <input type="text" id="chatInput" placeholder="<?= _h('seance.message_mention') ?>" autocomplete="off"
                                            data-ac-context="session"
                                            data-ac-room="<?= h($roomId) ?>"
                                            style="flex:1;">
-                                    <button type="submit" class="btn-base active">Envoyer</button>
+                                    <button type="submit" class="btn-base active"><?= _h('commun.envoyer') ?></button>
                                 </div>
                             </form>
                         </section>
@@ -206,10 +207,10 @@ $memberCount = count($room['members']);
                         <?php if (empty($room['is_public'])): ?>
                         <div class="group-adn-widget">
                             <div class="group-adn-header">
-                                <span class="group-adn-title">ADN GROUPÉ</span>
+                                <span class="group-adn-title"><?= _h('seance.adn_groupe') ?></span>
                             </div>
                             <div class="group-adn-target group-adn-body">
-                                <p class="group-adn-loading">Calcul en cours...</p>
+                                <p class="group-adn-loading"><?= _h('seance.calcul_cours') ?></p>
                             </div>
                         </div>
                         <?php endif; ?>
@@ -218,9 +219,9 @@ $memberCount = count($room['members']);
 
                 <?php if (empty($room['is_public'])): ?>
                 <section id="section-adn" class="session-pane session-pane--adn">
-                    <div class="pane-header"><h2>ADN Groupé</h2></div>
+                    <div class="pane-header"><h2><?= _h('seance.adn_groupe_2') ?></h2></div>
                     <div class="group-adn-target group-adn-body">
-                        <p class="group-adn-loading">Calcul en cours...</p>
+                        <p class="group-adn-loading"><?= _h('seance.calcul_cours') ?></p>
                     </div>
                 </section>
                 <?php endif; ?>
@@ -256,7 +257,7 @@ $memberCount = count($room['members']);
         const data = await res.json();
         if (data.success) {
             const disp = document.getElementById('session-desc-display');
-            disp.innerHTML = val ? val.replace(/</g,'&lt;') : '<span style="opacity:0.4;font-style:italic;">Ajouter une description…</span>';
+            disp.innerHTML = val ? val.replace(/</g,'&lt;') : ('<span style="opacity:0.4;font-style:italic;">' + __('seance.ajouter_description') + '</span>');
             sessionDescCancel();
         }
     }

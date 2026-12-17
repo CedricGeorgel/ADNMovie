@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API_MOOD.PHP
  */
@@ -149,6 +150,6 @@ usort($candidates, fn($a, $b) => $b['score'] <=> $a['score']);
 
 $best = $candidates[0];
 renderMovieCard($best, [
-    'extra_label' => $best['score'] . '% MATCH',
+    'extra_label' => $best['score'] . __('commun.match'),
     'is_reco'     => true,
 ]);

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * RADAR-CHART.PHP
  * Supporte deux modes : 'radar' (spider recentré) et 'sliders' (curseurs bipolaires)
@@ -25,17 +26,19 @@ function renderRadarChart($data_commu, $data_user = null, $polarization = 0, $id
         <div class="radar-badges">
             <?php if ($has_data && $showBadge && (int)$voteCount >= 10): ?>
                 <span class="radar-badge radar-badge--polar <?= $polarization > 1.5 ? 'radar-badge--polar-high' : '' ?>">
-                    <?= $polarization > 1.5 ? '⚡ Polarisant' : '🤝 Consensus' ?>
+                    <?= $polarization > 1.5 ? __('graphiques_adn.polarisant') : __('graphiques_adn.consensus') ?>
                 </span>
             <?php endif; ?>
         </div>
 
         <div class="chart-view-toggle" id="toggle-<?= h($id) ?>">
             <button class="chart-tab active" onclick="switchChartView('<?= h($id) ?>', 'radar', this)" type="button">
-                Radar
+                <?= _h('graphiques_adn.radar') ?>
+
             </button>
             <button class="chart-tab" onclick="switchChartView('<?= h($id) ?>', 'sliders', this)" type="button">
-                Curseurs
+                <?= _h('graphiques_adn.curseurs') ?>
+
             </button>
         </div>
 
@@ -47,7 +50,7 @@ function renderRadarChart($data_commu, $data_user = null, $polarization = 0, $id
                     data-user='<?= $user_json ?>'
                     data-dna='<?= $dna_json ?>'>
             </canvas>
-            <button onclick="exportRadarToJPG('<?= h($id) ?>')" class="btn-export-chart" title="Exporter en image">
+            <button onclick="exportRadarToJPG('<?= h($id) ?>')" class="btn-export-chart" title="<?= _h('graphiques_adn.exporter_image') ?>">
                 📸
             </button>
         </div>
@@ -79,16 +82,16 @@ function renderRadarChart($data_commu, $data_user = null, $polarization = 0, $id
                             <div class="bipolar-dot bipolar-dot--commu"
                                  style="left: <?= round($commu_pct, 2) ?>%;"
                                  data-val="<?= $commu_val === null ? 'null' : $commu_val ?>"
-                                 title="Communauté : <?= $commu_val === null ? 'Non évalué' : ($commu_val >= 0 ? '+' : '') . $commu_val ?>"></div>
+                                 title="<?= _h('graphiques_adn.communaute', ['commu_val' => $commu_val === null ? __('graphiques_adn.non_evalue') : ($commu_val >= 0 ? '+' : '') . $commu_val]) ?>"></div>
                             <?php if ($user_pct !== null): ?>
                             <div class="bipolar-dot bipolar-dot--user"
                                  style="left: <?= round($user_pct, 2) ?>%;"
-                                 title="Mon analyse : <?= ($user_val >= 0 ? '+' : '') . $user_val ?>"></div>
+                                 title="<?= _h('graphiques_adn.mon_analyse', ['user_val' => ($user_val >= 0 ? '+' : '') . $user_val]) ?>"></div>
                             <?php endif; ?>
                             <?php if ($dna_pct !== null): ?>
                             <div class="bipolar-dot"
                                  style="left: <?= round($dna_pct, 2) ?>%;background:#9dffb0;box-shadow:0 0 6px #9dffb088;width:8px;height:8px;"
-                                 title="Mon ADN : <?= ($dna_val >= 0 ? '+' : '') . $dna_val ?>"></div>
+                                 title="<?= _h('graphiques_adn.mon_adn', ['dna_val' => ($dna_val >= 0 ? '+' : '') . $dna_val]) ?>"></div>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -99,23 +102,27 @@ function renderRadarChart($data_commu, $data_user = null, $polarization = 0, $id
             <div class="bipolar-legend">
                 <span class="bipolar-legend-item">
                     <span class="bipolar-legend-dot bipolar-legend-dot--commu"></span>
-                    Moyenne ADN Movie
+                    <?= _h('graphiques_adn.moyenne_adn_movie') ?>
+
                 </span>
                 <?php if ($data_user): ?>
                 <span class="bipolar-legend-item">
                     <span class="bipolar-legend-dot bipolar-legend-dot--user"></span>
-                    Mon analyse
+                    <?= _h('graphiques_adn.mon_analyse_2') ?>
+
                 </span>
                 <?php endif; ?>
                 <?php if ($data_dna): ?>
                 <span class="bipolar-legend-item">
                     <span class="bipolar-legend-dot" style="background:#9dffb0;box-shadow:0 0 5px #9dffb066;"></span>
-                    Mon ADN
+                    <?= _h('graphiques_adn.mon_adn_2') ?>
+
                 </span>
                 <?php endif; ?>
                 <span class="bipolar-legend-item bipolar-legend-item--neutral">
                     <span class="bipolar-legend-tick"></span>
-                    Neutre
+                    <?= _h('commun.neutre') ?>
+
                 </span>
             </div>
         </div>

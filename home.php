@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/functions/i18n.php';
 
 require_once 'functions/utils.php';
 require_once 'functions/api_tmdb.php';
@@ -148,16 +149,17 @@ $classics = db_fetch_all(
 }
 ?>
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= i18n_lang() ?>">
 <head>
+    <?php i18n_head(); ?>
     <meta charset="UTF-8">
-    <title>Découvrir · ADN Movie</title>
+    <title><?= _h('decouvrir.titre_onglet_decouvrir') ?></title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="/assets/Icons/Logo3.png">
     <meta property="og:site_name" content="ADN Movie">
     <meta property="og:type" content="website">
     <meta property="og:title" content="ADN Movie">
-    <meta property="og:description" content="Découvrez vos résonances cinématographiques">
+    <meta property="og:description" content="<?= _h('commun.decouvrez_resonances') ?>">
     <meta property="og:image" content="https://adnmovie.fr/assets/Icons/Named_logo1.png">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:image" content="https://adnmovie.fr/assets/Icons/Named_logo1.png">
@@ -189,7 +191,7 @@ $classics = db_fetch_all(
             <?php if (!empty($continueWatching)): ?>
             <div class="h-section" style="margin-top:0;">
                 <div class="h-section__header">
-                    <span class="h-section__label">▶ Continuer à regarder</span>
+                    <span class="h-section__label"><?= _h('decouvrir.continuer_regarder') ?></span>
                 </div>
                 <div class="h-scroll">
                     <?php foreach ($continueWatching as $item):
@@ -242,8 +244,8 @@ $classics = db_fetch_all(
                                 <div style="width:<?= $pct ?>%;height:100%;background:var(--pastel-blue);"></div>
                             </div>
                             <?php endif; ?>
-                            <button type="button" class="cw-end" aria-label="Terminer cette lecture : la retirer de « Continuer à regarder »"
-                                    title="Terminer cette lecture" data-type="<?= h($item['content_type']) ?>" data-id="<?= (int)$item['tmdb_id'] ?>">
+                            <button type="button" class="cw-end" aria-label="<?= _h('decouvrir.terminer_lecture_retirer_continuer') ?>"
+                                    title="<?= _h('decouvrir.terminer_lecture') ?>" data-type="<?= h($item['content_type']) ?>" data-id="<?= (int)$item['tmdb_id'] ?>">
                                 <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
                             </button>
                             <?php if ($item['is_next'] && !$isWaiting): ?>
@@ -254,14 +256,14 @@ $classics = db_fetch_all(
                             <?php endif; ?>
                             <?php if ($isWaiting): ?>
                             <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.5);">
-                                <span class="cw-uptodate">À jour ✓</span>
+                                <span class="cw-uptodate"><?= _h('decouvrir.a_jour') ?></span>
                             </div>
                             <?php else: ?>
                             <div class="cw-hover" aria-hidden="true">
                                 <span class="cw-play">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
                                 </span>
-                                <?php if ($pct > 0): ?><span class="cw-pct">Vu à <?= (int)$pct ?> %</span><?php endif; ?>
+                                <?php if ($pct > 0): ?><span class="cw-pct"><?= _h('decouvrir.vu_a', ['pct' => (int)$pct]) ?></span><?php endif; ?>
                             </div>
                             <?php endif; ?>
                         </div>
@@ -285,8 +287,8 @@ $classics = db_fetch_all(
             <?php if (!empty($recentSeriesEpisodes)): ?>
             <div class="h-section">
                 <div class="h-section__header">
-                    <span class="h-section__label">Nouveaux épisodes</span>
-                    <span class="h-section__count">Séries que vous suivez · 7 derniers jours</span>
+                    <span class="h-section__label"><?= _h('decouvrir.nouveaux_episodes') ?></span>
+                    <span class="h-section__count"><?= _h('decouvrir.series_suivez_7_derniers_jours') ?></span>
                 </div>
                 <div class="h-scroll">
                     <?php foreach ($recentSeriesEpisodes as $m):
@@ -308,8 +310,8 @@ $classics = db_fetch_all(
             <?php if (!empty($nowPlaying)): ?>
             <div class="h-section">
                 <div class="h-section__header">
-                    <span class="h-section__label">En ce moment au cinéma</span>
-                    <span class="h-section__count"><?= count($nowPlaying) ?> films</span>
+                    <span class="h-section__label"><?= _h('decouvrir.moment_cinema') ?></span>
+                    <span class="h-section__count"><?= _h('decouvrir.films', ['nowPlaying' => count($nowPlaying)]) ?></span>
                 </div>
                 <div class="h-scroll">
                     <?php
@@ -325,8 +327,8 @@ $classics = db_fetch_all(
             <?php if (!empty($nowAiringSeries)): ?>
             <div class="h-section">
                 <div class="h-section__header">
-                    <span class="h-section__label">Actu séries</span>
-                    <span class="h-section__count">Nouveaux épisodes des 14 derniers jours</span>
+                    <span class="h-section__label"><?= _h('decouvrir.actu_series') ?></span>
+                    <span class="h-section__count"><?= _h('decouvrir.nouveaux_episodes_14_derniers_jours') ?></span>
                 </div>
                 <div class="h-scroll">
                     <?php foreach ($nowAiringSeries as $s):
@@ -346,8 +348,8 @@ $classics = db_fetch_all(
                     <?php if (true): ?>
                         <div class="h-section">
                             <div class="h-section__header">
-                                <span class="h-section__label">Ce qui agite la communauté</span>
-                                <span class="h-section__count">Les avis polarisés sur les 30 derniers jours </span>
+                                <span class="h-section__label"><?= _h('decouvrir.agite_communaute') ?></span>
+                                <span class="h-section__count"><?= _h('decouvrir.avis_polarises_30_derniers_jours') ?> </span>
                             </div>
                             <div class="h-scroll">
                                 <?php foreach ($agitating as $m): ?>
@@ -366,8 +368,8 @@ $classics = db_fetch_all(
             <?php if (!empty($blindSpots)): ?>
             <div class="h-section">
                 <div class="h-section__header">
-                    <span class="h-section__label">Souches Instables</span>
-                    <span class="h-section__count">Un ADN fort sur peu de votes, des pépites à découvrir </span>
+                    <span class="h-section__label"><?= _h('decouvrir.souches_instables') ?></span>
+                    <span class="h-section__count"><?= _h('decouvrir.adn_fort_peu_votes_pepites_decouvrir') ?> </span>
                 </div>
                 <div class="h-scroll">
                     <?php 
@@ -388,8 +390,8 @@ $classics = db_fetch_all(
             <?php if (!empty($classics)): ?>
             <div class="h-section">
                 <div class="h-section__header">
-                    <span class="h-section__label">ADN Piliers</span>
-                    <span class="h-section__count">Un ADN fort sur beaucoup de votes, à voir absolument ! </span>
+                    <span class="h-section__label"><?= _h('decouvrir.adn_piliers') ?></span>
+                    <span class="h-section__count"><?= _h('decouvrir.adn_fort_beaucoup_votes_voir') ?> </span>
                 </div>
                 <div class="h-scroll">
                     <?php 

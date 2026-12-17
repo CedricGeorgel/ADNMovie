@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * COMPONENTS/EVENT-CARD.PHP
  */
@@ -28,7 +29,7 @@ function renderEventCard($event, $currentUserId) {
     $date     = $event['event_date'] ?? $event['date'] ?? '';
     $time     = $event['event_time'] ?? $event['time'] ?? '';
     $poster   = $event['movie_poster'] ?? '';
-    $title    = $event['movie_title']  ?? 'Séance';
+    $title    = $event['movie_title']  ?? __('evenement.seance');
     $location = $event['location']     ?? '';
     $eventId  = $event['id']           ?? '';
     ?>
@@ -52,7 +53,7 @@ function renderEventCard($event, $currentUserId) {
             </div>
 
             <div class="event-row-actions">
-                <div class="attendees-badge" title="Participants">
+                <div class="attendees-badge" title="<?= _h('evenement.participants') ?>">
                     <strong><?= $attendeeCount ?></strong> <i class="fa-solid fa-users"></i>
                 </div>
                 <div class="action-buttons">

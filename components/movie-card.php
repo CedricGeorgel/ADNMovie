@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * MOVIE-CARD.PHP - Version ADN Unifiée
  * Les tags Match et Découverte partagent désormais le même ADN visuel.
@@ -65,7 +66,8 @@ function renderMovieCard($movie, $options = []) {
             <?php if ($isReco): ?>
                 <?php if ($isExploration): ?>
                     <div style="<?= $tagStyle ?> background:var(--color-amber); color:#000;">
-                        Découverte
+                        <?= _h('commun.decouverte') ?>
+
                     </div>
                 <?php elseif ($extraLabel): ?>
                     <div style="<?= $tagStyle ?> background:var(--pastel-blue); color:#000;">
@@ -96,11 +98,11 @@ function renderMovieCard($movie, $options = []) {
             <p class="movie-meta" style="margin:0; font-size:0.7rem; color:var(--text-dim); font-weight:600;">
                 <?php if ($contentType === 'tv'): ?>
                     <?= h($movie['year'] ?? '') ?>
-                    <span style="display:inline-block; margin-left:4px; font-size:0.55rem; font-weight:900; padding:2px 6px; border-radius:20px; background:var(--pastel-blue); color:#000; text-transform:uppercase; vertical-align:middle;">Série</span>
+                    <span style="display:inline-block; margin-left:4px; font-size:0.55rem; font-weight:900; padding:2px 6px; border-radius:20px; background:var(--pastel-blue); color:#000; text-transform:uppercase; vertical-align:middle;"><?= _h('commun.serie') ?></span>
                 <?php elseif ($contentType === 'season'): ?>
-                    <span style="color:var(--text-dim);">Saison <?= (int)$seasonNumber ?></span>
+                    <span style="color:var(--text-dim);"><?= _h('commun.saison', ['seasonNumber' => (int)$seasonNumber]) ?></span>
                 <?php elseif ($contentType === 'episode'): ?>
-                    <span style="color:var(--text-dim);">Épisode <?= (int)$episodeNumber ?></span>
+                    <span style="color:var(--text-dim);"><?= _h('commun.episode', ['episodeNumber' => (int)$episodeNumber]) ?></span>
                 <?php else: ?>
                     <?= h($movie['year'] ?? '') ?>
                 <?php endif; ?>
@@ -116,7 +118,7 @@ function renderMovieCard($movie, $options = []) {
                 </button>
                 <?php if ($isHost): ?>
                 <button onclick="removeProposal('<?= h($movieId) ?>', document.body.dataset.roomId)"
-                        title="Retirer ce film"
+                        title="<?= _h('commun.retirer_film') ?>"
                         style="background:none; border:none; cursor:pointer; font-size:0.75rem; padding:0; margin-left:auto; color:rgba(255,255,255,0.25); transition:color 0.2s;"
                         onmouseover="this.style.color='var(--danger)'" 
                         onmouseout="this.style.color='rgba(255,255,255,0.25)'">

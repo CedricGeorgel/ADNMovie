@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API_IMPORT_CSV.PHP
  * Importe l'historique films depuis TMDB / Letterboxd / IMDb (CSV).
@@ -14,27 +15,27 @@ require_once __DIR__ . '/../functions/api_tmdb.php';
 require_once __DIR__ . '/../api/api_oracle.php';
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Non connecté']);
+    echo json_encode(['success' => false, 'message' => __('commun.non_connecte')]);
     exit;
 }
 
 $userId = $_SESSION['user_id'];
 
 if (empty($_FILES['csv']['tmp_name'])) {
-    echo json_encode(['success' => false, 'message' => 'Aucun fichier reçu']);
+    echo json_encode(['success' => false, 'message' => __('profil.aucun_fichier_recu')]);
     exit;
 }
 
 $handle = fopen($_FILES['csv']['tmp_name'], 'r');
 if (!$handle) {
-    echo json_encode(['success' => false, 'message' => 'Impossible de lire le fichier']);
+    echo json_encode(['success' => false, 'message' => __('profil.impossible_lire_fichier')]);
     exit;
 }
 
 // ── Détection du format ───────────────────────────────────────────────────────
 $rawHeaders = fgetcsv($handle);
 if (!$rawHeaders) {
-    echo json_encode(['success' => false, 'message' => 'Fichier CSV vide ou invalide']);
+    echo json_encode(['success' => false, 'message' => __('profil.fichier_csv_vide_invalide')]);
     exit;
 }
 $headers      = array_map('trim', $rawHeaders);

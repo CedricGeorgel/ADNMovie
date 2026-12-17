@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API_GROUP_ADN.PHP
  * Calcule l'ADN groupé des membres d'une session et trouve les films les plus proches.
@@ -14,7 +15,7 @@ require_once __DIR__ . '/../functions/rooms_logic.php';
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Non connecté']);
+    echo json_encode(['success' => false, 'message' => __('commun.non_connecte')]);
     exit;
 }
 
@@ -28,12 +29,12 @@ if (!$roomId) {
 
 $room = get_room($roomId);
 if (!$room) {
-    echo json_encode(['success' => false, 'message' => 'Séance introuvable']);
+    echo json_encode(['success' => false, 'message' => __('seance.seance_introuvable')]);
     exit;
 }
 
 if (!in_array($userId, $room['members'])) {
-    echo json_encode(['success' => false, 'message' => 'Accès refusé']);
+    echo json_encode(['success' => false, 'message' => __('commun.acces_refuse')]);
     exit;
 }
 
@@ -69,7 +70,7 @@ if ($membersWithAdn === 0) {
     echo json_encode([
         'success'  => true,
         'no_data'  => true,
-        'message'  => 'Aucun spécimen n\'a encore noté de films.',
+        'message'  => __('seance.aucun_specimen_encore_note_films'),
     ]);
     exit;
 }

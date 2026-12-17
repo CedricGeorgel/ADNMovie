@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API_CW_DISMISS.PHP
  * Termine une lecture « Continuer à regarder » : la carte (film ou série entière) disparaît
@@ -15,15 +16,15 @@ header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
     http_response_code(401);
-    exit(json_encode(['success' => false, 'message' => 'Non connecté']));
+    exit(json_encode(['success' => false, 'message' => __('commun.non_connecte')]));
 }
 if (!has_vip_access()) {
     http_response_code(403);
-    exit(json_encode(['success' => false, 'message' => 'Réservé aux VIP']));
+    exit(json_encode(['success' => false, 'message' => __('messages_serveur.reserve_vip')]));
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
-    exit(json_encode(['success' => false, 'message' => 'Méthode non supportée']));
+    exit(json_encode(['success' => false, 'message' => __('messages_serveur.methode_non_supportee')]));
 }
 
 $data   = json_decode(file_get_contents('php://input'), true);
@@ -31,7 +32,7 @@ $type   = ($data['type'] ?? '') === 'tv' ? 'tv' : 'movie';
 $tmdbId = (int)($data['tmdb_id'] ?? 0);
 if ($tmdbId <= 0) {
     http_response_code(400);
-    exit(json_encode(['success' => false, 'message' => 'Identifiant manquant']));
+    exit(json_encode(['success' => false, 'message' => __('messages_serveur.identifiant_manquant')]));
 }
 
 try {

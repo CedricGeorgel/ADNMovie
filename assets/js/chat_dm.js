@@ -44,7 +44,7 @@
                 }
                 if (wasAtBottom) scrollToBottom(true);
             } else if (lastId === 0 && loadingState && loadingState.parentNode) {
-                loadingState.textContent = 'Aucun message. Dites bonjour !';
+                loadingState.textContent = __('messages.aucun_message_dites_bonjour');
             }
         } catch (_) {}
         pollTimer = setTimeout(poll, POLL_MS);

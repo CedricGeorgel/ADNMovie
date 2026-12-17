@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API_SIGNAL.PHP
  * Signale un contenu (commentaire, liste/critique, film, série) aux modérateurs.
@@ -17,7 +18,7 @@ require_once __DIR__ . '/../functions/notifications_logic.php';
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Non connecté']); exit;
+    echo json_encode(['success' => false, 'message' => __('commun.non_connecte')]); exit;
 }
 
 $userId     = $_SESSION['user_id'];
@@ -27,7 +28,7 @@ $reason     = $_POST['reason'] ?? 'other';
 
 // L'ajout de 'tv', 'season', et 'episode' débloque la situation
 if (!in_array($entityType, ['comment', 'content', 'movie', 'tv', 'season', 'episode'], true) || !$entityId) {
-    echo json_encode(['success' => false, 'message' => 'Données invalides']); exit;
+    echo json_encode(['success' => false, 'message' => __('commun.donnees_invalides')]); exit;
 }
 
 if (!in_array($reason, ['inappropriate', 'spam', 'wrong_info', 'other'], true)) {
@@ -35,16 +36,16 @@ if (!in_array($reason, ['inappropriate', 'spam', 'wrong_info', 'other'], true)) 
 }
 
 $reasonLabels = [
-    'inappropriate' => 'Contenu inapproprié / offensant',
-    'spam'          => 'Spam ou hors-sujet',
-    'wrong_info'    => 'Informations incorrectes',
-    'other'         => 'Autre',
+    'inappropriate' => __('signalement.contenu_inapproprie_offensant'),
+    'spam'          => __('signalement.spam_hors_sujet'),
+    'wrong_info'    => __('signalement.informations_incorrectes'),
+    'other'         => __('signalement.autre'),
 ];
 
 $user = db_fetch_one('SELECT username FROM users WHERE id = ?', [$userId]);
-$username = $user['username'] ?? 'Opérateur';
+$username = $user['username'] ?? __('signalement.operateur');
 
-$title = "[Signal] " . ($reasonLabels[$reason] ?? 'Autre') . " — {$entityType} #{$entityId}";
+$title = "[Signal] " . ($reasonLabels[$reason] ?? __('signalement.autre')) . " — {$entityType} #{$entityId}";
 $desc  = "Signalé par {$username} (user_id: {$userId})\nType: {$entityType}\nID: {$entityId}\nRaison: " . ($reasonLabels[$reason] ?? $reason);
 
 try {
@@ -61,5 +62,5 @@ try {
 
 } catch (Exception $e) {
     error_log('api_signal error: ' . $e->getMessage());
-    echo json_encode(['success' => false, 'message' => 'Erreur serveur']);
+    echo json_encode(['success' => false, 'message' => __('signalement.erreur_serveur')]);
 }

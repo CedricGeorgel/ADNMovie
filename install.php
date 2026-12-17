@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/functions/i18n.php';
 require_once 'functions/utils.php';
 require_once 'components/header.php';
 require_once 'components/nav.php';
@@ -19,8 +20,9 @@ $tab = in_array($_GET['tab'] ?? '', ['ios', 'android', 'desktop'])
        : $defaultTab;
 ?>
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= i18n_lang() ?>">
 <head>
+    <?php i18n_head(); ?>
     <meta charset="UTF-8">
     <title>Installation · ADN Movie</title>
     <link rel="icon" href="/assets/Icons/Logo2.ico" type="image/x-icon">

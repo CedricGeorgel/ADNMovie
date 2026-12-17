@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API/API_PUSH_SUBSCRIBE.PHP
  * POST  { endpoint, keys: { p256dh, auth } }  → sauvegarde la subscription.
@@ -14,7 +15,7 @@ header('Content-Type: application/json');
 $userId = $_SESSION['user_id'] ?? null;
 if (!$userId) {
     http_response_code(401);
-    echo json_encode(['ok' => false, 'error' => 'Non connecté']);
+    echo json_encode(['ok' => false, 'error' => __('commun.non_connecte')]);
     exit;
 }
 

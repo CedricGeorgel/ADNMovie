@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 require_once 'auth_helpers.php';
 start_persistent_session();
 header('Content-Type: application/json');
@@ -6,7 +7,7 @@ require_once __DIR__ . '/../config/settings.php';
 require_once __DIR__ . '/../functions/core_db.php';
 
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(['success' => false, 'message' => 'Non connecté']);
+    echo json_encode(['success' => false, 'message' => __('commun.non_connecte')]);
     exit;
 }
 
@@ -55,5 +56,5 @@ switch ($type) {
         break;
 
     default:
-        echo json_encode(['success' => false, 'message' => 'Type invalide']);
+        echo json_encode(['success' => false, 'message' => __('commun.type_invalide')]);
 }

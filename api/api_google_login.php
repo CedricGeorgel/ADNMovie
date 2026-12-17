@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 require_once __DIR__ . '/../config/settings.php';
 require_once __DIR__ . '/../functions/core_db.php';
 require_once __DIR__ . '/auth_helpers.php';
@@ -38,7 +39,7 @@ curl_close($ch);
 
 if (!isset($tokenData['access_token'])) {
     error_log('Echec token Google : ' . json_encode($tokenData));
-    die("Connexion Google impossible. Veuillez réessayer dans un instant.");
+    die(__('connexion.connexion_google_impossible_veuillez'));
 }
 
 $ch = curl_init('https://www.googleapis.com/oauth2/v3/userinfo');
@@ -51,7 +52,7 @@ $googleUser = json_decode(curl_exec($ch), true);
 curl_close($ch);
 
 if (!isset($googleUser['sub'])) {
-    die("Echec profil Google.");
+    die(__('connexion.echec_profil_google'));
 }
 
 $uid      = 'google_' . $googleUser['sub'];
@@ -65,7 +66,7 @@ try {
     $wasInactive = upsert_user($uid, $username, $email, $local_avatar_path, 'google');
 } catch (Exception $e) {
     error_log('Erreur BDD login Google : ' . $e->getMessage());
-    die("Connexion impossible. Veuillez réessayer dans un instant.");
+    die(__('connexion.connexion_impossible_veuillez'));
 }
 
 session_regenerate_id(true); // anti session-fixation

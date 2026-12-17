@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/i18n.php';
 /**
  * CORE_DB.PHP - Fonctions d'accès à la base de données
  */

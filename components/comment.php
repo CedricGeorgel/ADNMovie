@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * COMPONENTS/COMMENT.PHP
  * Composant réutilisable pour les sections de commentaires.
@@ -114,7 +115,7 @@ function formatCommentContent(string $rawContent): string {
 
 function renderCommentItem(array $com, bool $isAdmin = false, bool $isLoggedIn = false): void {
     $mockUser = [
-        'username' => $com['username'] ?? 'Anonyme',
+        'username' => $com['username'] ?? __('commun.anonyme'),
         'avatar'   => $com['avatar']   ?? 'assets/default-avatar.png',
     ];
 
@@ -147,7 +148,8 @@ function renderCommentItem(array $com, bool $isAdmin = false, bool $isLoggedIn =
                     <?php if (!$isReply): ?>
                     <button onclick="replyToComment(<?= (int)$com['id'] ?>, '<?= h(addslashes($mockUser['username'])) ?>')"
                             class="comment-reply-btn">
-                        Répondre
+                        <?= _h('commun.repondre') ?>
+
                     </button>
                     <?php endif; ?>
 
@@ -179,7 +181,8 @@ function renderCommentSection(string $refId, ?array $currentUser, ?string $curre
          style="margin-top:60px; border-top:1px dashed var(--border); padding-top:30px;">
 
         <h3 style="font-size:0.8rem; letter-spacing:2px; color:var(--text-dim); margin-bottom:25px;">
-            ARCHIVES DE PENSÉES
+            <?= _h('commentaires.archives_pensees') ?>
+
         </h3>
 
         <?php if ($currentUser): ?>
@@ -204,7 +207,7 @@ function renderCommentSection(string $refId, ?array $currentUser, ?string $curre
                                    font-size:0.85rem; cursor:pointer; line-height:1;">✕</button>
                 </div>
 
-                <textarea id="commentInput" placeholder="Partagez votre analyse… (!# film, !## archive, @ mention)"
+                <textarea id="commentInput" placeholder="<?= _h('commentaires.partagez_analyse_film_archive') ?>"
                           data-ac-context="fiche"
                           data-ac-ref="<?= h($refId) ?>"
                           style="width:100%; min-height:80px; padding:15px;
@@ -214,7 +217,8 @@ function renderCommentSection(string $refId, ?array $currentUser, ?string $curre
 
                 <button type="submit" class="btn-base active"
                         style="align-self:flex-end; padding:10px 25px;">
-                    Transmettre
+                    <?= _h('commentaires.transmettre') ?>
+
                 </button>
             </div>
         </form>
@@ -235,7 +239,7 @@ function renderCommentSection(string $refId, ?array $currentUser, ?string $curre
 function renderContentCommentSection(int $contentId, ?array $currentUser, ?string $currentUserId): void {
     ?>
     <div id="contentCommentsSection" style="margin-top:60px;border-top:1px dashed var(--border);padding-top:30px;">
-        <h3 style="font-size:0.8rem;letter-spacing:2px;color:var(--text-dim);margin-bottom:25px;">RÉACTIONS</h3>
+        <h3 style="font-size:0.8rem;letter-spacing:2px;color:var(--text-dim);margin-bottom:25px;"><?= _h('commentaires.reactions') ?></h3>
 
         <?php if ($currentUser): ?>
         <div style="display:flex;gap:15px;margin-bottom:40px;">
@@ -250,7 +254,7 @@ function renderContentCommentSection(int $contentId, ?array $currentUser, ?strin
                     <button type="button" onclick="ccCancelReply()"
                             style="background:none;border:none;color:var(--text-dim);font-size:0.85rem;cursor:pointer;">✕</button>
                 </div>
-                <textarea id="ccInput" placeholder="Partagez votre réaction… (!# film, !## archive, @ mention)"
+                <textarea id="ccInput" placeholder="<?= _h('commentaires.partagez_reaction_film_archive') ?>"
                           data-ac-context="archive"
                           data-ac-ref="<?= (int)$contentId ?>"
                           style="width:100%;min-height:80px;padding:15px;
@@ -258,7 +262,7 @@ function renderContentCommentSection(int $contentId, ?array $currentUser, ?strin
                                  border-radius:12px;color:white;font-family:inherit;
                                  resize:vertical;outline:none;"></textarea>
                 <button onclick="ccPost()" class="btn-base active"
-                        style="align-self:flex-end;padding:10px 25px;">Transmettre</button>
+                        style="align-self:flex-end;padding:10px 25px;"><?= _h('commentaires.transmettre') ?></button>
             </div>
         </div>
         <?php endif; ?>
@@ -266,7 +270,8 @@ function renderContentCommentSection(int $contentId, ?array $currentUser, ?strin
         <div id="ccList"></div>
         <button id="ccLoadMore" onclick="ccLoad()" class="btn-base"
                 style="display:none;width:100%;margin-top:20px;font-size:0.7rem;">
-            Charger plus
+            <?= _h('commentaires.charger_plus') ?>
+
         </button>
     </div>
     <script src="assets/js/comment-autocomplete.js" defer></script>

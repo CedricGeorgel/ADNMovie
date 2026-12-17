@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 require_once __DIR__ . '/../config/features.php';
 require_feature('dm');
 /**
@@ -18,7 +19,7 @@ require_once __DIR__ . '/../functions/utils.php';
 
 $userId = $_SESSION['user_id'] ?? null;
 if (!$userId) {
-    echo json_encode(['success' => false, 'messages' => [], 'error' => 'Non connecté']);
+    echo json_encode(['success' => false, 'messages' => [], 'error' => __('commun.non_connecte')]);
     exit;
 }
 

@@ -21,18 +21,18 @@ async function renderPreview() {
     const box  = document.getElementById('previewContent');
 
     if (!body.trim()) {
-        box.innerHTML = '<span style="color:var(--text-dim);font-style:italic;font-size:0.8rem;">Rien à afficher.</span>';
+        box.innerHTML = ('<span style="color:var(--text-dim);font-style:italic;font-size:0.8rem;">' + __('archive_edition.rien_afficher') + '</span>');
         previewDirty = false;
         return;
     }
 
-    box.innerHTML = '<span style="color:var(--text-dim);font-style:italic;font-size:0.8rem;">Rendu en cours…</span>';
+    box.innerHTML = ('<span style="color:var(--text-dim);font-style:italic;font-size:0.8rem;">' + __('archive_edition.rendu_cours') + '</span>');
 
     const fd = new FormData();
     fd.append('body', body);
     const res  = await fetch('api/api_preview_md.php', { method: 'POST', body: fd });
     const data = await res.json();
-    box.innerHTML = data.html || '<span style="color:var(--text-dim);font-style:italic;">Vide.</span>';
+    box.innerHTML = data.html || ('<span style="color:var(--text-dim);font-style:italic;">' + __('archive_edition.vide') + '</span>');
     previewDirty = false;
 }
 
@@ -88,9 +88,9 @@ function addItem(movieId, title, poster, year) {
         <div class="item-poster"><img alt="" src="${poster}" onerror="this.src='assets/default-avatar.png'"></div>
         <div class="item-info">
             <div class="item-title">${escHtml(title)} <span style="color:var(--text-dim);font-weight:400;">${escHtml(year)}</span></div>
-            <textarea class="item-note-input" rows="2" placeholder="Commentaire optionnel…"></textarea>
+            <textarea class="item-note-input" rows="2" placeholder="${__('archive_edition.commentaire_optionnel')}"></textarea>
         </div>
-        <button class="item-remove" onclick="removeItem(this)" title="Retirer">✕</button>`;
+        <button class="item-remove" onclick="removeItem(this)" title="${__('commun.retirer')}">✕</button>`;
     list.appendChild(row);
     rerank();
 }
@@ -106,7 +106,7 @@ function rerank() {
 async function saveContent() {
     const title = document.getElementById('inputTitle').value.trim();
     const type  = document.getElementById('selectedType').value;
-    if (!title) { showError('Le titre est obligatoire.'); return; }
+    if (!title) { showError(__('archive_edition.titre_obligatoire')); return; }
 
     const items = [];
     document.querySelectorAll('#itemsList .item-row').forEach((row, i) => {
@@ -130,7 +130,7 @@ async function saveContent() {
     if (data.success) {
         window.location.href = 'content.php?slug=' + encodeURIComponent(data.slug);
     } else {
-        showError(data.message || 'Erreur lors de la sauvegarde.');
+        showError(data.message || __('archive_edition.erreur_lors_sauvegarde'));
     }
 }
 

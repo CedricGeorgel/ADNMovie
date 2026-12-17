@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/i18n.php';
 /**
  * CONTINUE_WATCHING.PHP
  * Enregistrement de la progression de visionnage et construction de "Continuer à regarder".
@@ -26,12 +27,12 @@ function cw_done_sql(string $a): string {
  */
 function cw_next_episode_label(?string $airDate): string {
     $ts = $airDate ? strtotime($airDate) : false;
-    if (!$ts) return 'Prochain épisode à venir';
+    if (!$ts) return __('decouvrir.prochain_episode_venir');
     $today = strtotime('today');
-    if ($ts <= $today) return 'Prochain épisode imminent';
-    if ($ts === strtotime('tomorrow')) return 'Prochain épisode demain';
-    $months = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-    $label  = 'Prochain épisode le ' . (int)date('j', $ts) . ' ' . $months[(int)date('n', $ts) - 1];
+    if ($ts <= $today) return __('decouvrir.prochain_episode_imminent');
+    if ($ts === strtotime('tomorrow')) return __('decouvrir.prochain_episode_demain');
+    $months = ['janv.', __('decouvrir.fevr'), 'mars', 'avr.', 'mai', 'juin', 'juil.', __('decouvrir.aout'), 'sept.', 'oct.', 'nov.', __('decouvrir.dec')];
+    $label  = __('decouvrir.prochain_episode') . (int)date('j', $ts) . ' ' . $months[(int)date('n', $ts) - 1];
     if (date('Y', $ts) !== date('Y', $today)) $label .= ' ' . date('Y', $ts);
     return $label;
 }

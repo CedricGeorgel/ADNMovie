@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../functions/i18n.php';
 /**
  * API_FRIENDS.PHP
  * Gestion des demandes d'amis.
@@ -16,7 +17,7 @@ require_once __DIR__ . '/../functions/friends_logic.php';
 
 $userId = $_SESSION['user_id'] ?? null;
 if (!$userId) {
-    echo json_encode(['ok' => false, 'status' => 'none', 'error' => 'Non connecté']);
+    echo json_encode(['ok' => false, 'status' => 'none', 'error' => __('commun.non_connecte')]);
     exit;
 }
 
@@ -24,14 +25,14 @@ $action   = trim($_POST['action']   ?? '');
 $targetId = trim($_POST['target_id'] ?? '');
 
 if (!$action || !$targetId || $targetId === $userId) {
-    echo json_encode(['ok' => false, 'status' => 'none', 'error' => 'Paramètres invalides']);
+    echo json_encode(['ok' => false, 'status' => 'none', 'error' => __('commun.parametres_invalides')]);
     exit;
 }
 
 // Vérifie que l'utilisateur cible existe
 $targetUser = db_fetch_one('SELECT id, username FROM users WHERE id = ?', [$targetId]);
 if (!$targetUser) {
-    echo json_encode(['ok' => false, 'status' => 'none', 'error' => 'Utilisateur introuvable']);
+    echo json_encode(['ok' => false, 'status' => 'none', 'error' => __('communaute.utilisateur_introuvable')]);
     exit;
 }
 
@@ -72,7 +73,7 @@ switch ($action) {
         break;
 
     default:
-        echo json_encode(['ok' => false, 'status' => 'none', 'error' => 'Action inconnue']);
+        echo json_encode(['ok' => false, 'status' => 'none', 'error' => __('commun.action_inconnue')]);
         exit;
 }
 

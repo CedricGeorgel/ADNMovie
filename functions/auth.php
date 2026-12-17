@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/i18n.php';
 /**
  * AUTH.PHP
  */
@@ -19,9 +20,9 @@ function check_auth(): void {
     ?><!DOCTYPE html><html lang="fr"><head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Reconnexion…</title>
+    <title><?= _h('commun.reconnexion') ?></title>
     <style>html,body{margin:0;background:#0a0a0a;display:flex;align-items:center;justify-content:center;height:100vh;color:#444;font-family:monospace;font-size:0.75rem;letter-spacing:1px;}</style>
-    </head><body><span>reconnexion…</span>
+    </head><body><span><?= _h('commun.reconnexion_2') ?></span>
     <script>
     (async function() {
         try {
