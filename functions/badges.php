@@ -17,6 +17,10 @@ const DEFAULT_PROFILE_DESCRIPTION = "Spécimen trouvé dans une salle sombre de 
  */
 const BADGE_PERFECT_RESONANCE_SCORE = 0.9875;
 
+/** Traits ADN : goût moyen à atteindre sur un critère (échelle −10 / +10), et nombre de notes de ce critère. */
+const BADGE_DNA_THRESHOLD = 6.0;
+const BADGE_DNA_MIN_NOTES = 10;
+
 /** Paliers de volume : nombre d'analyses => clé du badge. */
 const BADGE_VOLUME_LEVELS = [1 => 'VOL_1', 25 => 'VOL_25', 50 => 'VOL_50', 100 => 'VOL_100', 150 => 'VOL_150', 200 => 'VOL_200'];
 
@@ -129,69 +133,70 @@ function get_badge_library(): array {
         ],
 
         // ── ADN : TRAITS DE CARACTÈRE ─────────────────────────────────────────────────
-        'DNA_COMPLEX_HIGH' => [
+        // Clés DNA_<critère>_POS / _NEG : POS = pôle +10 du critère dans criteria.php (ex. Prévisible), NEG = pôle −10.
+        'DNA_COMPLEXITE_POS' => [
             'label' => 'Chercheur de Sens', 'color' => '#ff00ff',
-            'description' => "Obsession pour les structures complexes. Le sujet ne s'épanouit que lorsque son cerveau frôle la surchauffe.\nComplexité ≥ 9 (après 5 analyses)."
+            'description' => "Obsession pour les structures complexes. Le sujet ne s'épanouit que lorsque son cerveau frôle la surchauffe.\nComplexité ≥ 6 sur au moins 10 notes de ce critère (films et séries)."
         ],
-        'DNA_COMPLEX_LOW' => [
+        'DNA_COMPLEXITE_NEG' => [
             'label' => 'Esprit Linéaire', 'color' => '#a7c7e7',
-            'description' => "Besoin de séquences simples. Toute ambiguïté narrative est traitée comme une toxine par votre organisme.\nComplexité ≤ −9 (après 5 analyses)."
+            'description' => "Besoin de séquences simples. Toute ambiguïté narrative est traitée comme une toxine par votre organisme.\nComplexité ≤ −6 sur au moins 10 notes de ce critère (films et séries)."
         ],
-        'DNA_REAL_HIGH' => [
-            'label' => 'Ancrage Terrestre', 'color' => '#E8C07A',
-            'description' => "Besoin vital de réalisme. Votre système refuse catégoriquement de quitter le plan physique.\nAncrage dans le réel ≥ 9 (après 5 analyses)."
-        ],
-        'DNA_REAL_LOW' => [
-            'label' => 'Vibreur de l\'Étrange', 'color' => '#B8A7E7',
-            'description' => "Tolérance maximale aux anomalies. La gravité est pour vous une variable facultative.\nAncrage dans le réel ≤ −9 (après 5 analyses)."
-        ],
-        'DNA_FEAR_HIGH' => [
-            'label' => 'Somnambule', 'color' => '#ff4d4d',
-            'description' => "Addiction aux stimuli anxiogènes. Vos glandes surrénales semblent produire du cortisol en continu.\nMalaise ≥ 9 (après 5 analyses)."
-        ],
-        'DNA_FEAR_LOW' => [
-            'label' => 'Zone de Confort', 'color' => '#9dffb0',
-            'description' => "Instinct de préservation. Évitement strict de tout pic d'adrénaline pour maintenir un pouls stable.\nMalaise ≤ −9 (après 5 analyses)."
-        ],
-        'DNA_ADV_HIGH' => [
-            'label' => 'Explorateur Orbital', 'color' => '#ffd700',
-            'description' => "Besoin d'expansion constant. Le sujet ne supporte pas le confinement et cherche sans cesse de nouveaux horizons.\nDépaysement ≥ 9 (après 5 analyses)."
-        ],
-        'DNA_ADV_LOW' => [
-            'label' => 'Gardien du Sas', 'color' => '#c0c0c0',
-            'description' => "Sédentarité sécuritaire. L'organisme juge tout changement d'environnement comme une menace potentielle.\nDépaysement ≤ −9 (après 5 analyses)."
-        ],
-        'ADRENALINE' => [
-            'label' => 'Adrénaline Junkie', 'color' => '#ff4500',
-            'description' => "Dépendance aux rythmes cardiaques élevés. Votre métabolisme réclame des doses massives de tension.\nDynamique ≥ 9 (après 5 analyses)."
-        ],
-        'DNA_PACE_LOW' => [
-            'label' => 'Chrono-Dilatateur', 'color' => '#a7c7e7',
-            'description' => "Appréciation des cycles lents. Le sujet observe le temps s'écouler.\nDynamique ≤ −9 (après 5 analyses)."
-        ],
-        'DNA_SUSP_HIGH' => [
-            'label' => 'Chasseur d\'Entropie', 'color' => '#B8A7E7',
-            'description' => "Instinct de traqueur. Le sujet est fasciné par l'incertitude et la résolution de mystères complexes.\nPrévisibilité ≤ −9 (après 5 analyses)."
-        ],
-        'DNA_SUSP_LOW' => [
+        'DNA_PREVISIBILITE_POS' => [
             'label' => 'Algorithme Stable', 'color' => '#E8C07A',
-            'description' => "Besoin de prédictibilité. Tout imprévu est ressenti comme une erreur de codage génétique.\nPrévisibilité ≥ 9 (après 5 analyses)."
+            'description' => "Besoin de prédictibilité. Tout imprévu est ressenti comme une erreur de codage génétique.\nPrévisibilité ≥ 6 sur au moins 10 notes de ce critère (films et séries)."
         ],
-        'ESTHETE' => [
-            'label' => 'Esthète Radical', 'color' => '#40e0d0',
-            'description' => "Hypertrophie du nerf optique. Le sujet pardonne toute carence narrative si la beauté du plan sature sa rétine.\nStylisation ≥ 9 (après 5 analyses)."
+        'DNA_PREVISIBILITE_NEG' => [
+            'label' => 'Chasseur d\'Entropie', 'color' => '#B8A7E7',
+            'description' => "Instinct de traqueur. Le sujet est fasciné par l'incertitude et la résolution de mystères complexes.\nPrévisibilité ≤ −6 sur au moins 10 notes de ce critère (films et séries)."
         ],
-        'DNA_AES_LOW' => [
-            'label' => 'Puriste du Code', 'color' => '#c0c0c0',
-            'description' => "Rejet de l'artifice. Seule la structure brute et la lumière naturelle parviennent à stimuler vos récepteurs.\nStylisation ≤ −9 (après 5 analyses)."
-        ],
-        'DNA_FEEL_HIGH' => [
+        'DNA_INTENSITE_POS' => [
             'label' => 'Émetteur Empathique', 'color' => '#ff6b6b',
-            'description' => "Surcharge émotionnelle chronique. Vous absorbez la douleur et la joie des autres comme une éponge biologique.\nCharge émotionnelle ≥ 9 (après 5 analyses)."
+            'description' => "Surcharge émotionnelle chronique. Vous absorbez la douleur et la joie des autres comme une éponge biologique.\nCharge émotionnelle ≥ 6 sur au moins 10 notes de ce critère (films et séries)."
         ],
-        'DNA_FEEL_LOW' => [
+        'DNA_INTENSITE_NEG' => [
             'label' => 'Cœur de Silicium', 'color' => '#a7c7e7',
-            'description' => "Isolation thermique parfaite. Votre système limbique semble être protégé par une couche de métal froid.\nCharge émotionnelle ≤ −9 (après 5 analyses)."
+            'description' => "Isolation thermique parfaite. Votre système limbique semble être protégé par une couche de métal froid.\nCharge émotionnelle ≤ −6 sur au moins 10 notes de ce critère (films et séries)."
+        ],
+        'DNA_MALAISE_POS' => [
+            'label' => 'Cobaye de l\'Angoisse', 'color' => '#ff4d4d',
+            'description' => "Addiction aux stimuli anxiogènes. Vos glandes surrénales semblent produire du cortisol en continu.\nMalaise ≥ 6 sur au moins 10 notes de ce critère (films et séries)."
+        ],
+        'DNA_MALAISE_NEG' => [
+            'label' => 'Zone de Confort', 'color' => '#9dffb0',
+            'description' => "Instinct de préservation. Évitement strict de tout pic d'adrénaline pour maintenir un pouls stable.\nMalaise ≤ −6 sur au moins 10 notes de ce critère (films et séries)."
+        ],
+        'DNA_STYLISATION_POS' => [
+            'label' => 'Esthète Radical', 'color' => '#40e0d0',
+            'description' => "Hypertrophie du nerf optique. Le sujet pardonne toute carence narrative si la beauté du plan sature sa rétine.\nStylisation ≥ 6 sur au moins 10 notes de ce critère (films et séries)."
+        ],
+        'DNA_STYLISATION_NEG' => [
+            'label' => 'Puriste du Code', 'color' => '#c0c0c0',
+            'description' => "Rejet de l'artifice. Seule la structure brute et la lumière naturelle parviennent à stimuler vos récepteurs.\nStylisation ≤ −6 sur au moins 10 notes de ce critère (films et séries)."
+        ],
+        'DNA_DYNAMIQUE_POS' => [
+            'label' => 'Accro à l\'Adrénaline', 'color' => '#ff4500',
+            'description' => "Dépendance aux rythmes cardiaques élevés. Votre métabolisme réclame des doses massives de tension.\nDynamique ≥ 6 sur au moins 10 notes de ce critère (films et séries)."
+        ],
+        'DNA_DYNAMIQUE_NEG' => [
+            'label' => 'Chrono-Dilatateur', 'color' => '#a7c7e7',
+            'description' => "Appréciation des cycles lents. Le sujet observe le temps s'écouler.\nDynamique ≤ −6 sur au moins 10 notes de ce critère (films et séries)."
+        ],
+        'DNA_DEPAYSEMENT_POS' => [
+            'label' => 'Explorateur Orbital', 'color' => '#ffd700',
+            'description' => "Besoin d'expansion constant. Le sujet ne supporte pas le confinement et cherche sans cesse de nouveaux horizons.\nDépaysement ≥ 6 sur au moins 10 notes de ce critère (films et séries)."
+        ],
+        'DNA_DEPAYSEMENT_NEG' => [
+            'label' => 'Gardien du Sas', 'color' => '#c0c0c0',
+            'description' => "Sédentarité sécuritaire. L'organisme juge tout changement d'environnement comme une menace potentielle.\nDépaysement ≤ −6 sur au moins 10 notes de ce critère (films et séries)."
+        ],
+        'DNA_COHERENCE_POS' => [
+            'label' => 'Ancrage Terrestre', 'color' => '#E8C07A',
+            'description' => "Besoin vital de réalisme. Votre système refuse catégoriquement de quitter le plan physique.\nAncrage dans le réel ≥ 6 sur au moins 10 notes de ce critère (films et séries)."
+        ],
+        'DNA_COHERENCE_NEG' => [
+            'label' => 'Vibreur de l\'Étrange', 'color' => '#B8A7E7',
+            'description' => "Tolérance maximale aux anomalies. La gravité est pour vous une variable facultative.\nAncrage dans le réel ≤ −6 sur au moins 10 notes de ce critère (films et séries)."
         ],
 
         // ── ANOMALIES (SECRET) ────────────────────────────────────────────────────────
@@ -309,6 +314,40 @@ function award_stowaway_badges(): int {
         error_log('award_stowaway_badges : ' . $e->getMessage());
         return 0;
     }
+}
+
+/**
+ * Badges de traits ADN que le membre mérite aujourd'hui.
+ * Pour chaque critère, son goût combine ADN films (user_dna) et ADN séries (user_series_dna),
+ * chacun pesé par son nombre de notes. Il faut au moins BADGE_DNA_MIN_NOTES notes de ce critère
+ * et un goût moyen ≥ +BADGE_DNA_THRESHOLD (badge _POS) ou ≤ −BADGE_DNA_THRESHOLD (badge _NEG).
+ * Les critères sont lus dans la liste des badges (clés DNA_<CRITÈRE>_POS).
+ *
+ * @return string[]  clés des badges
+ */
+function badge_dna_traits(string $userId): array {
+    $sum = [];   // critère => somme des moyennes × nombre de notes
+    $cnt = [];   // critère => nombre de notes
+    foreach (['user_dna', 'user_series_dna'] as $table) {
+        foreach (db_fetch_all("SELECT criterio, avg_score, vote_count FROM {$table} WHERE user_id = ?", [$userId]) as $row) {
+            $n = (int)$row['vote_count'];
+            if ($n <= 0) continue;
+            $c = $row['criterio'];
+            $sum[$c] = ($sum[$c] ?? 0) + (float)$row['avg_score'] * $n;
+            $cnt[$c] = ($cnt[$c] ?? 0) + $n;
+        }
+    }
+
+    $badges = [];
+    foreach (array_keys(get_badge_library()) as $badgeId) {
+        if (!preg_match('/^DNA_([A-Z]+)_POS$/', $badgeId, $m)) continue;
+        $c = strtolower($m[1]);
+        if (($cnt[$c] ?? 0) < BADGE_DNA_MIN_NOTES) continue;
+        $taste = $sum[$c] / $cnt[$c];
+        if ($taste >=  BADGE_DNA_THRESHOLD) $badges[] = "DNA_{$m[1]}_POS";
+        if ($taste <= -BADGE_DNA_THRESHOLD) $badges[] = "DNA_{$m[1]}_NEG";
+    }
+    return $badges;
 }
 
 /**
@@ -489,28 +528,8 @@ function check_and_award_badges(string $userId): array {
         }
     }
 
-    // ── ADN : TRAITS DE CARACTÈRE (+9 / -9) ───────────────────────────────────
-    if ($totalAnalyses >= 5) {
-        $dnaRows = db_fetch_all('SELECT criterio, avg_score FROM user_dna WHERE user_id = ?', [$userId]);
-        $dna = array_column($dnaRows, 'avg_score', 'criterio');
-
-        // Chaque critère actuel (functions/criteria.php) : un badge à chaque extrémité.
-        // Le score du membre est son GOÛT : +9 = il adore la borne « positive », −9 = la borne « négative ».
-        $trait = function (string $key, ?string $badgeHigh, ?string $badgeLow) use ($dna, $award): void {
-            $v = (float)($dna[$key] ?? 0);
-            if ($badgeHigh !== null && $v >= 9)  $award($badgeHigh);
-            if ($badgeLow  !== null && $v <= -9) $award($badgeLow);
-        };
-
-        $trait('complexite',    'DNA_COMPLEX_HIGH', 'DNA_COMPLEX_LOW');  // Complexe / Limpide
-        $trait('coherence',     'DNA_REAL_HIGH',    'DNA_REAL_LOW');     // Ancré dans le réel / Hors du réel
-        $trait('malaise',       'DNA_FEAR_HIGH',    'DNA_FEAR_LOW');     // Dérangeant / Réconfortant
-        $trait('depaysement',   'DNA_ADV_HIGH',     'DNA_ADV_LOW');      // Dépaysant / Familier
-        $trait('dynamique',     'ADRENALINE',       'DNA_PACE_LOW');     // Haletant / Contemplatif
-        $trait('previsibilite', 'DNA_SUSP_LOW',     'DNA_SUSP_HIGH');    // Prévisible / Imprévisible (sens inversé : Algorithme Stable aime le prévisible)
-        $trait('intensite',     'DNA_FEEL_HIGH',    'DNA_FEEL_LOW');     // Bouleversant / Distant
-        $trait('stylisation',   'ESTHETE',          'DNA_AES_LOW');      // Très stylisé / Brut, naturaliste
-    }
+    // ── ADN : TRAITS DE CARACTÈRE ─────────────────────────────────────────────
+    foreach (badge_dna_traits($userId) as $badgeId) $award($badgeId);
 
     return $newBadges;
 }
