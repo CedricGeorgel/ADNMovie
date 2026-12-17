@@ -7,6 +7,7 @@ require_once 'functions/utils.php';
 require_once 'config/settings.php';
 require_once 'functions/core_db.php';
 require_once 'functions/badges.php';
+require_once 'functions/kofi.php';
 require_once 'components/header.php';
 require_once 'components/nav.php';
 require_once 'components/footer.php';
@@ -18,6 +19,8 @@ require_role('admin');
 
 $currentUser  = get_user_by_id($_SESSION['user_id']);
 $bannerConfig = get_site_banner_config();
+$kofiPayments = kofi_recent(15);
+$kofiLabels   = ['pseudo' => 'pseudo', 'email' => 'e-mail', 'ambigu' => 'plusieurs pseudos', 'aucun' => 'non reconnu'];
 
 $cronLogPath = 'config/cron_status.json';
 $cronHistory = [];
@@ -187,6 +190,32 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
                             <textarea id="pb-body" class="admin-select" placeholder="Message…" maxlength="200" style="width:100%;flex:1;resize:none;"></textarea>
                             <button class="btn-base active" style="width:100%;margin-top:auto;" onclick="pushBroadcast()">Envoyer à tous</button>
                         </div>
+                    </div>
+
+                    <div class="widget">
+                        <div class="widget-title">Soutiens Ko-fi</div>
+                        <p style="font-size:0.72rem;color:var(--text-dim);margin-bottom:12px;">Un paiement qui désigne un membre (pseudo dans le message, ou même e-mail) le rend Symbiote. Sinon, retrouve le membre plus haut et clique sur « Rendre Symbiote ».</p>
+                        <?php if (!$kofiPayments): ?>
+                        <p style="font-size:0.75rem;color:var(--text-dim);">Aucun paiement reçu pour l'instant.</p>
+                        <?php else: ?>
+                        <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto;">
+                            <?php foreach ($kofiPayments as $k): $ok = !empty($k['user_id']); ?>
+                            <li style="padding:8px 10px;border-radius:8px;background:var(--card-bg);border:1px solid <?= $ok ? 'rgba(240,194,127,0.35)' : 'var(--border)' ?>;font-size:0.72rem;">
+                                <div style="display:flex;justify-content:space-between;gap:8px;">
+                                    <strong><?= h($k['from_name'] ?: 'Anonyme') ?></strong>
+                                    <span style="color:var(--text-dim);white-space:nowrap;"><?= h($k['amount'] . ' ' . $k['currency']) ?>, <?= h(date('d/m/Y', strtotime($k['created_at']))) ?></span>
+                                </div>
+                                <?php if (trim((string)$k['message']) !== ''): ?>
+                                <div style="color:var(--text-dim);margin-top:3px;word-break:break-word;">« <?= h(mb_strimwidth($k['message'], 0, 160, '…')) ?> »</div>
+                                <?php endif; ?>
+                                <div style="margin-top:4px;color:<?= $ok ? '#f0c27f' : 'var(--text-dim)' ?>;">
+                                    <?php if ($ok): ?>Symbiote : <a href="adn.php?id=<?= urlencode($k['user_id']) ?>" target="_blank" rel="noopener" style="color:inherit;"><?= h($k['username'] ?? $k['user_id']) ?></a> (<?= h($kofiLabels[$k['matched_by']] ?? $k['matched_by']) ?>)
+                                    <?php else: ?><?= h(ucfirst($kofiLabels[$k['matched_by']] ?? 'non reconnu')) ?><?php endif; ?>
+                                </div>
+                            </li>
+                            <?php endforeach; ?>
+                        </ul>
+                        <?php endif; ?>
                     </div>
 
                     <div class="widget" id="ntWidget">
