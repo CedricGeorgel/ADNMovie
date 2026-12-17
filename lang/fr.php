@@ -146,6 +146,7 @@ return [
         'role_requis' => 'Rôle requis :', // functions/auth_role_helper.php:72
         'soutient_projet' => 'Soutient le projet', // functions/auth_role_helper.php:121
         'symbiote' => 'Symbiote', // functions/auth_role_helper.php:121
+        'specimen' => 'Spécimen', // functions/auth_role_helper.php (badge de rôle)
     ],
 
     // ====================================================================================================
@@ -1160,6 +1161,7 @@ Note : ', // fiche.php:351
         'modifier_evenement' => 'Modifier l\'évènement', // event.php:229
         'heure' => 'Heure', // event.php:234
         'lieu_lien' => 'Lieu / Lien', // event.php:235
+        'a_heure' => 'à', // event.php:172
         'participants' => 'Participants', // components/event-card.php:55
         'id_evenement_manquant' => 'ID événement manquant.', // api/api_export_cal.php:15
         'evenement_introuvable' => 'Événement introuvable.', // api/api_export_cal.php:25
@@ -1583,6 +1585,9 @@ Code de corruption.', // functions/badges.php:209
         'art_6_limitation_responsabilite' => 'Art. 6 — Limitation de responsabilité', // legal.php:101
         'adn_movie_service_fourni_etat' => 'ADN Movie est un service fourni en l\'état, sans garantie de disponibilité permanente. Cédric Georgel ne saurait être tenu responsable :', // legal.php:102
         'services_tiers_accessibles_via' => 'des services tiers accessibles via le service (Discord, Google, TMDB).', // legal.php:107
+        'interruptions_dysfonctionnements' => 'des interruptions ou dysfonctionnements du service ;', // legal.php:109
+        'dommages_directs_indirects' => 'des dommages directs ou indirects résultant de l\'utilisation ou de l\'impossibilité d\'utiliser le service ;', // legal.php:110
+        'contenus_publies_utilisateurs' => 'des contenus publiés par les utilisateurs ;', // legal.php:111
         'art_8_suspension_suppression_compte' => 'Art. 8 — Suspension et suppression de compte', // legal.php:112
         'pouvez_demander_suppression_compte' => 'Vous pouvez demander la suppression de votre compte à tout moment en contactant {a}{email}{/a}. La suppression entraîne l\'anonymisation de vos données personnelles (votre pseudo et votre email sont effacés, vos contributions deviennent anonymes).', // legal.php:113
         'adn_movie_reserve_droit_suspendre' => 'ADN Movie se réserve le droit de suspendre ou supprimer tout compte en cas de violation des présentes CGU, sans préavis.', // legal.php:114
@@ -1722,10 +1727,12 @@ Code de corruption.', // functions/badges.php:209
         'mots_passe_non_stockes' => 'Mots de passe non stockés (authentification déléguée à Discord et Google).', // legal.php:313
         'dossier_sessions_php_isole' => 'Dossier de sessions PHP isolé du répertoire web public.', // legal.php:314
         'journalisation_tentatives_acces' => 'Journalisation des tentatives d\'accès anormales.', // legal.php:315
+        'cookies_session_flags' => 'Cookies de session avec flags <code>HttpOnly</code>, <code>Secure</code> et <code>SameSite=Lax</code>.', // legal.php:315
         'aucun_systeme_infaillible_cas' => 'Aucun système n\'est infaillible. En cas de violation de données susceptible d\'engendrer un risque pour vos droits et libertés, vous en serez informé dans les meilleurs délais.', // legal.php:317
         'gestion_cookies' => 'Gestion des Cookies', // legal.php:327
         'art_1_cookie' => 'Art. 1 — Qu\'est-ce qu\'un cookie ?', // legal.php:331
         'cookie_petit_fichier_texte_depose' => 'Un cookie est un petit fichier texte déposé sur votre navigateur lors de votre visite sur un site. Il permet au site de mémoriser des informations sur votre session (connexion, préférences, etc.).', // legal.php:332
+        'reglementation_applicable_article_82' => 'La réglementation applicable est l\'article 82 de la loi Informatique et Libertés (transposant la directive ePrivacy) et les {a}recommandations de la CNIL{/a}.', // legal.php:336
         'art_2_cookies_utilises_adn_movie' => 'Art. 2 — Cookies utilisés par ADN Movie', // legal.php:337
         'actuellement' => 'Actuellement', // legal.php:339
         'adn_movie_utilise_seul_cookie' => 'ADN Movie n\'utilise <strong>qu\'un seul cookie</strong>, strictement nécessaire au fonctionnement du service. Aucun cookie tiers, aucun cookie publicitaire, aucun traceur analytique.', // legal.php:339
@@ -1735,6 +1742,7 @@ Code de corruption.', // functions/badges.php:209
         'maintenir_connexion_entre_pages' => 'Maintenir votre connexion entre les pages. Sans ce cookie, vous seriez déconnecté à chaque navigation.', // legal.php:356
         'non_exempte' => 'Non — exempté', // legal.php:357
         'cookie_exempte_consentement_sens' => 'Ce cookie est <strong>exempté de consentement</strong> au sens de l\'article 82 de la loi Informatique et Libertés et des recommandations CNIL, car il est strictement nécessaire à la fourniture du service que vous avez expressément demandé.', // legal.php:361
+        'caracteristiques_techniques_cookie' => 'Caractéristiques techniques : le cookie est protégé par les attributs <code>HttpOnly</code> (inaccessible au JavaScript), <code>Secure</code> (transmis uniquement en HTTPS en production) et <code>SameSite=Lax</code> (protection contre les attaques CSRF).', // legal.php:365
         'art_3_gestion_cookie_session' => 'Art. 3 — Gestion de votre cookie de session', // legal.php:366
         'pouvez_tout_moment_supprimer_cookie' => 'Vous pouvez à tout moment supprimer le cookie de session depuis les paramètres de votre navigateur :', // legal.php:367
         'chrome_parametres_confidentialite' => '<strong>Chrome :</strong> Paramètres → Confidentialité et sécurité → Cookies et autres données de site → Afficher tous les cookies', // legal.php:369

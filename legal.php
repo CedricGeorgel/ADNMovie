@@ -106,9 +106,9 @@ $email       = LEGAL_CONTACT_EMAIL;
                 <h2><?= _h('mentions_legales.art_6_limitation_responsabilite') ?></h2>
                 <p><?= _h('mentions_legales.adn_movie_service_fourni_etat') ?></p>
                 <ul>
-                    <li>des interruptions ou dysfonctionnements du service ;</li>
-                    <li>des dommages directs ou indirects résultant de l'utilisation ou de l'impossibilité d'utiliser le service ;</li>
-                    <li>des contenus publiés par les utilisateurs ;</li>
+                    <li><?= _h('mentions_legales.interruptions_dysfonctionnements') ?></li>
+                    <li><?= _h('mentions_legales.dommages_directs_indirects') ?></li>
+                    <li><?= _h('mentions_legales.contenus_publies_utilisateurs') ?></li>
                     <li><?= _h('mentions_legales.services_tiers_accessibles_via') ?></li>
                 </ul>
             </div>
@@ -312,7 +312,7 @@ $email       = LEGAL_CONTACT_EMAIL;
                 <p><?= _h('mentions_legales.mesures_securite_mises_place') ?></p>
                 <ul>
                     <li><?= _h('mentions_legales.connexions_chiffrees_https_tls') ?></li>
-                    <li>Cookies de session avec flags <code>HttpOnly</code>, <code>Secure</code> et <code>SameSite=Lax</code>.</li>
+                    <li><?= __('mentions_legales.cookies_session_flags') ?></li>
                     <li><?= _h('mentions_legales.mots_passe_non_stockes') ?></li>
                     <li><?= _h('mentions_legales.dossier_sessions_php_isole') ?></li>
                     <li><?= _h('mentions_legales.journalisation_tentatives_acces') ?></li>
@@ -333,7 +333,7 @@ $email       = LEGAL_CONTACT_EMAIL;
             <div class="legal-article">
                 <h2><?= _h('mentions_legales.art_1_cookie') ?></h2>
                 <p><?= _h('mentions_legales.cookie_petit_fichier_texte_depose') ?></p>
-                <p>La réglementation applicable est l'article 82 de la loi Informatique et Libertés (transposant la directive ePrivacy) et les <a href="https://www.cnil.fr/fr/cookies-et-traceurs-que-dit-la-loi" class="legal-link" target="_blank" rel="noopener">recommandations de la CNIL</a>.</p>
+                <p><?= _h('mentions_legales.reglementation_applicable_article_82', ['a' => '<a href="https://www.cnil.fr/fr/cookies-et-traceurs-que-dit-la-loi" class="legal-link" target="_blank" rel="noopener">', '/a' => '</a>']) ?></p>
             </div>
 
             <div class="legal-article">
@@ -362,7 +362,7 @@ $email       = LEGAL_CONTACT_EMAIL;
                     </tbody>
                 </table>
                 <p><?= __('mentions_legales.cookie_exempte_consentement_sens') ?></p>
-                <p>Caractéristiques techniques : le cookie est protégé par les attributs <code>HttpOnly</code> (inaccessible au JavaScript), <code>Secure</code> (transmis uniquement en HTTPS en production) et <code>SameSite=Lax</code> (protection contre les attaques CSRF).</p>
+                <p><?= __('mentions_legales.caracteristiques_techniques_cookie') ?></p>
             </div>
 
             <div class="legal-article">

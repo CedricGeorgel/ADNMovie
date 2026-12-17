@@ -166,6 +166,7 @@ function renderFooter() {
                     */ ?>
                     <a class="footer-no_hover" href="soutenir.php"><?= _h('pied_de_page.soutenir_projet') ?></a>
                     <a class="footer-no_hover" href="report.php"><?= _h('pied_de_page.envoyer_ticket') ?></a>
+                    <?= i18n_switch_link() ?>
                 </div>
             </div>
         </div>

@@ -97,7 +97,7 @@ function invalidate_role_cache(): void {
 function render_role_badge(string $role): string {
     $cfg = ROLE_CONFIG[$role] ?? ROLE_CONFIG['user'];
     return '<span style="background:' . $cfg['bg'] . ';color:' . $cfg['color'] . ';border:1px solid ' . $cfg['border'] . ';padding:4px 10px;border-radius:6px;font-size:0.65rem;font-weight:800;text-transform:uppercase;letter-spacing:1px;">'
-         . htmlspecialchars($cfg['label'])
+         . htmlspecialchars(['user' => __('commun.specimen'), 'moderator' => __('commun.moderateur'), 'admin' => __('commun.administrateur'), 'superadmin' => __('commun.administrateur')][$role] ?? $cfg['label'])
          . '</span>';
 }
 

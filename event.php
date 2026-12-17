@@ -114,7 +114,7 @@ $baseUrl       = 'https://adnmovie.fr';
 $ogTitle       = $event['movie_title'] ?? __('evenement.evenement');
 $ogDescription = __('evenement.projection_de') . ($event['movie_title'] ?? '') . ' le '
     . date('d/m/Y', strtotime($event['event_date']))
-    . ' à ' . ($event['event_time'] ?? '') . '.';
+    . ' ' . __('evenement.a_heure') . ' ' . ($event['event_time'] ?? '') . '.';
 if (!empty($event['location'])) {
     $ogDescription .= __('evenement.lieu') . $event['location'];
 }
@@ -169,7 +169,7 @@ $pageTitle  = htmlspecialchars($ogTitle, ENT_QUOTES, 'UTF-8') . __('commun.titre
                             <div class="event-hero-text">
                                 <span class="session-badge"><?= _h('evenement.projection') ?></span>
                                 <h1><?= h($event['movie_title'] ?? __('evenement.seance')) ?></h1>
-                                <p style="color:var(--pastel-blue);font-weight:800;"><?= $event['event_date'] ? date('d/m/Y', strtotime($event['event_date'])) : '' ?> à <?= h($event['event_time'] ?? '') ?></p>
+                                <p style="color:var(--pastel-blue);font-weight:800;"><?= $event['event_date'] ? date('d/m/Y', strtotime($event['event_date'])) : '' ?> <?= _h('evenement.a_heure') ?> <?= h($event['event_time'] ?? '') ?></p>
                             </div>
                         </div>
                     </div>

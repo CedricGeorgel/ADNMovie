@@ -89,4 +89,20 @@ function i18n_head(): void {
     echo '<script src="/api/i18n.php?l=' . i18n_lang() . '&amp;v=' . i18n_version() . '"></script>';
 }
 
+/** Adresse de la page courante dans une autre langue (?lang=xx, le reste de l'adresse est gardé). */
+function i18n_switch_url(string $lang): string {
+    $uri = $_SERVER['REQUEST_URI'] ?? '/';
+    $path = strtok($uri, '?');
+    parse_str((string)parse_url($uri, PHP_URL_QUERY), $q);
+    $q['lang'] = $lang;
+    return $path . '?' . http_build_query($q);
+}
+
+/** Lien vers l'autre langue (pied de page) : « English » en français, « Français » en anglais. */
+function i18n_switch_link(): string {
+    $to = i18n_lang() === 'en' ? 'fr' : 'en';
+    $label = $to === 'en' ? 'English' : 'Français';
+    return '<a class="footer-no_hover" href="' . htmlspecialchars(i18n_switch_url($to), ENT_QUOTES) . '" hreflang="' . $to . '" lang="' . $to . '">' . $label . '</a>';
+}
+
 i18n_lang();   // pose le cookie tôt, avant toute sortie, si ?lang= est demandé
