@@ -185,7 +185,7 @@ $typeColor = match($content['type']) { 'list' => 'var(--pastel-blue)', 'guide' =
         <?php endif; ?>
 
         <!-- ═══ COMMENTAIRES ═══ -->
-        <?php if (feature_enabled('comments')) renderContentCommentSection((int)$content['id'], $currentUser, $currentUserId); ?>
+        <?php if (feature_enabled('content_comments')) renderContentCommentSection((int)$content['id'], $currentUser, $currentUserId); ?>
 
     </main>
 </div>

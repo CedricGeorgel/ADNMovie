@@ -9,9 +9,12 @@
  * Fichier public, sans secret : peut être commité.
  */
 
-// Commentaires sous les films, séries, saisons, épisodes et contenus.
+// Commentaires sous les fiches : films, séries, saisons, épisodes.
 // (La suppression d'un commentaire existant par la modération reste possible.)
-const FEATURE_COMMENTS = false;
+const FEATURE_COMMENTS = true;
+
+// Commentaires sous les contenus de la communauté (Archives), à retravailler avant de les rouvrir.
+const FEATURE_CONTENT_COMMENTS = false;
 
 // Chat des séances de groupe.
 const FEATURE_CHAT = false;
@@ -20,12 +23,13 @@ const FEATURE_CHAT = false;
 const FEATURE_DM = false;
 
 /**
- * Indique si une fonctionnalité est active : 'comments' | 'chat' | 'dm'.
+ * Indique si une fonctionnalité est active : 'comments' | 'content_comments' | 'chat' | 'dm'.
  * Une clé inconnue est considérée comme désactivée (comportement sûr).
  */
 function feature_enabled(string $name): bool {
     switch ($name) {
-        case 'comments': return FEATURE_COMMENTS;
+        case 'comments':         return FEATURE_COMMENTS;
+        case 'content_comments': return FEATURE_CONTENT_COMMENTS;
         case 'chat':     return FEATURE_CHAT;
         case 'dm':       return FEATURE_DM;
         default:         return false;

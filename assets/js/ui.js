@@ -230,7 +230,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const res  = await fetch(`api/api_comments.php?movie_id=${encodeURIComponent(movieId)}`);
                 const data = await res.json();
                 if (!data.success || !data.comments.length) {
-                    commentsList.innerHTML = '<p style="color:var(--text-dim);font-size:0.8rem;font-style:italic;">Aucune analyse enregistrée.</p>';
+                    // dossier vierge : on invite à ouvrir le fil plutôt que d'afficher un vide
+                    commentsList.innerHTML = commentForm
+                        ? '<p style="color:var(--text-dim);font-size:0.8rem;font-style:italic;">Le dossier est encore vierge. Votre analyse sera la première.</p>'
+                        : '<p style="color:var(--text-dim);font-size:0.8rem;font-style:italic;">Le dossier est encore vierge. Connectez-vous pour y déposer la première analyse.</p>';
                     return;
                 }
                 const tree = _buildCommentTree(data.comments);
