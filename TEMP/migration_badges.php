@@ -2,7 +2,7 @@
 /**
  * TEMP/migration_badges.php — Remet les badges en ordre après le tri de décembre 2026.
  * À exécuter UNE SEULE FOIS, après la mise en ligne, puis à supprimer
- * (avec le bloc <Files "migration_badges.php"> de TEMP/.htaccess).
+ * (avec le bloc <FilesMatch "^migration_badges..."> de TEMP/.htaccess).
  *
  * CE QUE FAIT LE SCRIPT :
  *  1. Paliers de volume : renomme les anciennes clés (NOVICE → VOL_1, ARCHIVIST → VOL_50,
