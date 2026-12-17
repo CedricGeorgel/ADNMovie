@@ -1911,7 +1911,7 @@ body.konami-mode img {
 
 /* ── ADN / User (partagé) ── */
 .user-badges-section { display:grid !important;grid-template-columns:repeat(3, 1fr) !important;gap:10px;align-content:start; }
-.badge-item { position:relative;cursor:help;padding:12px 8px !important;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:12px;display:flex;flex-direction:column !important;align-items:center;text-align:center;gap:8px !important;transition:0.2s; }
+.badge-item { position:relative;cursor:help;padding:12px 8px !important;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:12px;display:flex;flex-direction:column !important;align-items:center;justify-content:center;text-align:center;gap:8px !important;transition:0.2s; }
 .badge-item:hover { border-color:var(--pastel-blue);transform:translateY(-2px);background:rgba(255,255,255,0.05); }
 .badge-name { display:block;line-height:1.2; }
 .hero-split-container { display:flex;background:var(--card-bg);border:1px solid var(--border);border-radius:20px;padding:30px;gap:30px;margin-top:32px;margin-bottom:40px;flex-wrap:wrap; }
