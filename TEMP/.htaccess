@@ -5,16 +5,3 @@ Require all denied
 <IfModule !mod_authz_core.c>
 Deny from all
 </IfModule>
-
-# Exception temporaire : simulation des niveaux de séquence, ouvrable dans le navigateur (le script vérifie le rôle admin).
-# Les deux formes : le site redirige /x.php vers /x, et l'accès est vérifié AVANT que /x redevienne x.php.
-# À SUPPRIMER avec TEMP/calcul_niveaux.php une fois les seuils fixés.
-<FilesMatch "^calcul_niveaux(\.php)?$">
-    <IfModule mod_authz_core.c>
-        Require all granted
-    </IfModule>
-    <IfModule !mod_authz_core.c>
-        Order allow,deny
-        Allow from all
-    </IfModule>
-</FilesMatch>
