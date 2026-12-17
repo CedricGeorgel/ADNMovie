@@ -59,6 +59,7 @@ const SEQ_RULES = [
 const SEQ_REF_NOTES = 10;
 
 /** Niveau qui débloque chaque mutagène (code FAMILLE-NN du laboratoire). */
+// Aurum (AU-01 Catalyseur, AU-02 Fixateur, AU-03 Hybridation) : réservés aux Symbiotes, sans niveau.
 const SEQ_UNLOCKS = [
     'EX-01' => 1, 'AX-03' => 1, 'AX-04' => 1,   // Phénotype, Silenceur, Mutation spontanée
     'FL-04' => 2, 'FL-03' => 2,                 // Souche B, Dose courte
@@ -66,7 +67,7 @@ const SEQ_UNLOCKS = [
     'GN-01' => 4, 'GN-03' => 4,                 // Négatif, Greffe de genre
     'LN-02' => 5, 'FL-05' => 5,                 // Clonage, Entropie
     'AX-01' => 6,                               // Surexpression (le badge de trait choisit toujours l'axe et le sens)
-    'LN-01' => 7, 'FL-06' => 7,                 // Hybridation, Polarité (les badges ouvrent toujours chaque mode)
+    'FL-06' => 7,                               // Polarité (les badges ouvrent toujours chaque mode)
     'FL-02' => 8, 'GN-04' => 8,                 // Empreinte d'auteur, Rétromutation
     'EX-02' => 9,                               // Pigment
     'GN-02' => 10,                              // Génome de synthèse

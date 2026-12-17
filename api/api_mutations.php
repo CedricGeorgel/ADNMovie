@@ -9,6 +9,7 @@
  *   apply                                 applique les côtés prêts pour 24 h
  *   purge     media                       purge CAS9 (trois doses posées)
  *   phenotype badge (ou null)             titre sous le pseudo
+ *   side      media, on                   effets secondaires de cet ADN, activés ou coupés
  * Tout est vérifié côté serveur : niveau, badges, ports ouverts, délais.
  */
 require_once 'auth_helpers.php';
@@ -36,6 +37,7 @@ try {
             case 'reset':     mut_reset($userId); break;
             case 'apply':     if (!mut_apply($userId)) $error = 'Rien à appliquer pour le moment.'; break;
             case 'purge':     $error = mut_purge($userId, $media); break;
+            case 'side':      $error = mut_set_side_effects($userId, $media, !empty($d['on'])); break;
             case 'phenotype': $error = mut_set_phenotype($userId, isset($d['badge']) && $d['badge'] !== '' ? (string)$d['badge'] : null); break;
             default:          $error = 'Action inconnue.';
         }

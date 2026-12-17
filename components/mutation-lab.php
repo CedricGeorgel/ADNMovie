@@ -83,6 +83,13 @@ function renderMutationLab(string $userId): void {
                                 <span class="mut-mono mut-integrity-val">100 %</span>
                             </div>
                         </div>
+                        <div class="mut-sidefx" role="group" aria-labelledby="mutSidefxLabel" title="Les mutagènes forts ont une contrepartie. Coupez-la côté séries ou côté films, avant d'appliquer.">
+                            <span class="mut-label" id="mutSidefxLabel">Effets secondaires</span>
+                            <div class="mut-chips">
+                                <button type="button" class="mut-chip" data-media="serie" aria-pressed="true">Séries</button>
+                                <button type="button" class="mut-chip" data-media="film" aria-pressed="true">Films</button>
+                            </div>
+                        </div>
                         <button type="button" class="mut-btn mut-btn--ghost" id="mutReset" disabled title="Retire tous les mutagènes. Votre ADN réel ne bouge pas, le délai de 24 h continue.">
                             <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M2.2 2.2v3h3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
                             Réinitialiser

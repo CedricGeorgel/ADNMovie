@@ -124,6 +124,8 @@
 
 .mut-status-right { display: flex; align-items: center; gap: 18px; }
 .mut-integrity { width: 230px; display: grid; gap: 5px; }
+.mut-sidefx { display: grid; gap: 6px; }
+.mut-sidefx .mut-chip[aria-pressed="false"] { text-decoration: line-through; opacity: 0.7; }
 .mut-integrity-row { display: grid; grid-template-columns: 44px 1fr 38px; align-items: center; gap: 8px; }
 .mut-integrity-name { font-size: 0.58rem; color: var(--text-dim); }
 .mut-integrity-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
@@ -581,6 +583,7 @@ body.mut-dragging, body.mut-dragging * { cursor: grabbing !important; user-selec
 .mut-item-name { font-size: 0.74rem; font-weight: 800; color: var(--text-main); }
 .mut-item.is-locked .mut-item-name { color: var(--text-dim); }
 .mut-item-effect { font-size: 0.6rem; color: var(--text-dim); line-height: 1.35; margin-top: 2px; }
+.mut-item-side { display: block; font-size: 0.58rem; color: var(--mut-neg); opacity: 0.85; margin-top: 3px; }
 .mut-item-state { font: 700 0.52rem/1 var(--mut-mono); letter-spacing: 1px; text-transform: uppercase; color: var(--text-dim); white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
 .mut-item-state.is-active { color: var(--mut-pos); }
 .mut-item-state.is-active::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; animation: mut-pulse 1.4s infinite; }
@@ -698,7 +701,7 @@ body.mut-dragging, body.mut-dragging * { cursor: grabbing !important; user-selec
     .mut-dna { height: 320px; }
     .mut-port { height: 82px; }
     .mut-track { grid-template-columns: 92px minmax(0, 1fr) 46px; gap: 8px; }
-    .mut-status-right { width: 100%; justify-content: space-between; }
+    .mut-status-right { width: 100%; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
     .mut-integrity { flex: 1; }
     .mut-footer { grid-template-columns: minmax(0, 1fr); }
     .mut-config-body { padding-left: 12px; }

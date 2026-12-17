@@ -23,9 +23,10 @@
  * v10 : users.is_symbiote, statut des membres qui soutiennent le projet (soutenir.php), séparé du rôle
  *      VIP : points de séquence ×2, port doré et mutagènes Aurum, badge Symbiote.
  *      Parrainage (functions/referral.php) : users.ref_code (code du lien partagé) et users.referred_by.
+ * v11 : user_mutations.side_effects, effets secondaires des mutagènes coupés ou non par le membre (par ADN).
  */
 
-const SCHEMA_BOOTSTRAP_VERSION = 10;
+const SCHEMA_BOOTSTRAP_VERSION = 11;
 
 function schema_bootstrap_once(): void {
     static $done = false;
@@ -209,6 +210,8 @@ function schema_bootstrap_once(): void {
     // Parrainage (v10) : code du lien partagé, et parrain du compte
     $addColumn('users', 'ref_code', 'VARCHAR(16) NULL DEFAULT NULL');
     $addColumn('users', 'referred_by', 'VARCHAR(64) NULL DEFAULT NULL');
+    // Laboratoire (v11) : effets secondaires activés (1) ou coupés (0), par ADN
+    $addColumn('user_mutations', 'side_effects', 'TINYINT(1) NOT NULL DEFAULT 1');
     foreach (['uk_users_ref_code' => 'ADD UNIQUE KEY uk_users_ref_code (ref_code)',
               'idx_users_referred_by' => 'ADD KEY idx_users_referred_by (referred_by)'] as $key => $ddl) {
         try {

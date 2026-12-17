@@ -71,6 +71,24 @@ function reco_neighbours(string $userId): array {
 }
 
 /**
+ * Voisins tels qu'ils étaient à une date (Rétromutation, mutagène GN-04) : notes antérieures seulement,
+ * purge comprise (revenir en arrière, c'est aussi revenir avant la purge).
+ */
+function reco_neighbours_until(string $userId, string $until): array {
+    $pool = reco_pool_index();
+    $out  = [];
+    foreach (db_fetch_all('SELECT movie_id, like_score FROM ratings WHERE user_id = ? AND like_score IS NOT NULL AND rated_at <= ?', [$userId, $until]) as $r) {
+        $item = $pool['movie:' . (int)$r['movie_id']] ?? null;
+        if ($item) $out[] = $item + ['like' => (int)$r['like_score']];
+    }
+    foreach (db_fetch_all('SELECT series_id, like_score FROM series_ratings WHERE user_id = ? AND like_score IS NOT NULL AND rated_at <= ?', [$userId, $until]) as $r) {
+        $item = $pool['tv:' . (int)$r['series_id']] ?? null;
+        if ($item) $out[] = $item + ['like' => (int)$r['like_score']];
+    }
+    return reco_relative_likes($out);
+}
+
+/**
  * Combien de notes du spécimen décrivent chaque critère (films + séries) : [criterio => n], 0 si jamais décrit.
  * Sert au déverrouillage (les 8 critères doivent avoir été décrits au moins une fois).
  */
@@ -178,7 +196,7 @@ function _reco_select(string $userId, string $type, int $limit, ?array $onlyKeys
     $candidates = array_filter(reco_pool_index(), fn($c) => $keep($c) && ($onlyKeys === null || isset($onlyKeys[$c['key']])));
 
     // Mutation active : voisins transformés (AX, GN) et candidats filtrés (FL) avant le calcul
-    $mx = ['explore_factor' => 1.0, 'serie_b' => 1, 'synthetic' => false, 'silenced' => []];
+    $mx = ['explore_factor' => 1.0, 'serie_b' => 1, 'synthetic' => false, 'silenced' => [], 'dampened' => [], 'author' => null];
     if ($muts) [$neighbours, $candidates, $mx] = mut_apply_to_engine($userId, $type, $muts, $neighbours, $candidates, reco_pool_index());
     if (empty($neighbours)) return [];
 
@@ -192,6 +210,10 @@ function _reco_select(string $userId, string $type, int $limit, ?array $onlyKeys
         $opt['weights'][$axis] = 0.0;
         unset($opt['taste_model'][$axis]);
     }
+    foreach ($mx['dampened'] ?? [] as $axis) {   // effet secondaire de l'Allèle miroir : l'axe lié compte moitié moins
+        if (isset($opt['weights'][$axis])) $opt['weights'][$axis] *= 0.5;
+        if (isset($opt['taste_model'][$axis])) $opt['taste_model'][$axis] *= 0.5;
+    }
     $sameType = array_filter($neighbours, fn($n) => ($n['type'] ?? 'movie') === $type);
     // Plafond par genre calibré sur ce qu'il aime DANS CE TYPE ; sans assez de notes de ce type, pas de plafond
     if (count($sameType) >= RECO_EXPLORE_MIN_TYPE_NOTES) $opt['genre_caps'] = reco_genre_caps($sameType, $limit);
@@ -199,16 +221,31 @@ function _reco_select(string $userId, string $type, int $limit, ?array $onlyKeys
     $scored  = reco_score_candidates($candidates, $neighbours, $opt);   // un seul passage sur le catalogue
     $main    = reco_rank_scored($scored, $limit, $opt);
     $best    = $main[0]['reco']['score'] ?? 0.0;
+    // Empreinte d'auteur (mutagène FL-02) : ses films non vus prennent des places, ceux qui résonnent le plus
+    // d'abord ; elles passent avant l'exploration et la série B
+    $author = [];
+    if (!empty($mx['author'])) {
+        $isHis = fn($c) => sim_normalize_people($c['people'] ?? null) === $mx['author']['who'];
+        $want  = $mx['author']['slots'] - count(array_filter(array_slice($main, 0, $limit - $mx['author']['slots']), $isHis));
+        $top   = array_flip(array_column(array_slice($main, 0, $limit - $mx['author']['slots']), 'key'));
+        foreach ($scored as $c) {
+            if (count($author) >= $want) break;
+            if (!$isHis($c) || isset($top[$c['key']])) continue;
+            $c['is_author'] = true;
+            $author[] = $c;
+        }
+        $slots = max(0, min($slots, $limit - 1 - count($author)));
+    }
     // Exploration : au moins RECO_EXPLORE_MIN_RATIO du meilleur score classique (un cheval de Troie, pas un pis-aller)
     // Explorer seulement un type qu'il connaît assez : sinon l'exploration d'un cinéphile tombe sur n'importe quelle série
     $explore = count($sameType) < RECO_EXPLORE_MIN_TYPE_NOTES ? [] :
-               reco_explore($candidates, $neighbours, $slots, array_slice($main, 0, $limit - $slots),
+               reco_explore($candidates, $neighbours, $slots, array_merge(array_slice($main, 0, $limit - $slots - count($author)), $author),
                             $opt + ['min_score' => $best * RECO_EXPLORE_MIN_RATIO]);
     foreach ($explore as &$e) $e['is_exploration'] = true;
     unset($e);
     // Série B : 1 place pour un film modeste qui résonne fort (sinon la place revient aux classiques)
     // Souche B (mutagène FL-04) : deux places au lieu d'une
-    $specials = $explore;
+    $specials = array_merge($author, $explore);
     for ($b = 0; $b < $mx['serie_b']; $b++) {
         $keepN  = $limit - count($specials) - 1;
         $serieB = $keepN > 0 ? reco_pick_serie_b($scored, array_merge(array_slice($main, 0, $keepN), $specials), $opt['genre_caps'] ?? null) : null;
@@ -216,7 +253,8 @@ function _reco_select(string $userId, string $type, int $limit, ?array $onlyKeys
         $serieB['is_serie_b'] = true;
         $specials[] = $serieB;
     }
-    $mainKeep = array_slice($main, 0, $limit - count($specials));
+    $specialKeys = array_flip(array_column($specials, 'key'));   // pas de doublon avec une place spéciale
+    $mainKeep = array_slice(array_values(array_filter($main, fn($c) => !isset($specialKeys[$c['key']]))), 0, $limit - count($specials));
     // Les 6 cartes sont MÉLANGÉES : ni la position ni un % plus bas ne trahissent l'exploration ou la série B.
     // Hasard fixe par spécimen et par jour : l'ordre ne bouge pas au rechargement, y compris en mode
     // « abonnements » (calculé à chaque affichage, non mémorisé).
@@ -243,7 +281,7 @@ function _reco_select(string $userId, string $type, int $limit, ?array $onlyKeys
             'is_serie_b'     => $isB,
             'is_mutated'     => (bool)$muts,
             // Mémorisée pour le débogage seulement : jamais affichée (voir recommendations.php)
-            'reason'         => ($isB ? '[série B] ' : '') . ($anchor ? ($isExplo ? 'Exploration depuis « ' : 'Proche de « ') . $anchor['title'] . ' »' : ''),
+            'reason'         => ($isB ? '[série B] ' : '') . (!empty($c['is_author']) ? '[auteur] ' : '') . ($anchor ? ($isExplo ? 'Exploration depuis « ' : 'Proche de « ') . $anchor['title'] . ' »' : ''),
         ];
     }
     return $final;

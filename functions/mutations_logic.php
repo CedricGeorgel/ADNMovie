@@ -17,11 +17,22 @@
  * à la purge restent dans l'historique mais ne comptent plus pour cet ADN ni pour les recos
  * (mut_purged_at, lu par ratings_logic.php et recommendation_logic.php). Une purge tous les 30 jours par ADN.
  *
- * Mutagènes « Lien » (LN) : en attente du retour des Liens entre membres, affichés « En cours de synthèse ».
+ * Liens : Clonage (LN-02) emprunte les notes d'un Lien (ami accepté dont l'ADN est public) ; Hybridation
+ * (AU-03) mélange les siennes aux vôtres. Le Lien n'est jamais prévenu et ses notes ne sont pas montrées.
+ * Empreinte d'auteur (FL-02, films) : un réalisateur dont le membre a aimé des films ; ses films non vus prennent
+ * jusqu'à 2 places sur 6 (3 avec le Catalyseur), ceux qui résonnent le plus d'abord.
+ * Rétromutation (GN-04) : seules les notes d'avant (3, 6 ou 12 mois) comptent, purge comprise.
  *
  * Aurum (AU), réservé aux Symbiotes (et au staff) : un 4e port par côté, le port doré, qui n'accepte que les
  * mutagènes AU, et que ceux-ci. Catalyseur (AU-01) renforce les autres mutagènes du côté ; Fixateur
- * (AU-02) fait tenir la mutation 48 h. Un mutagène AU seul ne fait pas une mutation. Invisibles pour les autres.
+ * (AU-02) fait tenir la mutation 48 h ; Hybridation (AU-03, voir plus haut). Catalyseur et Fixateur seuls
+ * ne font pas une mutation ('core' : l'Hybridation, si). Invisibles pour les autres.
+ *
+ * Effets secondaires : les mutagènes forts ont une contrepartie (voir mut_apply_to_engine), que le membre
+ * peut couper pour chaque ADN (user_mutations.side_effects) tant qu'aucune mutation n'est active.
+ *   Surexpression : l'axe lié bouge de 2 points dans l'autre sens.   Allèle miroir : l'axe lié compte moitié moins.
+ *   Greffe de genre : vos autres contenus aimés pèsent un peu moins.  Empreinte d'auteur, Souche B : moins d'exploration.
+ *   Entropie : la place « série B » disparaît.
  */
 
 require_once __DIR__ . '/core_db.php';
@@ -39,7 +50,11 @@ const MUT_AXES         = ['complexite', 'previsibilite', 'intensite', 'malaise',
 const MUT_GENRE_MIN    = 10;           // Greffe de genre : un genre s'ouvre après 10 notes dans ce genre
 const MUT_DECADES      = [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020];
 
-// Surexpression : l'axe poussé tire un autre axe de 2 points dans l'autre sens (effet secondaire)
+const MUT_RETRO        = [3, 6, 12];   // Rétromutation : mois en arrière proposés
+const MUT_RETRO_MIN    = 10;           // notes nécessaires avant la date pour revenir en arrière
+const MUT_AUTHOR_MIN   = 2;            // Empreinte d'auteur : films aimés de ce réalisateur
+
+// Effets secondaires : l'axe lié de chaque axe (Surexpression : −2 dans l'autre sens ; Allèle miroir : poids divisé par 2)
 const MUT_SIDE = ['complexite' => 'dynamique', 'previsibilite' => 'malaise', 'intensite' => 'coherence', 'malaise' => 'complexite',
                   'stylisation' => 'coherence', 'dynamique' => 'complexite', 'depaysement' => 'previsibilite', 'coherence' => 'depaysement'];
 
@@ -47,7 +62,7 @@ const MUT_SIDE = ['complexite' => 'dynamique', 'previsibilite' => 'malaise', 'in
  * Catalogue serveur. prio : ordre d'application (remplacements → mélanges → inversions → axe par axe → filtres).
  * config : null | 'axis' | 'options' | 'sculpt'. media : null (les deux) ou ['film'].
  * soon : visible mais pas encore injectable. expr : cosmétique, sans port. hidden : non affiché.
- * gold : Aurum, port doré seulement, Symbiotes (et staff) seulement.
+ * gold : Aurum, port doré seulement, Symbiotes (et staff) seulement. core : compte comme une mutation à lui seul.
  */
 function mut_catalog(): array {
     return [
@@ -58,11 +73,10 @@ function mut_catalog(): array {
         'ant'   => ['code' => 'GN-01', 'fam' => 'genome', 'prio' => 2, 'config' => null],
         'scu'   => ['code' => 'GN-02', 'fam' => 'genome', 'prio' => 0, 'config' => 'sculpt'],
         'gen'   => ['code' => 'GN-03', 'fam' => 'genome', 'prio' => 1, 'config' => 'options'],
-        'reg'   => ['code' => 'GN-04', 'fam' => 'genome', 'prio' => 0, 'config' => null, 'soon' => true],
-        'fus'   => ['code' => 'LN-01', 'fam' => 'liens',  'prio' => 1, 'config' => null, 'soon' => true],
-        'emp'   => ['code' => 'LN-02', 'fam' => 'liens',  'prio' => 0, 'config' => null, 'soon' => true],
+        'reg'   => ['code' => 'GN-04', 'fam' => 'genome', 'prio' => 0, 'config' => 'options'],
+        'emp'   => ['code' => 'LN-02', 'fam' => 'liens',  'prio' => 0, 'config' => 'options'],
         'epo'   => ['code' => 'FL-01', 'fam' => 'flux',   'prio' => 7, 'config' => 'options'],
-        'sig'   => ['code' => 'FL-02', 'fam' => 'flux',   'prio' => 7, 'config' => null, 'soon' => true],
+        'sig'   => ['code' => 'FL-02', 'fam' => 'flux',   'prio' => 1, 'config' => 'options', 'media' => ['film']],
         'fmt'   => ['code' => 'FL-03', 'fam' => 'flux',   'prio' => 7, 'config' => null, 'media' => ['film']],
         'srb'   => ['code' => 'FL-04', 'fam' => 'flux',   'prio' => 7, 'config' => null],
         'ins'   => ['code' => 'FL-05', 'fam' => 'flux',   'prio' => 7, 'config' => null],
@@ -71,6 +85,7 @@ function mut_catalog(): array {
         'stn'   => ['code' => 'EX-02', 'fam' => 'expr',   'prio' => 9, 'config' => 'options', 'expr' => true, 'hidden' => true],
         'cat'   => ['code' => 'AU-01', 'fam' => 'aurum',  'prio' => -1, 'config' => null, 'gold' => true],
         'fix'   => ['code' => 'AU-02', 'fam' => 'aurum',  'prio' => -1, 'config' => null, 'gold' => true],
+        'fus'   => ['code' => 'AU-03', 'fam' => 'aurum',  'prio' => 1, 'config' => 'options', 'gold' => true, 'core' => true],
         'purge' => ['code' => 'CAS9',  'fam' => 'purge',  'prio' => 99, 'config' => null, 'purge' => true],
     ];
 }
@@ -130,17 +145,85 @@ function mut_genre_counts(string $userId): array {
 }
 
 /**
+ * Liens utilisables par Clonage et Hybridation : amis acceptés, non anonymisés, dont l'ADN est public.
+ * @return array [user_id => pseudo]
+ */
+function mut_friends(string $userId): array {
+    static $cache = [];
+    if (isset($cache[$userId])) return $cache[$userId];
+    $out = [];
+    try {
+        $rows = db_fetch_all("SELECT u.id, u.username, u.privacy_settings FROM friendships f
+                               JOIN users u ON u.id = IF(f.requester_id = ?, f.addressee_id, f.requester_id)
+                              WHERE (f.requester_id = ? OR f.addressee_id = ?) AND f.status = 'accepted'
+                                AND COALESCE(u.is_anonymized, 0) = 0
+                              ORDER BY u.username", [$userId, $userId, $userId]);
+        foreach ($rows as $r) {
+            $priv = json_decode((string)($r['privacy_settings'] ?? ''), true) ?: [];
+            if (($priv['adn_public'] ?? true) === false) continue;
+            $out[$r['id']] = (string)$r['username'];
+        }
+    } catch (Throwable $e) {
+        // pas de table des Liens : aucun
+    }
+    return $cache[$userId] = $out;
+}
+
+/**
+ * Réalisateurs dont le membre a aimé au moins MUT_AUTHOR_MIN films (Empreinte d'auteur).
+ * @return array [nom normalisé => ['label' => nom affiché, 'count' => films aimés]], du plus aimé au moins aimé
+ */
+function mut_authors(string $userId): array {
+    static $cache = [];
+    if (isset($cache[$userId])) return $cache[$userId];
+    require_once __DIR__ . '/recommendation_logic.php';
+    $out = [];
+    foreach (reco_neighbours($userId) as $n) {
+        if (($n['type'] ?? '') !== 'movie' || ($n['w'] ?? 0) < 0.3) continue;
+        $key = sim_normalize_people($n['people'] ?? null);
+        if ($key === '') continue;
+        $out[$key] ??= ['label' => trim((string)$n['people']), 'count' => 0];
+        $out[$key]['count']++;
+    }
+    $out = array_filter($out, fn($a) => $a['count'] >= MUT_AUTHOR_MIN);
+    uasort($out, fn($a, $b) => $b['count'] <=> $a['count'] ?: strcmp($a['label'], $b['label']));
+    return $cache[$userId] = array_slice($out, 0, 16, true);
+}
+
+/** Rétromutation : notes (films et séries) antérieures à chaque date proposée. @return array [mois => nombre] */
+function mut_retro_counts(string $userId): array {
+    static $cache = [];
+    if (isset($cache[$userId])) return $cache[$userId];
+    $out = [];
+    foreach (MUT_RETRO as $months) {
+        $cut = date('Y-m-d H:i:s', strtotime("-{$months} months"));
+        $out[$months] = (int)(db_fetch_one('SELECT
+              (SELECT COUNT(*) FROM ratings WHERE user_id = ? AND like_score IS NOT NULL AND rated_at <= ?)
+            + (SELECT COUNT(*) FROM series_ratings WHERE user_id = ? AND like_score IS NOT NULL AND rated_at <= ?) AS n',
+            [$userId, $cut, $userId, $cut])['n'] ?? 0);
+    }
+    return $cache[$userId] = $out;
+}
+
+/**
  * Le mutagène est-il disponible pour ce membre ? Renvoie null si oui, sinon la raison :
- * 'seq' (niveau insuffisant, jamais révélé), 'badge', 'soon', 'aurum' (Aurum hors Symbiote, jamais affiché).
+ * 'seq' (niveau insuffisant, jamais révélé), 'badge' (condition non remplie : badge, Lien, auteur, notes),
+ * 'soon', 'aurum' (Aurum hors Symbiote, jamais affiché).
  */
 function mut_lock(string $userId, string $id): ?string {
     $m = mut_catalog()[$id] ?? null;
     if (!$m) return 'soon';
     if (!empty($m['purge'])) return null;
-    if (!empty($m['gold'])) return mut_aurum($userId) ? null : 'aurum';
+    if (!empty($m['gold'])) {
+        if (!mut_aurum($userId)) return 'aurum';
+        return $id === 'fus' && !mut_friends($userId) ? 'badge' : null;
+    }
     if (!seq_unlocked($m['code'], mut_seq($userId)['level'])) return 'seq';
     if ($id === 'amp' && !array_filter(MUT_AXES, fn($a) => mut_amp_dir($userId, $a) !== 0)) return 'badge';
     if ($id === 'pol') { $b = mut_badges($userId); if (!isset($b['POLARIZED']) && !isset($b['MASTER_CONSENSUS'])) return 'badge'; }
+    if ($id === 'emp' && !mut_friends($userId)) return 'badge';
+    if ($id === 'sig' && !mut_authors($userId)) return 'badge';
+    if ($id === 'reg' && !array_filter(mut_retro_counts($userId), fn($n) => $n >= MUT_RETRO_MIN)) return 'badge';
     if (!empty($m['soon'])) return 'soon';
     return null;
 }
@@ -154,9 +237,10 @@ function mut_row(string $userId, string $media): array {
     $row = db_fetch_one('SELECT * FROM user_mutations WHERE user_id = ? AND media = ?', [$userId, $media]);
     if (!$row) {
         $row = ['user_id' => $userId, 'media' => $media, 'ports' => null, 'applied_at' => null,
-                'cooldown_until' => null, 'purged_at' => null, 'purge_lock_until' => null];
+                'cooldown_until' => null, 'purged_at' => null, 'purge_lock_until' => null, 'side_effects' => 1];
     }
     $row['ports'] = array_pad(array_slice(json_decode((string)($row['ports'] ?? ''), true) ?: [], 0, MUT_SLOTS), MUT_SLOTS, null);
+    $row['side_effects'] = (int)($row['side_effects'] ?? 1) ? 1 : 0;   // colonne absente avant le bootstrap v11 : actifs
 
     // Fin de la mutation (24 h, 48 h avec le Fixateur) : les mutagènes s'éteignent, les ports se vident
     if ($row['applied_at'] && strtotime($row['applied_at']) + mut_duration($row) <= time()) {
@@ -176,6 +260,17 @@ function mut_duration(array $row): int {
 
 function mut_save(array $row): void {
     $GLOBALS['__mut_cache'] = [];   // purge et mutation actives relues après chaque écriture
+    try {
+        db_execute('INSERT INTO user_mutations (user_id, media, ports, applied_at, cooldown_until, purged_at, purge_lock_until, side_effects)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    ON DUPLICATE KEY UPDATE ports = VALUES(ports), applied_at = VALUES(applied_at), cooldown_until = VALUES(cooldown_until),
+                                            purged_at = VALUES(purged_at), purge_lock_until = VALUES(purge_lock_until), side_effects = VALUES(side_effects)',
+            [$row['user_id'], $row['media'], json_encode(array_values($row['ports'])), $row['applied_at'], $row['cooldown_until'],
+             $row['purged_at'], $row['purge_lock_until'], (int)($row['side_effects'] ?? 1)]);
+        return;
+    } catch (Throwable $e) {
+        // colonne side_effects absente (avant le bootstrap v11) : on enregistre le reste
+    }
     db_execute(
         "INSERT INTO user_mutations (user_id, media, ports, applied_at, cooldown_until, purged_at, purge_lock_until)
          VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -215,6 +310,11 @@ function mut_active(string $userId, string $media): array {
     return $cache[$k] = $list;
 }
 
+/** Effets secondaires actifs pour cet ADN ? (oui par défaut) */
+function mut_side_effects_on(string $userId, string $media): bool {
+    try { return (bool)mut_row($userId, $media)['side_effects']; } catch (Throwable $e) { return true; }
+}
+
 /** Fin de la mutation active de cet ADN (timestamp), ou null. Sans échec : table absente → null. */
 function mut_active_until(string $userId, string $media): ?int {
     try { $row = mut_row($userId, $media); } catch (Throwable $e) { return null; }
@@ -248,6 +348,7 @@ function mut_state(string $userId): array {
             'applied_until'    => $r['applied_at'] ? strtotime($r['applied_at']) + mut_duration($r) : null,
             'cooldown_until'   => $r['cooldown_until'] && strtotime($r['cooldown_until']) > time() ? strtotime($r['cooldown_until']) : null,
             'purge_lock_until' => $r['purge_lock_until'] && strtotime($r['purge_lock_until']) > time() ? strtotime($r['purge_lock_until']) : null,
+            'side_effects'     => (bool)$r['side_effects'],
         ];
     }
     foreach ($cat as $id => $m) {
@@ -270,6 +371,24 @@ function mut_state(string $userId): array {
         $out['genres'][] = ['value' => $g, 'count' => $n, 'open' => $open, 'adn' => $dna ?: null];
     }
     $out['decades'] = MUT_DECADES;
+    // Liens (Clonage, Hybridation) avec leurs deux ADN, pour l'aperçu des barres
+    $out['friends'] = [];
+    $friends = mut_friends($userId);
+    if ($friends) {
+        require_once __DIR__ . '/ratings_logic.php';
+        foreach ($friends as $fid => $name) {
+            $f = get_user_adn($fid)['scores'] ?? [];
+            $sr = get_user_series_adn($fid)['scores'] ?? [];
+            // ADN vide de ce côté (rien noté) : pas d'aperçu, plutôt qu'un ADN à zéro
+            $bars = fn($sc) => array_filter($sc, fn($v) => (float)$v != 0.0)
+                ? array_combine(MUT_AXES, array_map(fn($i) => round((float)($sc[$i] ?? 0), 1), range(0, 7))) : null;
+            $out['friends'][] = ['value' => (string)$fid, 'label' => $name, 'film' => $bars($f), 'serie' => $bars($sr)];
+        }
+    }
+    $out['authors'] = [];
+    foreach (mut_authors($userId) as $key => $a) $out['authors'][] = ['value' => $key, 'label' => $a['label'], 'count' => $a['count']];
+    $out['retro'] = [];
+    foreach (mut_retro_counts($userId) as $months => $n) $out['retro'][] = ['value' => $months, 'count' => $n, 'open' => $n >= MUT_RETRO_MIN];
     $u = db_fetch_one('SELECT phenotype_badge FROM users WHERE id = ?', [$userId]);
     $out['phenotype'] = $u['phenotype_badge'] ?? null;
     return $out;
@@ -296,6 +415,9 @@ function mut_clean_params(string $userId, string $id, array $params) {
             $opt = (string)($params['opt'] ?? '');
             if ($id === 'epo') return in_array((int)$opt, MUT_DECADES, true) ? ['opt' => (int)$opt] : 'Décennie inconnue.';
             if ($id === 'gen') return (mut_genre_counts($userId)[$opt] ?? 0) >= MUT_GENRE_MIN ? ['opt' => $opt] : 'Genre pas encore ouvert.';
+            if ($id === 'emp' || $id === 'fus') return isset(mut_friends($userId)[$opt]) ? ['opt' => $opt] : 'Ce Lien n\'est pas disponible.';
+            if ($id === 'sig') return isset(mut_authors($userId)[$opt]) ? ['opt' => $opt] : 'Réalisateur inconnu.';
+            if ($id === 'reg') return (mut_retro_counts($userId)[(int)$opt] ?? 0) >= MUT_RETRO_MIN ? ['opt' => (int)$opt] : 'Pas assez de notes à cette date.';
             if ($id === 'pol') {
                 $b = mut_badges($userId);
                 if ($opt === 'disc' && isset($b['POLARIZED'])) return ['opt' => 'disc'];
@@ -345,6 +467,16 @@ function mut_clear_port(string $userId, string $media, int $slot): ?string {
     return null;
 }
 
+/** Effets secondaires de cet ADN, activés ou coupés (pas pendant une mutation active). */
+function mut_set_side_effects(string $userId, string $media, bool $on): ?string {
+    if (!in_array($media, MUT_MEDIA, true)) return 'ADN inconnu.';
+    $row = mut_row($userId, $media);
+    if ($row['applied_at']) return 'Mutation active : réinitialisez d\'abord.';
+    $row['side_effects'] = $on ? 1 : 0;
+    mut_save($row);
+    return null;
+}
+
 /** Vide tous les ports. Une mutation active s'arrête, mais son délai de 24 h continue de courir. */
 function mut_reset(string $userId): void {
     foreach (MUT_MEDIA as $media) {
@@ -360,10 +492,10 @@ function mut_reset(string $userId): void {
     }
 }
 
-/** Mutagènes ordinaires posés (ni dose de purge, ni Aurum) : sans eux, pas de mutation. */
+/** Mutagènes qui font une mutation (ni dose de purge, ni Catalyseur ou Fixateur seuls) : sans eux, rien à appliquer. */
 function mut_core(array $ports): array {
     $cat = mut_catalog();
-    return array_filter($ports, fn($p) => $p && empty($cat[$p['id']]['purge']) && empty($cat[$p['id']]['gold']));
+    return array_filter($ports, fn($p) => $p && empty($cat[$p['id']]['purge']) && (empty($cat[$p['id']]['gold']) || !empty($cat[$p['id']]['core'])));
 }
 
 /** Applique les côtés prêts (mutagènes posés, pas de dose de purge, pas de délai). Renvoie les côtés appliqués. */
@@ -453,8 +585,11 @@ function mut_polarization_index(): array {
  * Appelé seulement si mut_active() n'est pas vide.
  */
 function mut_apply_to_engine(string $userId, string $type, array $muts, array $neighbours, array $candidates, array $pool): array {
-    $extra   = ['explore_factor' => 1.0, 'serie_b' => 1, 'synthetic' => false, 'silenced' => []];
+    $extra   = ['explore_factor' => 1.0, 'serie_b' => 1, 'synthetic' => false, 'silenced' => [], 'dampened' => [], 'author' => null];
     $boost   = false;   // Catalyseur (AU-01), appliqué en premier (prio −1)
+    $side    = mut_side_effects_on($userId, $type === 'movie' ? 'film' : 'serie');   // contreparties (coupables par le membre)
+    $lessExplore = 0;   // effets secondaires : exploration divisée par 2 à chaque fois
+    $lessSerieB  = 0;
     $shift   = function (array &$ns, string $axis, float $d) { foreach ($ns as &$n) if (isset($n['dna'][$axis])) $n['dna'][$axis] = max(-10.0, min(10.0, $n['dna'][$axis] + $d)); unset($n); };
     $mirror  = function (array &$ns, string $axis) { foreach ($ns as &$n) if (isset($n['dna'][$axis])) $n['dna'][$axis] = -$n['dna'][$axis]; unset($n); };
 
@@ -463,6 +598,31 @@ function mut_apply_to_engine(string $userId, string $type, array $muts, array $n
         switch ($p['id']) {
             case 'cat':   // Catalyseur : les mutagènes suivants frappent plus fort
                 $boost = true;
+                break;
+            case 'reg':   // Rétromutation : seules les notes d'avant comptent (purge comprise)
+                require_once __DIR__ . '/recommendation_logic.php';
+                $neighbours = reco_neighbours_until($userId, date('Y-m-d H:i:s', strtotime('-' . (int)($par['opt'] ?? 3) . ' months')));
+                break;
+            case 'emp':   // Clonage : les notes du Lien à la place des vôtres (ce que vous avez vu reste exclu)
+                if (isset(mut_friends($userId)[(string)($par['opt'] ?? '')])) {
+                    require_once __DIR__ . '/recommendation_logic.php';
+                    $neighbours = reco_neighbours((string)$par['opt']);
+                }
+                break;
+            case 'fus':   // Hybridation : vos notes et celles du Lien, à poids égal
+                if (isset(mut_friends($userId)[(string)($par['opt'] ?? '')])) {
+                    require_once __DIR__ . '/recommendation_logic.php';
+                    $theirs = reco_neighbours((string)$par['opt']);
+                    $mine   = array_sum(array_map(fn($n) => abs((float)($n['w'] ?? 0)), $neighbours));
+                    $other  = array_sum(array_map(fn($n) => abs((float)($n['w'] ?? 0)), $theirs));
+                    $k = ($mine > 0 && $other > 0) ? $mine / $other : 1.0;
+                    foreach ($theirs as $n) { if (isset($n['w'])) $n['w'] *= $k; $neighbours[] = $n; }
+                }
+                break;
+            case 'sig':   // Empreinte d'auteur : ses films non vus prennent jusqu'à 2 places (3 avec le Catalyseur)
+                $who = (string)($par['opt'] ?? '');
+                if ($who !== '') $extra['author'] = ['who' => $who, 'slots' => $boost ? 3 : 2];
+                if ($side) $lessExplore++;
                 break;
             case 'scu':   // Génome de synthèse : un seul voisin, l'ADN réglé à la main
                 $neighbours = [['key' => 'synthetic', 'type' => $type, 'id' => 0, 'title' => 'Génome de synthèse',
@@ -477,6 +637,7 @@ function mut_apply_to_engine(string $userId, string $type, array $muts, array $n
                     // poids comparable à un tiers des contenus aimés : le genre pèse sans tout écraser
                     $copies = max(1, (int)round(count(array_filter($neighbours, fn($n) => ($n['w'] ?? 0) > 0.3)) / 3));
                     if ($boost) $copies *= 2;   // Catalyseur : le genre pèse deux fois plus
+                    if ($side) foreach ($neighbours as &$n) { if (isset($n['w'])) $n['w'] *= 0.85; } unset($n);   // effet secondaire
                     for ($i = 0; $i < $copies; $i++) $neighbours[] = $graft;
                 }
                 break;
@@ -486,10 +647,15 @@ function mut_apply_to_engine(string $userId, string $type, array $muts, array $n
             case 'amp':   // Surexpression : +5 vers le pôle du badge, −2 sur l'axe lié (+8 / −3 avec le Catalyseur)
                 $a = (string)($par['axis'] ?? '');
                 $d = mut_amp_dir($userId, $a);
-                if ($d !== 0) { $shift($neighbours, $a, ($boost ? 8.0 : 5.0) * $d); $shift($neighbours, MUT_SIDE[$a], ($boost ? -3.0 : -2.0) * $d); }
+                if ($d !== 0) {
+                    $shift($neighbours, $a, ($boost ? 8.0 : 5.0) * $d);
+                    if ($side) $shift($neighbours, MUT_SIDE[$a], ($boost ? -3.0 : -2.0) * $d);   // effet secondaire
+                }
                 break;
-            case 'inv':   // Allèle miroir : un axe
-                $mirror($neighbours, (string)($par['axis'] ?? ''));
+            case 'inv':   // Allèle miroir : un axe (effet secondaire : l'axe lié compte moitié moins)
+                $a = (string)($par['axis'] ?? '');
+                $mirror($neighbours, $a);
+                if ($side && isset(MUT_SIDE[$a])) $extra['dampened'][] = MUT_SIDE[$a];
                 break;
             case 'rnd':   // Mutation spontanée : un axe du jour décalé de ±4 (±6 avec le Catalyseur)
                 $r = mut_random_axis($userId);
@@ -515,11 +681,15 @@ function mut_apply_to_engine(string $userId, string $type, array $muts, array $n
                 break;
             case 'srb':   // Souche B : deux places pour les films modestes qui résonnent (trois avec le Catalyseur)
                 $extra['serie_b'] = $boost ? 3 : 2;
+                if ($side) $lessExplore++;   // effet secondaire : moins d'exploration
                 break;
             case 'ins':   // Entropie : deux fois plus d'exploration (trois avec le Catalyseur)
                 $extra['explore_factor'] = $boost ? 3.0 : 2.0;
+                if ($side) $lessSerieB++;    // effet secondaire : la place « série B » disparaît
                 break;
         }
     }
+    $extra['explore_factor'] *= 0.5 ** $lessExplore;
+    $extra['serie_b'] = max(0, $extra['serie_b'] - $lessSerieB);
     return [$neighbours, $candidates, $extra];
 }
