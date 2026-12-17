@@ -106,10 +106,12 @@ function confirmAnonymization() {
     }
 }
 
-function copyAdnLink(userId) {
+// ref : code de parrainage de celui qui partage (functions/referral.php), vide s'il n'est pas connecté
+function copyAdnLink(userId, ref) {
     const isGlitched = Math.random() < 0.05;
     const page = isGlitched ? 'anomaly' : 'adn';
-    const url  = window.location.origin + '/' + page + '.php?id=' + userId;
+    const url  = window.location.origin + '/' + page + '.php?id=' + encodeURIComponent(userId)
+               + (ref ? '&r=' + encodeURIComponent(ref) : '');
     const btn  = document.getElementById('btnShareAdn');
 
     navigator.clipboard.writeText(url).then(() => {

@@ -22,6 +22,7 @@
  *      et par ADN, séries ou films) et users.phenotype_badge (titre sous le pseudo, mutagène EX-01).
  * v10 : users.is_symbiote, statut des membres qui soutiennent le projet (soutenir.php), séparé du rôle
  *      VIP : points de séquence ×2, port doré et mutagènes Aurum, badge Symbiote.
+ *      Parrainage (functions/referral.php) : users.ref_code (code du lien partagé) et users.referred_by.
  */
 
 const SCHEMA_BOOTSTRAP_VERSION = 10;
@@ -205,6 +206,20 @@ function schema_bootstrap_once(): void {
     $addColumn('users', 'phenotype_badge', 'VARCHAR(50) NULL DEFAULT NULL');
     // Symbiote (v10) : soutien du projet, attribué depuis l'admin (indépendant du rôle)
     $addColumn('users', 'is_symbiote', 'TINYINT(1) NOT NULL DEFAULT 0');
+    // Parrainage (v10) : code du lien partagé, et parrain du compte
+    $addColumn('users', 'ref_code', 'VARCHAR(16) NULL DEFAULT NULL');
+    $addColumn('users', 'referred_by', 'VARCHAR(64) NULL DEFAULT NULL');
+    foreach (['uk_users_ref_code' => 'ADD UNIQUE KEY uk_users_ref_code (ref_code)',
+              'idx_users_referred_by' => 'ADD KEY idx_users_referred_by (referred_by)'] as $key => $ddl) {
+        try {
+            if (!$pdo->query("SHOW INDEX FROM users WHERE Key_name = " . $pdo->quote($key))->fetch()) {
+                $pdo->exec("ALTER TABLE users {$ddl}");
+            }
+        } catch (Throwable $e) {
+            $ok = false;
+            error_log("schema_bootstrap [users {$key}] : " . $e->getMessage());
+        }
+    }
 
     // ── Recommandations : FK bloquant les movie_id négatifs (séries) + collations ──
     // (ancien _ensure_reco_schema, qui tournait à chaque calcul de reco)

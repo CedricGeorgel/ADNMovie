@@ -127,7 +127,7 @@ $profileStats = db_fetch_one(
                         </span>
                     </div>
 
-                    <a href="javascript:void(0)" onclick="copyAdnLink('<?= h($targetId) ?>')"
+                    <a href="javascript:void(0)" onclick="copyAdnLink('<?= h($targetId) ?>', '<?= $currentUser ? h(ref_code_for((string)$currentUserId)) : '' ?>')"
                        style="font-size:0.7rem; color:var(--text-dim); text-decoration:underline; margin-top:5px;">
                         Partager cette séquence
                     </a>

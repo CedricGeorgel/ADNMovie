@@ -165,7 +165,7 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
                         </button>
                     <?php endif; ?>
 
-                    <button id="btnShareAdn" class="btn-copy-adn" onclick="copyAdnLink('<?= h($userId) ?>')">
+                    <button id="btnShareAdn" class="btn-copy-adn" onclick="copyAdnLink('<?= h($userId) ?>', '<?= h(ref_code_for((string)$userId)) ?>')">
                         Partager mon ADN
                     </button>
                 </div>

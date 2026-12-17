@@ -4,6 +4,8 @@
  * Fonctions partagées entre api_login.php et api_google_login.php
  */
 
+require_once __DIR__ . '/../functions/referral.php';
+
 // ── Durée de session : 30 jours ───────────────────────────────
 const SESSION_LIFETIME = 60 * 60 * 24 * 30; // 30 jours en secondes
 // Le remember_token n'est renouvelé que s'il lui reste moins de 15 jours
@@ -105,6 +107,8 @@ function start_persistent_session(): void {
         // Session vide : tente de restaurer depuis le remember_token cookie
         restore_session_from_token();
     }
+
+    ref_capture();   // lien de parrainage (?r=) d'un visiteur non connecté
 }
 
 /**
@@ -278,6 +282,8 @@ function upsert_user(string $uid, string $username, ?string $email, string $avat
              email      = COALESCE(VALUES(email), email)',
         [$uid, $username, $email, $avatar, $provider]
     );
+
+    if ($existing === null) ref_attach($uid);   // nouveau compte : parrain éventuel (functions/referral.php)
 
     return $wasInactive;
 }

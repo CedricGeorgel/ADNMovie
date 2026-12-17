@@ -17,6 +17,8 @@
  *   Commentaire d'un autre membre sous l'article      +2   10 par article
  *   Séance rejointe, une fois sa date passée            6
  *   Séance organisée, rejointe par ≥ 2 autres membres  15
+ *   Filleul (functions/referral.php) qui note une 1re fois  5   sans plafond
+ *   Filleul qui atteint 10 notes (Séquenceur)          +15   sans plafond
  *
  * Les Symbiotes (membres qui soutiennent le projet, users.is_symbiote) gagnent SEQ_SYMBIOTE_MULT fois
  * plus de points ; les points offerts au départ ne sont pas multipliés. Le rôle VIP n'y est pour rien.
@@ -49,7 +51,12 @@ const SEQ_RULES = [
     'art_comm' => [2, 10, 'unite'],
     'seances'  => [6, null, null],
     'organise' => [15, null, null],
+    'filleuls' => [5, null, null],
+    'fil_seq'  => [15, null, null],
 ];
+
+/** Notes du filleul qui comptent comme « Séquenceur débloqué » pour le parrain. */
+const SEQ_REF_NOTES = 10;
 
 /** Niveau qui débloque chaque mutagène (code FAMILLE-NN du laboratoire). */
 const SEQ_UNLOCKS = [
@@ -150,6 +157,21 @@ function seq_activity(string $userId): array {
         SELECT COUNT(*) AS n FROM room_events e
          WHERE e.created_by = ? AND e.event_date < CURDATE()
            AND (SELECT COUNT(*) FROM event_attendees a WHERE a.event_id = e.id AND a.user_id <> e.created_by) >= 2", [$userId]);
+
+    // Parrainage : filleuls qui ont noté au moins une fois, et ceux qui ont atteint SEQ_REF_NOTES notes
+    // (colonne referred_by absente avant le bootstrap v10 : zéro)
+    try {
+        $ref = db_fetch_one("
+            SELECT COALESCE(SUM(nb >= 1), 0) AS filleuls, COALESCE(SUM(nb >= ?), 0) AS fil_seq FROM (
+                SELECT (SELECT COUNT(*) FROM ratings r WHERE r.user_id = f.id)
+                     + (SELECT COUNT(*) FROM series_ratings s WHERE s.user_id = f.id) AS nb
+                  FROM users f WHERE f.referred_by = ? AND f.id <> ?
+            ) x", [SEQ_REF_NOTES, $userId, $userId]);
+        $act['filleuls'] = (int)($ref['filleuls'] ?? 0);
+        $act['fil_seq']  = (int)($ref['fil_seq'] ?? 0);
+    } catch (Throwable $e) {
+        // pas encore de parrainage en base
+    }
 
     return $cache[$userId] = $act;
 }
