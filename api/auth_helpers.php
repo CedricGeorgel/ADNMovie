@@ -5,6 +5,7 @@
  */
 
 require_once __DIR__ . '/../functions/referral.php';
+require_once __DIR__ . '/../functions/acquisition.php';
 
 // ── Durée de session : 30 jours ───────────────────────────────
 const SESSION_LIFETIME = 60 * 60 * 24 * 30; // 30 jours en secondes
@@ -109,6 +110,7 @@ function start_persistent_session(): void {
     }
 
     ref_capture();   // lien de parrainage (?r=) d'un visiteur non connecté
+    acq_capture();   // d'où il vient (?src=, ou site de provenance), pour l'onglet Indicateurs de l'admin
 }
 
 /**
@@ -283,7 +285,10 @@ function upsert_user(string $uid, string $username, ?string $email, string $avat
         [$uid, $username, $email, $avatar, $provider]
     );
 
-    if ($existing === null) ref_attach($uid);   // nouveau compte : parrain éventuel (functions/referral.php)
+    if ($existing === null) {   // nouveau compte
+        ref_attach($uid);   // parrain éventuel (functions/referral.php)
+        acq_attach($uid);   // source de l'inscription (functions/acquisition.php)
+    }
 
     return $wasInactive;
 }

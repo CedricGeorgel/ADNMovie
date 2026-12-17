@@ -24,9 +24,10 @@
  *      VIP : points de séquence ×2, port doré et mutagènes Aurum, badge Symbiote.
  *      Parrainage (functions/referral.php) : users.ref_code (code du lien partagé) et users.referred_by.
  * v11 : user_mutations.side_effects, effets secondaires des mutagènes coupés ou non par le membre (par ADN).
+ * v12 : users.signup_src, d'où vient le membre (functions/acquisition.php, onglet Indicateurs de l'admin).
  */
 
-const SCHEMA_BOOTSTRAP_VERSION = 11;
+const SCHEMA_BOOTSTRAP_VERSION = 12;
 
 function schema_bootstrap_once(): void {
     static $done = false;
@@ -212,8 +213,11 @@ function schema_bootstrap_once(): void {
     $addColumn('users', 'referred_by', 'VARCHAR(64) NULL DEFAULT NULL');
     // Laboratoire (v11) : effets secondaires activés (1) ou coupés (0), par ADN
     $addColumn('user_mutations', 'side_effects', 'TINYINT(1) NOT NULL DEFAULT 1');
+    // Acquisition (v12) : source de l'inscription (NULL = compte créé avant le suivi)
+    $addColumn('users', 'signup_src', 'VARCHAR(48) NULL DEFAULT NULL');
     foreach (['uk_users_ref_code' => 'ADD UNIQUE KEY uk_users_ref_code (ref_code)',
-              'idx_users_referred_by' => 'ADD KEY idx_users_referred_by (referred_by)'] as $key => $ddl) {
+              'idx_users_referred_by' => 'ADD KEY idx_users_referred_by (referred_by)',
+              'idx_users_signup_src' => 'ADD KEY idx_users_signup_src (signup_src)'] as $key => $ddl) {
         try {
             if (!$pdo->query("SHOW INDEX FROM users WHERE Key_name = " . $pdo->quote($key))->fetch()) {
                 $pdo->exec("ALTER TABLE users {$ddl}");
@@ -242,7 +246,11 @@ function schema_bootstrap_once(): void {
 
     // ── v6 : résonances recalculées par le nouveau moteur à la prochaine visite ──
     // (les « pending » actives venaient de l'ancien algo : Shrek chez un fan d'horreur, cartes en double…)
-    $run('reco_reset_v6', "UPDATE recommendation_feedback SET is_active = 0 WHERE is_active = 1 AND outcome = 'pending'");
+    // Une seule fois : une base déjà passée en v6 ou plus ne la refait pas à chaque nouvelle version
+    // (sinon toutes les recos en attente du site sautaient à chaque migration).
+    if (!glob($dir . '/.schema_v{6,7,8,9,10,11}', GLOB_BRACE)) {
+        $run('reco_reset_v6', "UPDATE recommendation_feedback SET is_active = 0 WHERE is_active = 1 AND outcome = 'pending'");
+    }
 
     // ── v7 : outcome = 'rated' (film recommandé puis noté) ──────────────────────
     // api_rate.php écrivait 'rated', absent de l'ENUM : selon le mode SQL, la valeur devenait '' (vide).

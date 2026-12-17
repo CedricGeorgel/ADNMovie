@@ -100,6 +100,10 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
 <body class="page-admin">
     <div class="container">
         <?php renderHeader($currentUser); ?>
+        <nav class="admin-tabs" aria-label="Sections de l'admin">
+            <a href="admin.php" aria-current="page">Centre de commande</a>
+            <a href="admin_kpi.php">Indicateurs</a>
+        </nav>
         <main class="dash-container">
 
             <div class="stats-banner responsive-stats">

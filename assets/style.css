@@ -1080,6 +1080,16 @@ hr.section-divider { border: none; border-top: 1px solid var(--border); margin: 
 /* ==========================================================================
    11. PAGE: ADMIN DASHBOARD
    ========================================================================== */
+/* Onglets de l'admin : Centre de commande, Indicateurs (admin.php, admin_kpi.php) */
+.admin-tabs { max-width: 1400px; margin: 24px auto 0; padding: 0 20px; display: flex; gap: 6px; }
+.admin-tabs a { font-size: 0.7rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; text-decoration: none;
+                color: var(--text-dim); padding: 9px 16px; border-radius: 999px; border: 1px solid var(--border); background: rgba(15,15,15,0.6); }
+.admin-tabs a:hover { color: var(--text-main); border-color: rgba(167,199,231,0.35); }
+.admin-tabs a[aria-current="page"] { color: #050505; background: var(--pastel-blue); border-color: var(--pastel-blue); }
+.admin-tabs a:focus-visible { outline: 2px solid var(--pastel-blue); outline-offset: 2px; }
+.admin-tabs + .dash-container { margin-top: 20px; }
+.admin-tabs a { white-space: nowrap; }
+@media (max-width: 480px) { .admin-tabs a { font-size: 0.62rem; padding: 8px 12px; letter-spacing: 0.6px; } }
 .dash-container { display: grid; grid-template-columns: 1fr; gap: 30px; max-width: 1400px; margin: 40px auto; padding: 0 20px; align-items: stretch; }
 .main-column { display: flex; flex-direction: column; }
 .admin-bento { display: grid; grid-template-columns: 1fr; gap: 16px; flex: 1; margin-top: 30px; align-items: stretch; }
