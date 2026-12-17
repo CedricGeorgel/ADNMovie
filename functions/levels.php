@@ -18,6 +18,9 @@
  *   Séance rejointe, une fois sa date passée            6
  *   Séance organisée, rejointe par ≥ 2 autres membres  15
  *
+ * Les VIP (rôle « vip » seulement, pas le staff) gagnent SEQ_VIP_MULT fois plus de points ;
+ * les points offerts au départ ne sont pas multipliés.
+ *
  * Seuils calés le 2026-12-17 sur les données réelles (TEMP/calcul_niveaux.php, retirée depuis).
  * Ce fichier ne dépend de la base qu'à l'appel de seq_activity() : ses constantes peuvent être lues sans elle.
  */
@@ -27,6 +30,9 @@ const SEQ_ORACLE_ID = 'IA-ORACLE-001';
 
 /** Points offerts à l'inscription. */
 const SEQ_START = 10;
+
+/** Multiplicateur des points gagnés pour le rôle « vip ». */
+const SEQ_VIP_MULT = 2;
 
 /** Seuil de points de chaque niveau (index 0 = niveau 1). Écarts croissants : rapide au début, plus lent à la fin. */
 const SEQ_THRESHOLDS = [0, 20, 50, 100, 170, 260, 380, 550, 750, 1000];
@@ -148,15 +154,22 @@ function seq_activity(string $userId): array {
     return $cache[$userId] = $act;
 }
 
-/** Total de points d'un ensemble d'actions (voir seq_activity), points offerts compris. */
-function seq_points_from(array $activity): int {
-    $p = SEQ_START;
-    foreach (SEQ_RULES as $src => [$w]) $p += ($activity[$src] ?? 0) * $w;
-    return $p;
+/** Total de points d'un ensemble d'actions (voir seq_activity), points offerts compris ; $mult multiplie les points gagnés. */
+function seq_points_from(array $activity, int $mult = 1): int {
+    $earned = 0;
+    foreach (SEQ_RULES as $src => [$w]) $earned += ($activity[$src] ?? 0) * $w;
+    return SEQ_START + $earned * $mult;
+}
+
+/** Multiplicateur de points du membre : SEQ_VIP_MULT pour le rôle « vip », 1 sinon. */
+function seq_multiplier(string $userId): int {
+    require_once __DIR__ . '/core_db.php';
+    $role = db_fetch_one('SELECT role FROM users WHERE id = ?', [$userId])['role'] ?? null;
+    return $role === 'vip' ? SEQ_VIP_MULT : 1;
 }
 
 function seq_points(string $userId): int {
-    return seq_points_from(seq_activity($userId));
+    return seq_points_from(seq_activity($userId), seq_multiplier($userId));
 }
 
 /** Niveau (1 à 10) correspondant à un total de points. */
