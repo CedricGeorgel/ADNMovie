@@ -12,7 +12,9 @@ const C       = window.ADN_CRITERIA;
 const AXES    = Object.keys(C);
 const D       = window.MUT_DATA;
 let   S       = D.state;                     // état serveur (mut_state) : le niveau de séquence n'y figure jamais
-let   PORTS   = S.ports_open;                // ports ouverts par côté
+let   PORTS   = S.ports_open;                // ports ordinaires ouverts par côté
+const AURUM   = !!S.aurum;                   // Aurum : port doré et mutagènes AU (Symbiotes et staff)
+const GOLD    = 3;                           // index du port doré
 const itemOf  = m => S.items[m.id] || {};
 const lvlOk   = m => m.purge || itemOf(m).lock !== 'seq';   // la purge ne dépend pas du niveau
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -81,8 +83,8 @@ const CATALOG = [
       axisTitle: a => ampDir(a) ? `Vers « ${C[a][ampDir(a) > 0 ? 'pos' : 'neg']} »` : `Badge requis : ${BADGE_AXIS[a].join(' ou ')}`,
       apply(s, p) {
           const d = ampDir(p.axis);
-          s.v[p.axis] = clamp(s.v[p.axis] + 5 * d);
-          s.v[SIDE[p.axis]] = clamp(s.v[SIDE[p.axis]] - 2 * d);
+          s.v[p.axis] = clamp(s.v[p.axis] + (s.boost ? 8 : 5) * d);
+          s.v[SIDE[p.axis]] = clamp(s.v[SIDE[p.axis]] - (s.boost ? 3 : 2) * d);
           s.sides.add(SIDE[p.axis]);
       },
       param: p => `${C[p.axis].name} ${ampDir(p.axis) > 0 ? '+5' : '−5'}` },
@@ -106,7 +108,7 @@ const CATALOG = [
     { id: 'gen', code: 'GN-03', fam: 'genome', name: 'Greffe de genre', prio: 1, dur: '24h',
       effect: 'Mélange votre ADN avec le profil type d\'un genre.', cond: 'Notez 10 contenus d\'un même genre', unlocked: () => GENRES.some(g => !g.locked),
       config: 'options', options: GENRES, optLabel: 'Genre',
-      apply(s, p) { const g = GENRES.find(o => o.value === p.opt); if (g && g.adn) AXES.forEach(a => { if (g.adn[a] != null) s.v[a] = clamp((s.v[a] + g.adn[a]) / 2); }); },
+      apply(s, p) { const g = GENRES.find(o => o.value === p.opt), k = s.boost ? 2 / 3 : 1 / 2; if (g && g.adn) AXES.forEach(a => { if (g.adn[a] != null) s.v[a] = clamp(s.v[a] + (g.adn[a] - s.v[a]) * k); }); },
       param: p => (GENRES.find(o => o.value === p.opt) || { label: p.opt }).label },
 
     { id: 'epo', code: 'FL-01', fam: 'flux', name: 'Datation', prio: 7, dur: '24h',
@@ -124,15 +126,15 @@ const CATALOG = [
 
     { id: 'srb', code: 'FL-04', fam: 'flux', name: 'Souche B', prio: 7, dur: '24h',
       effect: 'Plus de place aux nanars et aux films bancals qu\'on aime quand même.', cond: '', unlocked: () => true,
-      config: null, apply(s) { s.filters.push({ text: 'Souche B élargie' }); }, param: () => 'Place élargie' },
+      config: null, apply(s) { s.filters.push({ text: s.boost ? 'Souche B, trois places' : 'Souche B élargie' }); }, param: () => 'Place élargie' },
 
     { id: 'ins', code: 'FL-05', fam: 'flux', name: 'Entropie', prio: 7, dur: '24h',
       effect: 'Double le Facteur Chaos : plus de recos hors de vos habitudes.', cond: '', unlocked: () => true,
-      config: null, apply(s) { s.filters.push({ text: 'Facteur Chaos ×2' }); }, param: () => 'Facteur Chaos ×2' },
+      config: null, apply(s) { s.filters.push({ text: s.boost ? 'Facteur Chaos ×3' : 'Facteur Chaos ×2' }); }, param: () => 'Facteur Chaos ×2' },
 
     { id: 'rnd', code: 'AX-04', fam: 'axes', name: 'Mutation spontanée', prio: 5, dur: '24h',
       effect: 'Décale un axe au hasard. Vous saurez lequel demain.', cond: '', unlocked: () => true,
-      config: null, apply(s) { s.hidden = { axis: RANDOM_AXIS, d: RANDOM_D }; s.filters.push({ text: '1 axe décalé, révélé demain', secret: true }); },
+      config: null, apply(s) { s.hidden = { axis: RANDOM_AXIS, d: RANDOM_D * (s.boost ? 1.5 : 1) }; s.filters.push({ text: '1 axe décalé, révélé demain', secret: true }); },
       param: () => 'Axe du jour : ██████' },
 
     { id: 'pol', code: 'FL-06', fam: 'flux', name: 'Polarité', prio: 7, dur: '24h', media: ['film'],
@@ -157,6 +159,14 @@ const CATALOG = [
       config: 'options', options: FRIENDS, optLabel: 'Séquence liée',
       apply(s, p) { const f = FRIENDS.find(o => o.value === p.opt); AXES.forEach(a => s.v[a] = f.adn[a]); },
       param: p => `ADN de ${FRIENDS.find(o => o.value === p.opt).label}` },
+
+    // Aurum : Symbiotes seulement, dans le port doré seulement ; invisibles pour les autres membres
+    { id: 'cat', code: 'AU-01', fam: 'aurum', name: 'Catalyseur', prio: -1, gold: true, hidden: !AURUM,
+      effect: 'Renforce les mutagènes de ce côté : Surexpression +8, Mutation spontanée ±6, Greffe plus marquée, Souche B et Entropie ×3.',
+      cond: '', unlocked: () => true, config: null, apply(s) { s.boost = true; }, param: () => 'Mutagènes renforcés' },
+    { id: 'fix', code: 'AU-02', fam: 'aurum', name: 'Fixateur', prio: -1, gold: true, hidden: !AURUM,
+      effect: 'La mutation de ce côté tient 48 h au lieu de 24 h.',
+      cond: '', unlocked: () => true, config: null, apply(s) { s.filters.push({ text: 'Mutation fixée 48 h' }); }, param: () => 'Mutation fixée 48 h' },
 
     { id: 'purge', code: 'CAS9', fam: 'purge', name: 'Purge', prio: 99, purge: true, noBoth: true,
       effect: 'Efface votre ADN séries ou films, qui repart de zéro. Vos notes restent. Une fois tous les 30 jours par ADN.',
@@ -185,6 +195,7 @@ const FAMILIES = [
     { value: 'liens',  label: 'LN', title: 'Lien : passe par l\'ADN d\'un lien' },
     { value: 'flux',   label: 'FL', title: 'Flux : filtre les recos sans toucher l\'ADN' },
     { value: 'expr',   label: 'EX', title: 'Expression : cosmétique, sans port' },
+    ...(AURUM ? [{ value: 'aurum', label: 'AU', title: 'Aurum : port doré, réservé aux Symbiotes' }] : []),
 ];
 const FAM_ORDER = FAMILIES.map(f => f.value);
 // code en deux étages (famille au-dessus, numéro en dessous), coloré par famille
@@ -199,7 +210,7 @@ const MEDIA_SIDE  = { serie: 'côté séries', film: 'côté films' };
 const BASE = () => ({ film: FILM, serie: SERIE });
 
 const state = {
-    ports:  { serie: [null, null, null], film: [null, null, null] },   // { id, params, at }
+    ports:  { serie: [null, null, null, null], film: [null, null, null, null] },   // { id, params, at } ; index 3 = port doré
     expr:   { mrk: null, stn: 'native' },
     params: {},                          // réglage en cours par mutagène
     target: {},                          // cible choisie dans le réglage : 'serie' | 'film' | 'both'
@@ -211,6 +222,7 @@ const state = {
     // chaque ADN (séries, films) a sa propre mutation et son propre délai de 24 h
     applied:        { serie: false, film: false },   // validé par « Appliquer » : ports verrouillés 24 h
     appliedAt:      { serie: 0, film: 0 },
+    appliedUntil:   { serie: 0, film: 0 },           // fin de la mutation (24 h, 48 h avec le Fixateur)
     applyLockUntil: { serie: 0, film: 0 },           // après une réinitialisation, pas de nouvelle mutation avant cette date
     purgeLocked: { serie: false, film: false },   // ADN purgé : recharge 30 jours, côté par côté
     purging: false,
@@ -226,7 +238,8 @@ function fromServer() {
         const sd = S.sides[med];
         state.ports[med] = sd.ports.map(p => p ? { id: p.id, params: p.params || {}, at: 0 } : null);
         state.applied[med]        = !!sd.applied_until;
-        state.appliedAt[med]      = sd.applied_until ? (sd.applied_until - 86400) * 1000 : 0;
+        state.appliedUntil[med]   = (sd.applied_until || 0) * 1000;
+        state.appliedAt[med]      = sd.applied_until ? Date.now() : 0;
         state.applyLockUntil[med] = (sd.cooldown_until || 0) * 1000;
         state.purgeLocked[med]    = !!sd.purge_lock_until;
     });
@@ -257,7 +270,7 @@ const cooling   = med => !state.applied[med] && Date.now() < state.applyLockUnti
 const sideBusy  = med => state.applied[med] || cooling(med);
 // le mutagène peut-il entrer de ce côté maintenant ? (la purge passe pendant le délai, pas sur une mutation active)
 const canGo     = (m, med) => allowed(m, med) && !(m.purge ? state.applied[med] : sideBusy(med));
-const busyText  = med => state.applied[med] ? `ADN ${MEDIA_LABEL[med].toLowerCase()} muté, encore ${hLeft(state.appliedAt[med] + 864e5)}`
+const busyText  = med => state.applied[med] ? `ADN ${MEDIA_LABEL[med].toLowerCase()} muté, encore ${hLeft(state.appliedUntil[med])}`
                                             : `ADN ${MEDIA_LABEL[med].toLowerCase()} : nouvelle mutation dans ${hLeft(state.applyLockUntil[med])}`;
 function defaultParams(m) {
     if (m.config === 'axis')    return { axis: AXES.find(a => !(m.axisLocked && m.axisLocked(a))) };
@@ -280,7 +293,7 @@ const purgeSlot = med => {
     const pick = idx.find(i => i < PORTS && !P[i]) ?? idx.find(i => i >= PORTS && !P[i]) ?? idx.find(i => P[i] && P[i].id !== 'purge');
     return pick ?? -1;
 };
-const slotFor   = (m, med) => m.purge ? purgeSlot(med) : freeSlot(med);
+const slotFor   = (m, med) => m.gold ? (AURUM ? GOLD : -1) : m.purge ? purgeSlot(med) : freeSlot(med);   // Aurum : le port doré, et lui seul
 const copyParams = m => JSON.parse(JSON.stringify(paramsOf(m)));
 
 /* Applique les mutagènes d'un groupe de ports, dans l'ordre de priorité */
@@ -547,8 +560,8 @@ function log(msg, kind = '') {
 const portCols = { serie: $('#mutPortsSerie'), film: $('#mutPortsFilm') };
 const portEls = {};
 MEDIA.forEach(med => {
-    portEls[med] = [0, 1, 2].map(i => {
-        const p = el('div', 'mut-port');
+    portEls[med] = (AURUM ? [0, 1, 2, GOLD] : [0, 1, 2]).map(i => {
+        const p = el('div', i === GOLD ? 'mut-port is-gold' : 'mut-port');
         p.dataset.media = med; p.dataset.slot = i;
         portCols[med].appendChild(p);
         return p;
@@ -563,7 +576,7 @@ const hhmm = until => {
 };
 function timerText(p, med) {
     if (p.id === 'purge') return 'DOSE';
-    return state.applied[med] ? hhmm(state.appliedAt[med] + 864e5) : 'PRÊT';
+    return state.applied[med] ? hhmm(state.appliedUntil[med]) : 'PRÊT';
 }
 
 function renderPorts() {
@@ -584,7 +597,7 @@ function renderPorts() {
         const p = state.ports[med][i];
         if (pe.classList.contains('is-draining')) return;
         // port scellé : s'ouvre en montant en niveau, sans dire quand ; seule une dose de purge peut y entrer
-        const sealed = i >= PORTS && !p;
+        const sealed = i >= PORTS && i !== GOLD && !p;
         pe.classList.toggle('is-sealed', sealed);
         if (sealed) {
             pe.classList.remove('is-full', 'is-purge');
@@ -600,8 +613,8 @@ function renderPorts() {
         pe.classList.toggle('is-target', want[med] === i);
         if (!p) {
             if (pe.dataset.id !== '') {
-                pe.dataset.id = ''; pe.title = '';
-                pe.innerHTML = `<span class="mut-port-empty" aria-hidden="true"></span><span class="mut-sr">Port ${MEDIA_LABEL[med]} ${i + 1} libre</span>`;
+                pe.dataset.id = ''; pe.title = i === GOLD ? 'Port doré : mutagènes Aurum seulement' : '';
+                pe.innerHTML = `<span class="mut-port-empty" aria-hidden="true"></span><span class="mut-sr">${i === GOLD ? `Port doré ${MEDIA_LABEL[med]} libre` : `Port ${MEDIA_LABEL[med]} ${i + 1} libre`}</span>`;
             }
             return;
         }
@@ -623,7 +636,7 @@ function renderPorts() {
         }
         pe.querySelector('.mut-port-timer').textContent = timerText(p, med);
     }));
-    const hud = med => doses(med) ? `PURGE ${doses(med)}/3` : `${portsUsed(med)}/${PORTS}`;
+    const hud = med => doses(med) ? `PURGE ${doses(med)}/3` : `${state.ports[med].filter((p, i) => p && i !== GOLD).length}/${PORTS}`;
     $('#mutHudSerie').textContent = hud('serie');
     $('#mutHudFilm').textContent  = hud('film');
     $('#mutReset').disabled = portsUsed() === 0;
@@ -710,7 +723,8 @@ const dnd = (() => {
         if (target) {
             const occ = state.ports[target.med][target.slot];
             const ok = canGo(d.m, target.med) && target.slot >= 0
-                && (d.m.purge ? !(occ && occ.id === 'purge')          // la purge force les ports scellés, pas deux doses au même endroit
+                && (d.m.gold ? target.slot === GOLD                  // Aurum : le port doré seulement
+                   : d.m.purge ? !(occ && occ.id === 'purge') && target.slot !== GOLD   // la purge force les ports scellés, pas deux doses au même endroit
                               : target.slot < PORTS);                 // les autres mutagènes n'entrent pas dans un port scellé
             if (!ok) target = null;
         }
@@ -1003,7 +1017,7 @@ function buildConfig(m, body) {
     const actions = el('div', 'mut-config-actions');
     const busyMeds = targetsOf(m).filter(sideBusy);
     const meds = targetsOf(m).filter(med => portIndex(m.id, med) < 0);
-    const full = meds.filter(med => freeSlot(med) < 0);
+    const full = meds.filter(med => slotFor(m, med) < 0);
     const inj = el('button', 'mut-btn mut-btn--primary', 'Injecter');
     inj.type = 'button';
     inj.disabled = busyMeds.length > 0 || !meds.length || full.length > 0 || (m.config === 'options' && !p.opt) || (m.config === 'axis' && !p.axis);
@@ -1050,7 +1064,7 @@ function buildPurgeConfig(m, body, rebuild) {
 }
 
 /* Séquence obtenue si m était ajouté au groupe med (dans le port slot, ou le premier libre) */
-function withCandidate(m, med, slot = freeSlot(med)) {
+function withCandidate(m, med, slot = slotFor(m, med)) {
     if (slot < 0 || slot == null) return null;
     const ports = state.ports[med].slice();
     ports[slot] = { id: m.id, params: copyParams(m), at: Date.now() };
@@ -1115,7 +1129,8 @@ function land(m, med, slot, params) {
     if (prev) log(`${byId(prev.id).code} remplacé ${MEDIA_SIDE[med]}`, 'info');
     log(`${m.code} injecté ${MEDIA_SIDE[med]} : ${m.param(params)}`, 'pos');
     api({ action: 'set', media: med, slot, id: m.id, params });
-    if (m.id === 'amp') log(`Effet secondaire : ${C[SIDE[params.axis]].name} ${ampDir(params.axis) > 0 ? '−2' : '+2'}`, 'warn');
+    const sd = state.ports[med].some(q => q && q.id === 'cat') ? '3' : '2';
+    if (m.id === 'amp') log(`Effet secondaire : ${C[SIDE[params.axis]].name} ${ampDir(params.axis) > 0 ? '−' : '+'}${sd}`, 'warn');
 }
 
 // injection depuis le réglage : un port libre par média ciblé
@@ -1163,9 +1178,9 @@ async function resetPorts() {
     if (!await api({ action: 'reset' })) return;
     // l'ADN revient à l'état pur, mais le délai de 24 h de chaque côté appliqué continue de courir
     const wasApplied = MEDIA.filter(med => state.applied[med]);
-    wasApplied.forEach(med => { state.applied[med] = false; state.applyLockUntil[med] = state.appliedAt[med] + 864e5; });
+    wasApplied.forEach(med => { state.applied[med] = false; state.applyLockUntil[med] = state.appliedUntil[med]; });
     log('Réinitialisation : retrait de tous les mutagènes…', 'info');
-    for (const med of MEDIA) for (let i = 2; i >= 0; i--) if (state.ports[med][i]) { await eject(med, i, true); await new Promise(r => setTimeout(r, REDUCED ? 0 : 70)); }
+    for (const med of MEDIA) for (let i = state.ports[med].length - 1; i >= 0; i--) if (state.ports[med][i]) { await eject(med, i, true); await new Promise(r => setTimeout(r, REDUCED ? 0 : 70)); }
     helix.glitch();
     log('Séquence réinitialisée, retour à l\'ADN pur', 'info');
     wasApplied.forEach(med => log(`${MEDIA_LABEL[med]} : nouvelle mutation possible dans ${hLeft(state.applyLockUntil[med])}`, 'warn'));
@@ -1214,7 +1229,7 @@ function refresh(changed = true) {
     const live = MEDIA.filter(med => state.applied[med]);
     $('#adnSwitchDot').classList.toggle('is-on', live.length > 0);
     $('#adnSwitchState').textContent = live.length ? ', mutation active' : '';
-    const left = med => hLeft(state.appliedAt[med] + 864e5).toUpperCase();
+    const left = med => hLeft(state.appliedUntil[med]).toUpperCase();
     $('#mutState').textContent =
           totalDoses ? (MEDIA.some(med => doses(med) === 3) ? 'PURGE PRÊTE' : `PURGE, DOSE ${Math.max(doses('serie'), doses('film'))} SUR 3`)
         : pendingSides().length ? 'SÉQUENCE PRÊTE, À APPLIQUER'
@@ -1225,7 +1240,8 @@ function refresh(changed = true) {
     renderAction();
     if (changed) helix.set(sNow.film, sNow.serie, PURGED);
 }
-const mutagensUsed = (med) => (med ? state.ports[med] : [...state.ports.serie, ...state.ports.film]).filter(p => p && p.id !== 'purge').length;
+// mutagènes qui font une mutation : ni dose de purge, ni Aurum (un mutagène AU seul ne mute rien)
+const mutagensUsed = (med) => (med ? state.ports[med] : [...state.ports.serie, ...state.ports.film]).filter(p => p && p.id !== 'purge' && !byId(p.id).gold).length;
 // côtés qui ont des mutagènes posés mais pas encore appliqués
 const pendingSides = () => MEDIA.filter(med => mutagensUsed(med) && !sideBusy(med));
 
@@ -1257,11 +1273,11 @@ function renderAction() {
     }
     else if (mode === 'applied') {
         const busy = MEDIA.filter(sideBusy);
-        const one = med => state.applied[med] ? `actifs ${hLeft(state.appliedAt[med] + 864e5)}` : `dans ${hLeft(state.applyLockUntil[med])}`;
+        const one = med => state.applied[med] ? `actifs ${hLeft(state.appliedUntil[med])}` : `dans ${hLeft(state.applyLockUntil[med])}`;
         const bothCooling = busy.length === 2 && busy.every(cooling) && one('serie') === one('film');
         text = bothCooling ? `Nouvelle mutation ${one('film')}`
-             : busy.length === 2 ? (busy.every(med => state.applied[med]) ? `Séries ${hLeft(state.appliedAt.serie + 864e5)}, films ${hLeft(state.appliedAt.film + 864e5)}` : `Séries ${one('serie')}, films ${one('film')}`)
-             : state.applied[busy[0]] ? `${MEDIA_LABEL[busy[0]]} mutés, encore ${hLeft(state.appliedAt[busy[0]] + 864e5)}`
+             : busy.length === 2 ? (busy.every(med => state.applied[med]) ? `Séries ${hLeft(state.appliedUntil.serie)}, films ${hLeft(state.appliedUntil.film)}` : `Séries ${one('serie')}, films ${one('film')}`)
+             : state.applied[busy[0]] ? `${MEDIA_LABEL[busy[0]]} mutés, encore ${hLeft(state.appliedUntil[busy[0]])}`
              : `${MEDIA_LABEL[busy[0]]} : nouvelle mutation dans ${hLeft(state.applyLockUntil[busy[0]])}`;
     }
     else if (mode === 'purge-wait') {
@@ -1293,6 +1309,7 @@ async function applyMutation() {
     sides.forEach(med => {
         state.applied[med] = true;
         state.appliedAt[med] = now;
+        state.appliedUntil[med] = (S.sides[med].applied_until || 0) * 1000 || now + 864e5;   // 48 h avec le Fixateur
         state.ports[med].forEach(p => { if (p) p.at = now; });
     });
     closeAll();

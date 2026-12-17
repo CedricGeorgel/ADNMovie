@@ -102,7 +102,7 @@ $profileStats = db_fetch_one(
                         <?php if ($phenotypeLabel): ?>
                         <div class="mut-marker-line"><?= h($phenotypeLabel) ?></div>
                         <?php endif; ?>
-                        <?= render_role_badge($targetUser['role'] ?? 'user') ?>
+                        <?= render_role_badge($targetUser['role'] ?? 'user') ?><?= render_symbiote_badge($targetUser) ?>
                     </div>
                     <span style="color:var(--text-dim); font-size:0.7em;">Spécimen depuis le <?= $accountCreationDate ?></span>
 

@@ -80,6 +80,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     const roleSelect = document.getElementById('targetRole');
                     if (roleSelect) roleSelect.value = res.role || 'user';
 
+                    // Symbiote (soutien du projet, indépendant du rôle)
+                    const btnSym = document.getElementById('btnSymbiote');
+                    if (btnSym) {
+                        btnSym.dataset.symbiote = res.is_symbiote ? '1' : '0';
+                        btnSym.textContent = res.is_symbiote ? 'Retirer le statut Symbiote' : 'Rendre Symbiote';
+                        btnSym.style.color = res.is_symbiote ? '#f0c27f' : '';
+                        btnSym.style.borderColor = res.is_symbiote ? 'rgba(240,194,127,0.45)' : '';
+                    }
+
                     // Flag
                     const btnFlag = document.getElementById('btnFlagUser');
                     if (btnFlag) {
@@ -182,6 +191,31 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             })
             .catch(err => console.error('Erreur setRole:', err));
+        };
+    }
+
+    // 4b. STATUT SYMBIOTE
+    const btnSymbiote = document.getElementById('btnSymbiote');
+    if (btnSymbiote) {
+        btnSymbiote.onclick = () => {
+            const userId = hiddenInput ? hiddenInput.value : '';
+            if (!userId) return adnToast('Veuillez d\'abord sélectionner un utilisateur.');
+            const next = btnSymbiote.dataset.symbiote === '1' ? 0 : 1;
+            if (!confirm(next ? 'Rendre ce membre Symbiote ?' : 'Retirer le statut Symbiote ?')) return;
+            fetch('api/api_set_symbiote.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ target_id: userId, symbiote: next })
+            })
+            .then(r => r.json())
+            .then(res => {
+                adnToast(res.message || 'Une erreur est survenue. Veuillez réessayer.', res.success ? 'success' : undefined);
+                if (res.success) {
+                    const avatarSrc = document.getElementById('panelAvatar') ? document.getElementById('panelAvatar').src : '';
+                    loadUserProfile(userId, searchInput ? searchInput.value : '', avatarSrc);
+                }
+            })
+            .catch(err => console.error('Erreur setSymbiote:', err));
         };
     }
 

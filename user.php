@@ -129,7 +129,7 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
                         <?php if ($showLab || $phenotypeLabel): ?>
                         <div class="mut-marker-line" id="mutMarkerLine"<?= $phenotypeLabel ? '' : ' hidden' ?>><?= h($phenotypeLabel ?? '') ?></div>
                         <?php endif; ?>
-                        <?= render_role_badge($user['role'] ?? 'user') ?>
+                        <?= render_role_badge($user['role'] ?? 'user') ?><?= render_symbiote_badge($user) ?>
                     </div>
                     <span style="color:var(--text-dim); font-size:0.7em;">Spécimen depuis le <?= $accountCreationDate ?></span>
 

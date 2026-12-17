@@ -20,9 +20,11 @@
  *      remplie à l'import, par TEMP/nuit_tmdb.php et par TEMP/backfill_audience.php. Résonances recalculées.
  * v9 : laboratoire de mutation (functions/mutations_logic.php) : table user_mutations (un état par membre
  *      et par ADN, séries ou films) et users.phenotype_badge (titre sous le pseudo, mutagène EX-01).
+ * v10 : users.is_symbiote, statut des membres qui soutiennent le projet (soutenir.php), séparé du rôle
+ *      VIP : points de séquence ×2, port doré et mutagènes Aurum, badge Symbiote.
  */
 
-const SCHEMA_BOOTSTRAP_VERSION = 9;
+const SCHEMA_BOOTSTRAP_VERSION = 10;
 
 function schema_bootstrap_once(): void {
     static $done = false;
@@ -201,6 +203,8 @@ function schema_bootstrap_once(): void {
     $addColumn('series', 'first_air_date',    'DATE NULL');
     // Phénotype (v9) : badge dont le titre s'affiche sous le pseudo
     $addColumn('users', 'phenotype_badge', 'VARCHAR(50) NULL DEFAULT NULL');
+    // Symbiote (v10) : soutien du projet, attribué depuis l'admin (indépendant du rôle)
+    $addColumn('users', 'is_symbiote', 'TINYINT(1) NOT NULL DEFAULT 0');
 
     // ── Recommandations : FK bloquant les movie_id négatifs (séries) + collations ──
     // (ancien _ensure_reco_schema, qui tournait à chaque calcul de reco)

@@ -143,6 +143,7 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
                                 </select>
                                 <button id="btnSetRole" class="btn-base" style="flex:1;">Définir</button>
                             </div>
+                            <button id="btnSymbiote" class="btn-base" style="width:100%;margin-top:10px;" title="Membre qui soutient le projet : points ×2, port doré, badge Symbiote">Rendre Symbiote</button>
                             <button id="btnFlagUser" class="btn-base btn-danger-soft" style="width:100%;margin-top:10px;">🚩 Signaler</button>
                         </div>
                     </div>

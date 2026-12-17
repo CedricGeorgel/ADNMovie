@@ -18,14 +18,21 @@
  * (mut_purged_at, lu par ratings_logic.php et recommendation_logic.php). Une purge tous les 30 jours par ADN.
  *
  * Mutagènes « Lien » (LN) : en attente du retour des Liens entre membres, affichés « En cours de synthèse ».
+ *
+ * Aurum (AU), réservé aux Symbiotes (et au staff) : un 4e port par côté, le port doré, qui n'accepte que les
+ * mutagènes AU, et que ceux-ci. Catalyseur (AU-01) renforce les autres mutagènes du côté ; Fixateur
+ * (AU-02) fait tenir la mutation 48 h. Un mutagène AU seul ne fait pas une mutation. Invisibles pour les autres.
  */
 
 require_once __DIR__ . '/core_db.php';
 require_once __DIR__ . '/levels.php';
 
 const MUT_MEDIA        = ['serie', 'film'];
-const MUT_SLOTS        = 3;
-const MUT_DURATION     = 86400;        // une mutation dure 24 h
+const MUT_SLOTS        = 4;            // 3 ports ordinaires (0 à 2) + le port doré (3)
+const MUT_GOLD         = 3;            // index du port doré, réservé aux mutagènes AU
+const MUT_DURATION     = 86400;        // une mutation dure 24 h…
+const MUT_DURATION_FIX = 2 * 86400;    // …48 h avec le Fixateur (AU-02)
+const MUT_STAFF_ROLES  = ['moderator', 'admin', 'superadmin'];   // le staff a aussi l'Aurum (tests, modération)
 const MUT_PURGE_DOSES  = 3;
 const MUT_PURGE_LOCK   = 30 * 86400;   // une purge tous les 30 jours par ADN
 const MUT_AXES         = ['complexite', 'previsibilite', 'intensite', 'malaise', 'stylisation', 'dynamique', 'depaysement', 'coherence'];
@@ -40,6 +47,7 @@ const MUT_SIDE = ['complexite' => 'dynamique', 'previsibilite' => 'malaise', 'in
  * Catalogue serveur. prio : ordre d'application (remplacements → mélanges → inversions → axe par axe → filtres).
  * config : null | 'axis' | 'options' | 'sculpt'. media : null (les deux) ou ['film'].
  * soon : visible mais pas encore injectable. expr : cosmétique, sans port. hidden : non affiché.
+ * gold : Aurum, port doré seulement, Symbiotes (et staff) seulement.
  */
 function mut_catalog(): array {
     return [
@@ -61,6 +69,8 @@ function mut_catalog(): array {
         'pol'   => ['code' => 'FL-06', 'fam' => 'flux',   'prio' => 7, 'config' => 'options', 'media' => ['film']],
         'mrk'   => ['code' => 'EX-01', 'fam' => 'expr',   'prio' => 9, 'config' => 'options', 'expr' => true],
         'stn'   => ['code' => 'EX-02', 'fam' => 'expr',   'prio' => 9, 'config' => 'options', 'expr' => true, 'hidden' => true],
+        'cat'   => ['code' => 'AU-01', 'fam' => 'aurum',  'prio' => -1, 'config' => null, 'gold' => true],
+        'fix'   => ['code' => 'AU-02', 'fam' => 'aurum',  'prio' => -1, 'config' => null, 'gold' => true],
         'purge' => ['code' => 'CAS9',  'fam' => 'purge',  'prio' => 99, 'config' => null, 'purge' => true],
     ];
 }
@@ -81,6 +91,15 @@ function mut_amp_dir(string $userId, string $axis): int {
     $b = mut_badges($userId);
     $k = 'DNA_' . strtoupper($axis);
     return isset($b[$k . '_POS']) ? 1 : (isset($b[$k . '_NEG']) ? -1 : 0);
+}
+
+/** Accès aux mutagènes Aurum et au port doré : Symbiote, ou staff. Le rôle VIP n'y est pour rien. */
+function mut_aurum(string $userId): bool {
+    static $cache = [];
+    if (isset($cache[$userId])) return $cache[$userId];
+    require_once __DIR__ . '/auth_role_helper.php';
+    return $cache[$userId] = user_is_symbiote($userId)
+        || in_array(db_fetch_one('SELECT role FROM users WHERE id = ?', [$userId])['role'] ?? null, MUT_STAFF_ROLES, true);
 }
 
 /** Niveau de séquence (caché) : ['level', 'points', 'ports', ...]. */
@@ -112,12 +131,13 @@ function mut_genre_counts(string $userId): array {
 
 /**
  * Le mutagène est-il disponible pour ce membre ? Renvoie null si oui, sinon la raison :
- * 'seq' (niveau insuffisant, jamais révélé), 'badge', 'soon'.
+ * 'seq' (niveau insuffisant, jamais révélé), 'badge', 'soon', 'aurum' (Aurum hors Symbiote, jamais affiché).
  */
 function mut_lock(string $userId, string $id): ?string {
     $m = mut_catalog()[$id] ?? null;
     if (!$m) return 'soon';
     if (!empty($m['purge'])) return null;
+    if (!empty($m['gold'])) return mut_aurum($userId) ? null : 'aurum';
     if (!seq_unlocked($m['code'], mut_seq($userId)['level'])) return 'seq';
     if ($id === 'amp' && !array_filter(MUT_AXES, fn($a) => mut_amp_dir($userId, $a) !== 0)) return 'badge';
     if ($id === 'pol') { $b = mut_badges($userId); if (!isset($b['POLARIZED']) && !isset($b['MASTER_CONSENSUS'])) return 'badge'; }
@@ -138,14 +158,20 @@ function mut_row(string $userId, string $media): array {
     }
     $row['ports'] = array_pad(array_slice(json_decode((string)($row['ports'] ?? ''), true) ?: [], 0, MUT_SLOTS), MUT_SLOTS, null);
 
-    // Fin des 24 h : les mutagènes s'éteignent, les ports se vident
-    if ($row['applied_at'] && strtotime($row['applied_at']) + MUT_DURATION <= time()) {
+    // Fin de la mutation (24 h, 48 h avec le Fixateur) : les mutagènes s'éteignent, les ports se vident
+    if ($row['applied_at'] && strtotime($row['applied_at']) + mut_duration($row) <= time()) {
         $row['applied_at'] = null;
         $row['ports'] = array_fill(0, MUT_SLOTS, null);
         mut_save($row);
         mut_invalidate_recos($userId, $media);
     }
     return $row;
+}
+
+/** Durée de la mutation de cet ADN : 48 h si le Fixateur est posé, 24 h sinon. */
+function mut_duration(array $row): int {
+    foreach ($row['ports'] as $p) if ($p && $p['id'] === 'fix') return MUT_DURATION_FIX;
+    return MUT_DURATION;
 }
 
 function mut_save(array $row): void {
@@ -192,7 +218,7 @@ function mut_active(string $userId, string $media): array {
 /** Fin de la mutation active de cet ADN (timestamp), ou null. Sans échec : table absente → null. */
 function mut_active_until(string $userId, string $media): ?int {
     try { $row = mut_row($userId, $media); } catch (Throwable $e) { return null; }
-    return $row['applied_at'] ? strtotime($row['applied_at']) + MUT_DURATION : null;
+    return $row['applied_at'] ? strtotime($row['applied_at']) + mut_duration($row) : null;
 }
 
 /** Les recos mémorisées de cet ADN sont à recalculer (après une purge, ou à la fin d'une mutation). */
@@ -214,12 +240,12 @@ function mut_doses(array $row): int {
 function mut_state(string $userId): array {
     $cat  = mut_catalog();
     $seq  = mut_seq($userId);
-    $out  = ['ports_open' => $seq['ports'], 'sides' => [], 'items' => [], 'now' => time()];
+    $out  = ['ports_open' => $seq['ports'], 'aurum' => mut_aurum($userId), 'sides' => [], 'items' => [], 'now' => time()];
     foreach (MUT_MEDIA as $media) {
         $r = mut_row($userId, $media);
         $out['sides'][$media] = [
             'ports'            => $r['ports'],
-            'applied_until'    => $r['applied_at'] ? strtotime($r['applied_at']) + MUT_DURATION : null,
+            'applied_until'    => $r['applied_at'] ? strtotime($r['applied_at']) + mut_duration($r) : null,
             'cooldown_until'   => $r['cooldown_until'] && strtotime($r['cooldown_until']) > time() ? strtotime($r['cooldown_until']) : null,
             'purge_lock_until' => $r['purge_lock_until'] && strtotime($r['purge_lock_until']) > time() ? strtotime($r['purge_lock_until']) : null,
         ];
@@ -227,6 +253,7 @@ function mut_state(string $userId): array {
     foreach ($cat as $id => $m) {
         if (!empty($m['hidden'])) continue;
         $lock = mut_lock($userId, $id);
+        if ($lock === 'aurum') continue;   // Aurum : invisible hors Symbiotes
         $out['items'][$id] = ['lock' => $lock, 'progress' => $lock === 'seq' ? seq_unlock_progress($m['code'], $seq['points']) : null];
     }
     // Options des réglages
@@ -292,13 +319,14 @@ function mut_set_port(string $userId, string $media, int $slot, string $id, arra
 
     $row = mut_row($userId, $media);
     if ($row['applied_at']) return 'Mutation active : réinitialisez d\'abord.';
+    if (!empty($m['gold']) !== ($slot === MUT_GOLD)) return 'Le port doré n\'accepte que les mutagènes Aurum, et eux seuls.';
     if (!empty($m['purge'])) {
         if ($row['purge_lock_until'] && strtotime($row['purge_lock_until']) > time()) return 'Purge en recharge pour cet ADN.';
         if (($row['ports'][$slot]['id'] ?? null) === 'purge') return 'Ce port contient déjà une dose.';
         // la purge force aussi les ports scellés
     } else {
         if (mut_busy($row)) return 'Nouvelle mutation possible à la fin du délai de 24 h.';
-        if ($slot >= mut_seq($userId)['ports']) return 'Port scellé.';
+        if (empty($m['gold']) && $slot >= mut_seq($userId)['ports']) return 'Port scellé.';
         foreach ($row['ports'] as $i => $p) if ($p && $p['id'] === $id && $i !== $slot) return 'Ce mutagène est déjà posé de ce côté.';
     }
     $clean = mut_clean_params($userId, $id, $params);
@@ -323,7 +351,7 @@ function mut_reset(string $userId): void {
         $row = mut_row($userId, $media);
         $wasApplied = (bool)$row['applied_at'];
         if ($wasApplied) {
-            $row['cooldown_until'] = date('Y-m-d H:i:s', strtotime($row['applied_at']) + MUT_DURATION);
+            $row['cooldown_until'] = date('Y-m-d H:i:s', strtotime($row['applied_at']) + mut_duration($row));
             $row['applied_at'] = null;
         }
         $row['ports'] = array_fill(0, MUT_SLOTS, null);
@@ -332,16 +360,21 @@ function mut_reset(string $userId): void {
     }
 }
 
+/** Mutagènes ordinaires posés (ni dose de purge, ni Aurum) : sans eux, pas de mutation. */
+function mut_core(array $ports): array {
+    $cat = mut_catalog();
+    return array_filter($ports, fn($p) => $p && empty($cat[$p['id']]['purge']) && empty($cat[$p['id']]['gold']));
+}
+
 /** Applique les côtés prêts (mutagènes posés, pas de dose de purge, pas de délai). Renvoie les côtés appliqués. */
 function mut_apply(string $userId): array {
     $done = [];
     foreach (MUT_MEDIA as $media) {
         $row = mut_row($userId, $media);
-        $muts = array_filter($row['ports'], fn($p) => $p && $p['id'] !== 'purge');
-        if (!$muts || mut_busy($row) || mut_doses($row) > 0) continue;
-        // revérifie chaque mutagène (niveau ou badge perdus entre-temps)
+        if (!mut_core($row['ports']) || mut_busy($row) || mut_doses($row) > 0) continue;
+        // revérifie chaque mutagène (niveau, badge ou statut Symbiote perdus entre-temps)
         foreach ($row['ports'] as $i => $p) if ($p && mut_lock($userId, $p['id'])) $row['ports'][$i] = null;
-        if (!array_filter($row['ports'])) continue;
+        if (!mut_core($row['ports'])) { mut_save($row); continue; }
         $row['applied_at'] = date('Y-m-d H:i:s');
         mut_save($row);
         $done[] = $media;
@@ -421,12 +454,16 @@ function mut_polarization_index(): array {
  */
 function mut_apply_to_engine(string $userId, string $type, array $muts, array $neighbours, array $candidates, array $pool): array {
     $extra   = ['explore_factor' => 1.0, 'serie_b' => 1, 'synthetic' => false, 'silenced' => []];
+    $boost   = false;   // Catalyseur (AU-01), appliqué en premier (prio −1)
     $shift   = function (array &$ns, string $axis, float $d) { foreach ($ns as &$n) if (isset($n['dna'][$axis])) $n['dna'][$axis] = max(-10.0, min(10.0, $n['dna'][$axis] + $d)); unset($n); };
     $mirror  = function (array &$ns, string $axis) { foreach ($ns as &$n) if (isset($n['dna'][$axis])) $n['dna'][$axis] = -$n['dna'][$axis]; unset($n); };
 
     foreach ($muts as $p) {
         $par = $p['params'] ?? [];
         switch ($p['id']) {
+            case 'cat':   // Catalyseur : les mutagènes suivants frappent plus fort
+                $boost = true;
+                break;
             case 'scu':   // Génome de synthèse : un seul voisin, l'ADN réglé à la main
                 $neighbours = [['key' => 'synthetic', 'type' => $type, 'id' => 0, 'title' => 'Génome de synthèse',
                                 'dna' => $par['values'] ?? [], 'samples' => [], 'genres' => [], 'people' => null, 'like' => 10, 'w' => 1.0]];
@@ -439,23 +476,24 @@ function mut_apply_to_engine(string $userId, string $type, array $muts, array $n
                               'dna' => $dna, 'samples' => [], 'genres' => [(string)$par['opt']], 'people' => null, 'like' => 10, 'w' => 1.0];
                     // poids comparable à un tiers des contenus aimés : le genre pèse sans tout écraser
                     $copies = max(1, (int)round(count(array_filter($neighbours, fn($n) => ($n['w'] ?? 0) > 0.3)) / 3));
+                    if ($boost) $copies *= 2;   // Catalyseur : le genre pèse deux fois plus
                     for ($i = 0; $i < $copies; $i++) $neighbours[] = $graft;
                 }
                 break;
             case 'ant':   // Négatif : les 8 axes en miroir
                 foreach (MUT_AXES as $a) $mirror($neighbours, $a);
                 break;
-            case 'amp':   // Surexpression : +5 vers le pôle du badge, −2 sur l'axe lié
+            case 'amp':   // Surexpression : +5 vers le pôle du badge, −2 sur l'axe lié (+8 / −3 avec le Catalyseur)
                 $a = (string)($par['axis'] ?? '');
                 $d = mut_amp_dir($userId, $a);
-                if ($d !== 0) { $shift($neighbours, $a, 5.0 * $d); $shift($neighbours, MUT_SIDE[$a], -2.0 * $d); }
+                if ($d !== 0) { $shift($neighbours, $a, ($boost ? 8.0 : 5.0) * $d); $shift($neighbours, MUT_SIDE[$a], ($boost ? -3.0 : -2.0) * $d); }
                 break;
             case 'inv':   // Allèle miroir : un axe
                 $mirror($neighbours, (string)($par['axis'] ?? ''));
                 break;
-            case 'rnd':   // Mutation spontanée : un axe du jour décalé de ±4
+            case 'rnd':   // Mutation spontanée : un axe du jour décalé de ±4 (±6 avec le Catalyseur)
                 $r = mut_random_axis($userId);
-                $shift($neighbours, $r['axis'], $r['delta']);
+                $shift($neighbours, $r['axis'], $r['delta'] * ($boost ? 1.5 : 1.0));
                 break;
             case 'neu':   // Silenceur : l'axe ne compte plus
                 $extra['silenced'][] = (string)($par['axis'] ?? '');
@@ -475,11 +513,11 @@ function mut_apply_to_engine(string $userId, string $type, array $muts, array $n
                     return $c['type'] === 'movie' && $v !== null && ($disc ? $v >= $pi['high'] : $v <= $pi['low']);
                 });
                 break;
-            case 'srb':   // Souche B : deux places pour les films modestes qui résonnent
-                $extra['serie_b'] = 2;
+            case 'srb':   // Souche B : deux places pour les films modestes qui résonnent (trois avec le Catalyseur)
+                $extra['serie_b'] = $boost ? 3 : 2;
                 break;
-            case 'ins':   // Entropie : deux fois plus d'exploration
-                $extra['explore_factor'] = 2.0;
+            case 'ins':   // Entropie : deux fois plus d'exploration (trois avec le Catalyseur)
+                $extra['explore_factor'] = $boost ? 3.0 : 2.0;
                 break;
         }
     }

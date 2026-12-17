@@ -6,6 +6,7 @@
      FL  filtre le flux               → un atome central et ses branches (un carrefour)
      EX  expression, cosmétique       → un réseau cristallin ou une chaîne colorante
      CAS9 la purge                    → le double brin coupé en deux, en rouge
+     AU  Aurum, réservé aux Symbiotes → un atome de métal et ce qu'il tient, en or
    Dessin en currentColor (couleur de la famille) ; .hi = atome actif, .h = atome vide.
    ========================================================================== */
 window.MUT_MOL = (() => {
@@ -106,6 +107,14 @@ window.MUT_MOL = (() => {
                  + `<line class="b cut" x1="17" y1="6" x2="23" y2="34"/><line class="b cut" x1="23" y1="6" x2="17" y2="34"/>`
                  + a(20, 20, 'hi big');
         },
+
+        /* ── AU : le métal ────────────────────────────────────────────────── */
+        // Catalyseur : un atome de métal au centre, six atomes qu'il active autour de lui
+        cat: () => { const p = poly(20, 20, 13); return p.map(q => b([20, 20], q, 'dash')).join('') + ring(p, [], 'faint') + atoms(p, 'sm')
+                     + `<circle class="halo" cx="20" cy="20" r="7"/>` + a(20, 20, 'hi big'); },
+        // Fixateur : une chaîne tenue entre deux mâchoires, elle ne bougera plus
+        fix: () => { const c = [[12, 24], [20, 16], [28, 24]];
+                     return `<path class="b" d="M9 10H5v20h4M31 10h4v20h-4"/>` + chain(c, [0]) + atoms([c[0], c[2]]) + a(20, 16, 'hi'); },
 
         /* ── EX : le cristal ──────────────────────────────────────────────── */
         // Phénotype : une maille cristalline, ce qui se voit de l'extérieur

@@ -162,6 +162,7 @@ function renderFooter() {
                     <a class="footer-no_hover" href="legal.php?tab=cookies">Cookies</a>
                     <span style="color:var(--border);margin:0 6px;">·</span>
                     */ ?>
+                    <a class="footer-no_hover" href="soutenir.php">Soutenir le projet</a>
                     <a class="footer-no_hover" href="report.php">Envoyer un ticket</a>
                 </div>
             </div>

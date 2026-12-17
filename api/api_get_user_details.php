@@ -19,7 +19,7 @@ $targetId = $_GET['id'] ?? '';
 if (!$targetId) exit(json_encode(['success' => false]));
 
 // Remplace : file_exists + json_decode("bdd/users/{id}.json")
-$user = db_fetch_one('SELECT id, role, is_flagged FROM users WHERE id = ?', [$targetId]);
+$user = db_fetch_one('SELECT id, role, is_flagged, is_symbiote FROM users WHERE id = ?', [$targetId]);
 
 if (!$user) {
     exit(json_encode(['success' => false]));
@@ -47,4 +47,5 @@ echo json_encode([
     'liked_count'=> $likedCount,
     'role'       => $user['role']       ?? 'user',
     'is_flagged' => (bool)($user['is_flagged'] ?? false),
+    'is_symbiote'=> (bool)($user['is_symbiote'] ?? false),
 ]);

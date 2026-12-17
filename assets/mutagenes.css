@@ -575,6 +575,7 @@ body.mut-dragging, body.mut-dragging * { cursor: grabbing !important; user-selec
 [data-fam="flux"]   { --fam: #A7C7E7; --fam-rgb: 167,199,231; }
 [data-fam="expr"]   { --fam: #EEEEEE; --fam-rgb: 238,238,238; }
 [data-fam="purge"]  { --fam: #ff6b6b; --fam-rgb: 255,107,107; }
+[data-fam="aurum"]  { --fam: #f0c27f; --fam-rgb: 240,194,127; }   /* or des Symbiotes */
 .mut-tab[data-fam] { font-family: var(--mut-mono); }
 .mut-tab[data-fam][aria-pressed="true"] { color: var(--fam); border-color: rgba(var(--fam-rgb), 0.5); }
 .mut-item-name { font-size: 0.74rem; font-weight: 800; color: var(--text-main); }
@@ -589,6 +590,14 @@ body.mut-dragging, body.mut-dragging * { cursor: grabbing !important; user-selec
 .mut-seq-bar i { display: block; height: 100%; background: linear-gradient(90deg, rgba(184,167,231,0.25), rgba(184,167,231,0.7)); border-radius: inherit; }
 .mut-port.is-sealed { border-style: solid; border-color: var(--mut-line); background: repeating-linear-gradient(135deg, rgba(255,255,255,0.015) 0 6px, transparent 6px 12px); color: #4b5563; }
 .mut-port.is-sealed .mut-lock { width: 14px; height: 14px; }
+/* port doré (Symbiotes) : le 4e port de chaque côté, réservé aux mutagènes Aurum */
+.mut-port.is-gold { height: 78px; border-color: rgba(240,194,127,0.45); background: linear-gradient(180deg, rgba(240,194,127,0.07), rgba(240,194,127,0.01)); }
+.mut-port.is-gold:not(.is-full) { box-shadow: inset 0 0 14px rgba(240,194,127,0.07); }
+.mut-port.is-gold .mut-port-empty { border-color: rgba(240,194,127,0.6); }
+.mut-port.is-gold .mut-port-empty::before, .mut-port.is-gold .mut-port-empty::after { background: rgba(240,194,127,0.75); }
+.mut-port.is-gold .mut-vial { width: 32px; height: 32px; }
+.mut-port.is-gold.is-target { border-color: #f0c27f; background: rgba(240,194,127,0.08); box-shadow: 0 0 0 4px rgba(240,194,127,0.08), 0 0 22px rgba(240,194,127,0.22); }
+.mut-panel.is-dragging .mut-port-col:not(.is-disallowed) .mut-port.is-gold:not(.is-full) { border-color: rgba(240,194,127,0.6); }
 .mut-panel.is-dragging .mut-port-col .mut-port.is-sealed { border-color: var(--mut-line); }
 .mut-item-cond { display: block; font-size: 0.58rem; color: #6b7280; margin-top: 3px; font-style: italic; }
 .mut-progress { display: block; height: 2px; margin-top: 6px; background: rgba(255,255,255,0.07); border-radius: 2px; overflow: hidden; }

@@ -101,6 +101,27 @@ function render_role_badge(string $role): string {
 }
 
 /**
+ * Le membre est-il Symbiote (il soutient le projet, voir soutenir.php) ? Indépendant du rôle.
+ * Sans échec : colonne absente (avant le bootstrap v10) → false.
+ */
+function user_is_symbiote(string $userId): bool {
+    static $cache = [];
+    if (isset($cache[$userId])) return $cache[$userId];
+    try {
+        $r = db_fetch_one('SELECT is_symbiote FROM users WHERE id = ?', [$userId]);
+        return $cache[$userId] = !empty($r['is_symbiote']);
+    } catch (Throwable $e) {
+        return $cache[$userId] = false;
+    }
+}
+
+/** Badge doré « Symbiote », affiché à côté du badge de rôle. Vide si le membre n'est pas Symbiote. */
+function render_symbiote_badge(?array $user): string {
+    if (empty($user['is_symbiote'])) return '';
+    return ' <span title="Soutient le projet" style="background:rgba(240,194,127,0.12);color:#f0c27f;border:1px solid rgba(240,194,127,0.35);padding:4px 10px;border-radius:6px;font-size:0.65rem;font-weight:800;text-transform:uppercase;letter-spacing:1px;">Symbiote</span>';
+}
+
+/**
  * Retourne le HTML du bouclier de rôle (admin/modérateur) à afficher inline.
  * Vide pour les utilisateurs simples.
  */
