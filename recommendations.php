@@ -54,6 +54,19 @@ $seriesHasCached = $showRecos && db_fetch_one(
 $filmNeedsLoading   = $showRecos && !$onlySubs && !$filmHasCached;
 $seriesNeedsLoading = $showRecos && !$onlySubs && !$seriesHasCached;
 
+// Laboratoire de mutation : pendant une mutation active, les résonances de cet ADN sont calculées à la volée
+// avec les mutagènes (rien de mémorisé, donc pas de chargement) ; une mention le signale.
+$mutUntil = ['film' => mut_active_until($userId, 'film'), 'serie' => mut_active_until($userId, 'serie')];
+if ($mutUntil['film'])  $filmNeedsLoading   = false;
+if ($mutUntil['serie']) $seriesNeedsLoading = false;
+$mutNote = function (string $media) use ($mutUntil, $userId): string {
+    if (!$mutUntil[$media]) return '';
+    $left = max(0, $mutUntil[$media] - time());
+    $txt  = sprintf('ADN %s muté, encore %d h %02d', $media === 'film' ? 'films' : 'séries', intdiv($left, 3600), intdiv($left % 3600, 60));
+    return '<p class="reco-mutated-note" style="font-size:0.6rem;color:#B8A7E7;margin:3px 0 0;letter-spacing:.5px;text-transform:uppercase;">'
+         . h($txt) . ' <a href="adn.php?id=' . h($userId) . '" style="color:inherit;">Laboratoire</a></p>';
+};
+
 $recos       = [];
 $seriesRecos = [];
 
@@ -247,6 +260,7 @@ $seriesRefreshState = $showRecos ? get_refresh_state($userId, 'series') : ['can_
                         <?php else: ?>
                             <h3 class="h-section__label" style="font-size:0.75rem;letter-spacing:2px;">RÉSONANCES FILMS</h3>
                         <?php endif; ?>
+                        <?= $mutNote('film') ?>
                     </div>
                     <?php if (!$onlySubs): ?>
                     <button onclick="recoRefresh('film')"
@@ -301,6 +315,7 @@ $seriesRefreshState = $showRecos ? get_refresh_state($userId, 'series') : ['can_
                         <?php else: ?>
                             <h3 class="h-section__label" style="font-size:0.75rem;letter-spacing:2px;">RÉSONANCES SÉRIES</h3>
                         <?php endif; ?>
+                        <?= $mutNote('serie') ?>
                     </div>
                     <?php if (!$onlySubs): ?>
                     <button onclick="recoRefresh('series')"

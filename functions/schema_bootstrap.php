@@ -18,9 +18,11 @@
  *      tout le bootstrap rejoue, la remise à zéro v6 recalcule les résonances avec l'accord au radar.
  * v8 : audience TMDB (note, nombre de votes, date de sortie) sur movies / series pour le Séquenceur ;
  *      remplie à l'import, par TEMP/nuit_tmdb.php et par TEMP/backfill_audience.php. Résonances recalculées.
+ * v9 : laboratoire de mutation (functions/mutations_logic.php) : table user_mutations (un état par membre
+ *      et par ADN, séries ou films) et users.phenotype_badge (titre sous le pseudo, mutagène EX-01).
  */
 
-const SCHEMA_BOOTSTRAP_VERSION = 8;
+const SCHEMA_BOOTSTRAP_VERSION = 9;
 
 function schema_bootstrap_once(): void {
     static $done = false;
@@ -149,6 +151,24 @@ function schema_bootstrap_once(): void {
             is_active TINYINT(1)       NOT NULL DEFAULT 0
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
+    // Laboratoire de mutation (v9) : une ligne par membre et par ADN.
+    // ports : 3 emplacements, chacun null ou {"id": mutagène, "params": {...}}.
+    // applied_at : mutation validée (« Appliquer ») ; elle dure 24 h.
+    // cooldown_until : après une réinitialisation, pas de nouvelle mutation avant cette date.
+    // purged_at : purge CAS9, les notes d'avant cette date ne comptent plus pour cet ADN ni pour les recos.
+    $run('user_mutations', "
+        CREATE TABLE IF NOT EXISTS user_mutations (
+            user_id          VARCHAR(64)           NOT NULL,
+            media            ENUM('serie','film')  NOT NULL,
+            ports            JSON                  NULL,
+            applied_at       DATETIME              NULL DEFAULT NULL,
+            cooldown_until   DATETIME              NULL DEFAULT NULL,
+            purged_at        DATETIME              NULL DEFAULT NULL,
+            purge_lock_until DATETIME              NULL DEFAULT NULL,
+            updated_at       TIMESTAMP             NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (user_id, media)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
     // ── Colonnes ──────────────────────────────────────────────────────────────
     $addColumn('room_messages', 'reply_to_id',           'INT NULL DEFAULT NULL');
     $addColumn('direct_messages','reply_to_id',          'INT NULL DEFAULT NULL');
@@ -179,6 +199,8 @@ function schema_bootstrap_once(): void {
     $addColumn('series', 'tmdb_vote_average', 'DECIMAL(3,1) NULL');
     $addColumn('series', 'tmdb_vote_count',   'INT NULL');
     $addColumn('series', 'first_air_date',    'DATE NULL');
+    // Phénotype (v9) : badge dont le titre s'affiche sous le pseudo
+    $addColumn('users', 'phenotype_badge', 'VARCHAR(50) NULL DEFAULT NULL');
 
     // ── Recommandations : FK bloquant les movie_id négatifs (séries) + collations ──
     // (ancien _ensure_reco_schema, qui tournait à chaque calcul de reco)

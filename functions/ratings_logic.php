@@ -367,12 +367,26 @@ function compute_user_dna_stats(array $ratings, ?int $now = null): array {
  * V3 : Mise à jour de l'ADN UTILISATEUR avec décroissance temporelle.
  * Formule : poids = e^(-TEMPORAL_LAMBDA * jours_écoulés)
  */
+/** Date de la dernière purge CAS9 de cet ADN ('film' | 'serie'), ou null (voir mutations_logic.php). */
+function _dna_purged_since(string $userId, string $media): ?string {
+    require_once __DIR__ . '/mutations_logic.php';
+    return mut_purged_at($userId, $media);
+}
+
 function update_user_dna($userId) {
+    // Purge CAS9 (laboratoire de mutation) : les notes d'avant la purge ne comptent plus
+    $since = _dna_purged_since((string)$userId, 'film');
     $ratings = db_fetch_all(
-        "SELECT scores, rated_at, like_score, prefs FROM ratings WHERE user_id = ? AND scores IS NOT NULL",
-        [$userId]
+        "SELECT scores, rated_at, like_score, prefs FROM ratings WHERE user_id = ? AND scores IS NOT NULL" . ($since ? ' AND rated_at >= ?' : ''),
+        $since ? [$userId, $since] : [$userId]
     );
-    if (empty($ratings)) return false;
+    if (empty($ratings)) {
+        if ($since) {   // ADN purgé et rien de noté depuis : ADN vide
+            db_execute('DELETE FROM user_dna WHERE user_id = ?', [$userId]);
+            db_execute('DELETE FROM user_dna_recent WHERE user_id = ?', [$userId]);
+        }
+        return false;
+    }
 
     $stats = compute_user_dna_stats($ratings);
 
@@ -396,8 +410,8 @@ function update_user_dna($userId) {
 
     // Momentum (10 derniers votes), orienté de la même façon
     $recent = db_fetch_all(
-        "SELECT scores, like_score, prefs FROM ratings WHERE user_id = ? ORDER BY rated_at DESC LIMIT 10",
-        [$userId]
+        "SELECT scores, like_score, prefs FROM ratings WHERE user_id = ?" . ($since ? ' AND rated_at >= ?' : '') . " ORDER BY rated_at DESC LIMIT 10",
+        $since ? [$userId, $since] : [$userId]
     );
     $recent_data = [];
     foreach ($recent as $r) {
@@ -606,11 +620,15 @@ function get_episode_stats(int $seriesId, int $seasonNumber, int $episodeNumber)
  * Miroir de update_user_dna() mais pour les séries.
  */
 function update_user_series_dna(string $userId): void {
+    $since = _dna_purged_since($userId, 'serie');   // purge CAS9 : voir update_user_dna()
     $ratings = db_fetch_all(
-        'SELECT scores, rating_weight, like_score, prefs FROM series_ratings WHERE user_id = ? AND scores IS NOT NULL',
-        [$userId]
+        'SELECT scores, rating_weight, like_score, prefs FROM series_ratings WHERE user_id = ? AND scores IS NOT NULL' . ($since ? ' AND rated_at >= ?' : ''),
+        $since ? [$userId, $since] : [$userId]
     );
-    if (empty($ratings)) return;
+    if (empty($ratings)) {
+        if ($since) db_execute('DELETE FROM user_series_dna WHERE user_id = ?', [$userId]);
+        return;
+    }
 
     $vals_by_crit = array_fill_keys(CRITERIA, []);
     $w_by_crit    = array_fill_keys(CRITERIA, []);

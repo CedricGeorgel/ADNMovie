@@ -1229,7 +1229,7 @@ function renderAction() {
         const bothCooling = busy.length === 2 && busy.every(cooling) && one('serie') === one('film');
         text = bothCooling ? `Nouvelle mutation ${one('film')}`
              : busy.length === 2 ? (busy.every(med => state.applied[med]) ? `Séries ${hLeft(state.appliedAt.serie + 864e5)}, films ${hLeft(state.appliedAt.film + 864e5)}` : `Séries ${one('serie')}, films ${one('film')}`)
-             : state.applied[busy[0]] ? `${MEDIA_LABEL[busy[0]]} actifs encore ${one(busy[0])}`
+             : state.applied[busy[0]] ? `${MEDIA_LABEL[busy[0]]} mutés, encore ${hLeft(state.appliedAt[busy[0]] + 864e5)}`
              : `${MEDIA_LABEL[busy[0]]} : nouvelle mutation dans ${hLeft(state.applyLockUntil[busy[0]])}`;
     }
     else if (mode === 'purge-wait') {

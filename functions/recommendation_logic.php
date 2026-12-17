@@ -14,10 +14,16 @@
  *
  * Les résonances sont mémorisées dans recommendation_feedback (movie_id > 0 = film, < 0 = −tmdb série)
  * et ne sont recalculées qu'au recalibrage, après une note, un « pas intéressé », etc.
+ *
+ * Laboratoire de mutation (mutations_logic.php) : pendant une mutation active (24 h), les résonances de
+ * cet ADN sont calculées à la volée avec les mutagènes et NE SONT PAS mémorisées (la liste « réelle »
+ * et les statistiques du moteur restent intactes). Après une purge CAS9, les notes antérieures à la purge
+ * ne comptent plus comme voisins.
  */
 
 require_once __DIR__ . '/../functions/core_db.php';
 require_once __DIR__ . '/similarity_logic.php';
+require_once __DIR__ . '/mutations_logic.php';
 
 const RECO_LIMIT   = 6;
 
@@ -47,11 +53,16 @@ function reco_neighbours(string $userId): array {
 
     $pool = reco_pool_index();
     $out  = [];
-    foreach (db_fetch_all('SELECT movie_id, like_score FROM ratings WHERE user_id = ? AND like_score IS NOT NULL', [$userId]) as $r) {
+    // Purge CAS9 : seules les notes postérieures à la purge de cet ADN comptent
+    $sinceFilm  = mut_purged_at($userId, 'film');
+    $sinceSerie = mut_purged_at($userId, 'serie');
+    foreach (db_fetch_all('SELECT movie_id, like_score FROM ratings WHERE user_id = ? AND like_score IS NOT NULL'
+                          . ($sinceFilm ? ' AND rated_at >= ?' : ''), $sinceFilm ? [$userId, $sinceFilm] : [$userId]) as $r) {
         $item = $pool['movie:' . (int)$r['movie_id']] ?? null;
         if ($item) $out[] = $item + ['like' => (int)$r['like_score']];
     }
-    foreach (db_fetch_all('SELECT series_id, like_score FROM series_ratings WHERE user_id = ? AND like_score IS NOT NULL', [$userId]) as $r) {
+    foreach (db_fetch_all('SELECT series_id, like_score FROM series_ratings WHERE user_id = ? AND like_score IS NOT NULL'
+                          . ($sinceSerie ? ' AND rated_at >= ?' : ''), $sinceSerie ? [$userId, $sinceSerie] : [$userId]) as $r) {
         $item = $pool['tv:' . (int)$r['series_id']] ?? null;
         if ($item) $out[] = $item + ['like' => (int)$r['like_score']];
     }
@@ -141,10 +152,12 @@ function _reco_explore_slots(string $userId, int $limit): int {
  * Cartes spéciales (exploration, une « série B ») mêlées aux autres : les 6 cartes sont mélangées, sans signe distinctif.
  *
  * @param array|null $onlyKeys si fourni, ne garde que ces clés du pool (ex. contenus sur les abonnements)
+ * @param bool $mutate applique la mutation active de cet ADN (false : liste « réelle », celle qu'on mémorise)
  */
-function _reco_select(string $userId, string $type, int $limit, ?array $onlyKeys = null): array {
+function _reco_select(string $userId, string $type, int $limit, ?array $onlyKeys = null, bool $mutate = true): array {
     $neighbours = reco_neighbours($userId);
-    if (empty($neighbours)) return [];
+    $muts = $mutate ? mut_active($userId, $type === 'movie' ? 'film' : 'serie') : [];
+    if (empty($neighbours) && !$muts) return [];
 
     // Exclusions : déjà noté / vu + « pas intéressé »
     if ($type === 'movie') {
@@ -164,13 +177,25 @@ function _reco_select(string $userId, string $type, int $limit, ?array $onlyKeys
     }
     $candidates = array_filter(reco_pool_index(), fn($c) => $keep($c) && ($onlyKeys === null || isset($onlyKeys[$c['key']])));
 
+    // Mutation active : voisins transformés (AX, GN) et candidats filtrés (FL) avant le calcul
+    $mx = ['explore_factor' => 1.0, 'serie_b' => 1, 'synthetic' => false, 'silenced' => []];
+    if ($muts) [$neighbours, $candidates, $mx] = mut_apply_to_engine($userId, $type, $muts, $neighbours, $candidates, reco_pool_index());
+    if (empty($neighbours)) return [];
+
     // Résonances classiques + exploration (qui ne reprend pas les classiques retenues) + une « série B ».
     // Goût appris : quels critères font monter / baisser SES notes (voir reco_learn_weights).
     $opt     = reco_user_options($userId, $neighbours);
+    if ($mx['synthetic']) {   // Génome de synthèse : un seul voisin, rien à apprendre
+        $opt['weights'] = []; $opt['taste_model'] = []; $opt['k'] = 1; $opt['close_n'] = 1;
+    }
+    foreach ($mx['silenced'] as $axis) {   // Silenceur : l'axe sort du calcul
+        $opt['weights'][$axis] = 0.0;
+        unset($opt['taste_model'][$axis]);
+    }
     $sameType = array_filter($neighbours, fn($n) => ($n['type'] ?? 'movie') === $type);
     // Plafond par genre calibré sur ce qu'il aime DANS CE TYPE ; sans assez de notes de ce type, pas de plafond
     if (count($sameType) >= RECO_EXPLORE_MIN_TYPE_NOTES) $opt['genre_caps'] = reco_genre_caps($sameType, $limit);
-    $slots   = _reco_explore_slots($userId, $limit);
+    $slots   = min($limit - 1, (int)round(_reco_explore_slots($userId, $limit) * $mx['explore_factor']));
     $scored  = reco_score_candidates($candidates, $neighbours, $opt);   // un seul passage sur le catalogue
     $main    = reco_rank_scored($scored, $limit, $opt);
     $best    = $main[0]['reco']['score'] ?? 0.0;
@@ -182,15 +207,20 @@ function _reco_select(string $userId, string $type, int $limit, ?array $onlyKeys
     foreach ($explore as &$e) $e['is_exploration'] = true;
     unset($e);
     // Série B : 1 place pour un film modeste qui résonne fort (sinon la place revient aux classiques)
-    $keepN   = $limit - count($explore) - 1;
-    $serieB  = $keepN > 0 ? reco_pick_serie_b($scored, array_merge(array_slice($main, 0, $keepN), $explore), $opt['genre_caps'] ?? null) : null;
+    // Souche B (mutagène FL-04) : deux places au lieu d'une
     $specials = $explore;
-    if ($serieB) { $serieB['is_serie_b'] = true; $specials[] = $serieB; }
+    for ($b = 0; $b < $mx['serie_b']; $b++) {
+        $keepN  = $limit - count($specials) - 1;
+        $serieB = $keepN > 0 ? reco_pick_serie_b($scored, array_merge(array_slice($main, 0, $keepN), $specials), $opt['genre_caps'] ?? null) : null;
+        if (!$serieB) break;
+        $serieB['is_serie_b'] = true;
+        $specials[] = $serieB;
+    }
     $mainKeep = array_slice($main, 0, $limit - count($specials));
     // Les 6 cartes sont MÉLANGÉES : ni la position ni un % plus bas ne trahissent l'exploration ou la série B.
     // Hasard fixe par spécimen et par jour : l'ordre ne bouge pas au rechargement, y compris en mode
     // « abonnements » (calculé à chaque affichage, non mémorisé).
-    $seed = crc32($userId . '|' . $type . '|' . date('Y-m-d') . '|' . ($onlyKeys === null ? 'tout' : 'abos'));
+    $seed = crc32($userId . '|' . $type . '|' . date('Y-m-d') . '|' . ($onlyKeys === null ? 'tout' : 'abos') . ($muts ? '|mut' : ''));
     $rand = function (int $min, int $max) use (&$seed): int {
         $seed = ($seed * 1103515245 + 12345) & 0x7fffffff;
         return $min + $seed % ($max - $min + 1);
@@ -202,7 +232,7 @@ function _reco_select(string $userId, string $type, int $limit, ?array $onlyKeys
     foreach ($ordered as $c) {
         $isExplo = !empty($c['is_exploration']);
         $isB     = !empty($c['is_serie_b']);
-        $anchor  = $c['reco']['anchor'] !== null ? $neighbours[$c['reco']['anchor']] : null;
+        $anchor  = $c['reco']['anchor'] !== null ? ($neighbours[$c['reco']['anchor']] ?? null) : null;
         $final[] = [
             'id'             => (int)$c['id'],
             'title'          => $c['title'],
@@ -211,6 +241,7 @@ function _reco_select(string $userId, string $type, int $limit, ?array $onlyKeys
             'score'          => $best > 0 ? max(0.0, min(1.0, $c['reco']['score'] / $best)) : 0.0,   // relatif au meilleur
             'is_exploration' => $isExplo,
             'is_serie_b'     => $isB,
+            'is_mutated'     => (bool)$muts,
             // Mémorisée pour le débogage seulement : jamais affichée (voir recommendations.php)
             'reason'         => ($isB ? '[série B] ' : '') . ($anchor ? ($isExplo ? 'Exploration depuis « ' : 'Proche de « ') . $anchor['title'] . ' »' : ''),
         ];
@@ -220,7 +251,7 @@ function _reco_select(string $userId, string $type, int $limit, ?array $onlyKeys
 
 /** Calcule et mémorise les résonances d'un type (remplace les résonances actives de ce type). */
 function _reco_compute_and_persist(string $userId, string $type, int $limit): array {
-    $final = _reco_select($userId, $type, $limit);
+    $final = _reco_select($userId, $type, $limit, null, false);   // jamais la version mutée
 
     $sign = $type === 'movie' ? 'movie_id > 0' : 'movie_id < 0';
     db_execute("UPDATE recommendation_feedback SET is_active = 0 WHERE user_id = ? AND {$sign} AND is_active = 1", [$userId]);
@@ -252,8 +283,9 @@ function getRecommendationsOnPlatforms(string $userId, string $type, int $limit 
     return _reco_select($userId, $type, $limit, $keys[$userId]);
 }
 
-/** Résonances films : mémorisées si présentes, sinon calculées. */
+/** Résonances films : mutées à la volée pendant une mutation ; sinon mémorisées si présentes, sinon calculées. */
 function getRecommendations(string $userId, int $limit = RECO_LIMIT): array {
+    if (mut_active($userId, 'film')) return _reco_select($userId, 'movie', $limit);
     $active = db_fetch_all(
         "SELECT rf.movie_id, rf.score_at_reco, rf.is_exploration, rf.slot_position, rf.reason_phrase, m.title, m.poster, m.year
          FROM recommendation_feedback rf
@@ -278,8 +310,9 @@ function getRecommendations(string $userId, int $limit = RECO_LIMIT): array {
     return _reco_compute_and_persist($userId, 'movie', $limit);
 }
 
-/** Résonances séries : mémorisées si présentes, sinon calculées. */
+/** Résonances séries : mutées à la volée pendant une mutation ; sinon mémorisées si présentes, sinon calculées. */
 function getSeriesRecommendations(string $userId, int $limit = RECO_LIMIT): array {
+    if (mut_active($userId, 'serie')) return _reco_select($userId, 'tv', $limit);
     $active = db_fetch_all(
         "SELECT rf.movie_id, rf.score_at_reco, rf.is_exploration, rf.slot_position, rf.reason_phrase, s.title, s.poster, s.year
          FROM recommendation_feedback rf

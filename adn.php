@@ -9,6 +9,7 @@ require_once 'components/footer.php';
 require_once 'components/adn-chart.php';
 require_once 'components/dna-bars.php';
 require_once 'components/content-row.php';
+require_once 'components/mutation-lab.php';
 require_once 'config/settings.php';
 
 $targetId = $_GET['id'] ?? null;
@@ -35,6 +36,11 @@ $userBadgesRaw = db_fetch_all(
     [$targetId]
 ) ?: [];
 $userBadges = array_column($userBadgesRaw, 'badge_id');
+
+// Phénotype (mutagène EX-01) : titre d'un badge obtenu, affiché sous le pseudo
+$phenotype      = $targetUser['phenotype_badge'] ?? null;
+$phenotypeLabel = ($phenotype && in_array($phenotype, $userBadges, true) && isset($badgeLibrary[$phenotype])) ? $badgeLibrary[$phenotype]['label'] : null;
+$showLab        = $isOwnProfile;   // le laboratoire n'apparaît que sur son propre profil
 
 // ── Lecture des préférences de confidentialité ───────────────────────────────
 $privacySettings  = json_decode($targetUser['privacy_settings'] ?? '{}', true) ?: [];
@@ -70,6 +76,9 @@ $profileStats = db_fetch_one(
     <meta name="twitter:image" content="https://adnmovie.fr/assets/Icons/Named_logo1.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="assets/style.css?v=<?= filemtime('assets/style.css') ?>">
+    <?php if ($showLab || $phenotypeLabel): ?>
+    <link rel="stylesheet" href="assets/mutagenes.css?v=<?= filemtime('assets/mutagenes.css') ?>">
+    <?php endif; ?>
     <?php if (function_exists('renderScripts')) renderScripts(); else echo '<script src="https://cdn.jsdelivr.net/npm/chart.js"></script><script src="assets/js/radars.js" defer></script>'; ?>
     <meta name="theme-color" content="#050505">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -92,6 +101,9 @@ $profileStats = db_fetch_one(
                     </div>
                     <div>
                         <h1 class="user-name" style="margin:0 0 5px 0; font-size:1.4rem;"><?= h($targetUser['username']) ?></h1>
+                        <?php if ($showLab || $phenotypeLabel): ?>
+                        <div class="mut-marker-line" id="mutMarkerLine"<?= $phenotypeLabel ? '' : ' hidden' ?>><?= h($phenotypeLabel ?? '') ?></div>
+                        <?php endif; ?>
                         <?= render_role_badge($targetUser['role'] ?? 'user') ?>
                     </div>
                     <span style="color:var(--text-dim); font-size:0.7em;">Spécimen depuis le <?= $accountCreationDate ?></span>
@@ -218,10 +230,27 @@ $profileStats = db_fetch_one(
                 $seriesScores = $seriesAdnData['scores'] ?? array_fill(0, 8, 0);
                 $seriesStats  = $seriesAdnData['stats']  ?? [];
             ?>
+            <?php if ($showLab): ?>
+            <!-- En-tête commun : le switch bascule entre l'ADN (hélice + badges) et le laboratoire de mutation -->
+            <div class="dash-card-header adn-head">
+                <h4 class="adn-head-title"><span id="adnHeadTitle">ANALYSE &amp; DISTINCTIONS</span></h4>
+                <div class="adn-switch" id="adnSwitch" role="group" aria-label="Affichage de la séquence">
+                    <span class="adn-switch-thumb" aria-hidden="true"></span>
+                    <button type="button" class="adn-switch-btn" data-view="adn" aria-pressed="true">ADN</button>
+                    <button type="button" class="adn-switch-btn" data-view="lab" aria-pressed="false">
+                        Laboratoire<span class="adn-switch-dot" id="adnSwitchDot" aria-hidden="true"></span>
+                        <span class="mut-sr" id="adnSwitchState"></span>
+                    </button>
+                </div>
+            </div>
+            <div class="adn-views" id="adnViews">
+            <section class="user-adn adn-view is-active" data-view="adn" aria-label="Analyse et distinctions">
+            <?php else: ?>
             <section class="user-adn">
                 <div class="section-title" style="border-bottom:1px solid var(--border);padding-bottom:10px;">
                     <h3 style="font-size:0.8rem;color:var(--text-dim);letter-spacing:1px;">ADN</h3>
                 </div>
+            <?php endif; ?>
 
                 <div class="adn-flex-container">
                     <div class="adn-radar-wrapper">
@@ -264,6 +293,9 @@ $profileStats = db_fetch_one(
                     </div>
                 </div>
             </section>
+            <?php if ($showLab): renderMutationLab((string)$targetId); ?>
+            </div><!-- /.adn-views -->
+            <?php endif; ?>
             <?php else: ?>
             <section class="user-adn">
                 <div style="padding:40px; text-align:center; color:var(--text-dim); font-size:0.85rem; border:1px solid var(--border); border-radius:12px;">
@@ -325,6 +357,11 @@ $profileStats = db_fetch_one(
     <div class="flex-spacer"></div>
     <?php renderFooter(); ?>
 
+<?php if ($showLab):
+    renderMutationLabData((string)$targetId, $adnData['scores'] ?? [], $seriesAdnData['scores'] ?? [], $userBadges, $badgeLibrary); ?>
+<script src="assets/js/molecules.js?v=<?= filemtime('assets/js/molecules.js') ?>"></script>
+<script src="assets/js/mutagenes.js?v=<?= filemtime('assets/js/mutagenes.js') ?>"></script>
+<?php endif; ?>
 <?php if ($currentUser && !$isOwnProfile): ?>
 <script>const ADN_TARGET_ID = '<?= addslashes($targetId) ?>';</script>
 <script src="assets/js/adn.js"></script>
