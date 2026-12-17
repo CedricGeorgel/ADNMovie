@@ -1,7 +1,7 @@
 <?php
 require_once 'functions/utils.php';
 require_once 'functions/auth.php';
-require_once 'functions/badges_logic.php';
+require_once 'functions/badges.php';
 require_once 'functions/friends_logic.php';
 require_once 'components/header.php';
 require_once 'components/nav.php';
@@ -249,13 +249,6 @@ $profileStats = db_fetch_one(
                                     $descCond  = $descParts[1] ?? '';
                                 ?>
                                 <div class="badge-item">
-                                    <div style="color:<?= $b['color'] ?>;">
-                                        <?php if (isset($b['svg']) && file_exists($b['svg'])): ?>
-                                            <img alt="" src="<?= h($b['svg']) ?>" style="width:24px;">
-                                        <?php else: ?>
-                                            <i class="fa-solid <?= $b['icon'] ?? '' ?>"></i>
-                                        <?php endif; ?>
-                                    </div>
                                     <div class="badge-info">
                                         <span class="badge-name" style="color:<?= $b['color'] ?>;font-size:0.65em;font-weight:800;"><?= h($b['label']) ?></span>
                                     </div>

@@ -13,6 +13,7 @@ set_time_limit(120);
 require_once __DIR__ . '/../functions/core_db.php';
 require_once __DIR__ . '/settings.php';
 require_once __DIR__ . '/../functions/auth_role_helper.php';
+require_once __DIR__ . '/../functions/badges.php';
 
 $isServerCron = (php_sapi_name() === 'cli'); // jamais déduit de REMOTE_ADDR (absent = non fiable)
 $isAdmin = has_role('admin');
@@ -61,6 +62,8 @@ $report = [
 echo "-> Lancement Tâche 1 : Purge room_events...\n";
 flush();
 try {
+    // Passager Clandestin : à donner avant que la purge n'efface la liste des présents
+    award_stowaway_badges();
     db_execute("DELETE ea FROM event_attendees ea JOIN room_events re ON ea.event_id = re.id WHERE re.event_date < DATE_SUB(CURDATE(), INTERVAL 7 DAY)");
     $deletedCount = db_execute("DELETE FROM room_events WHERE event_date < DATE_SUB(CURDATE(), INTERVAL 7 DAY)");
     $report['tasks']['room_events_deleted'] = is_numeric($deletedCount) ? (int)$deletedCount : 0;

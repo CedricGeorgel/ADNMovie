@@ -13,17 +13,15 @@ if (!$targetUser) die("ERREUR_CRITIQUE_0x0002 : CITOYEN_SUPPRIMÉ");
 $currentUserId = $_SESSION['user_id'] ?? null;
 $badgeAwarded  = false;
 
+// Chaque visite est comptée ; « Vision Trouble » (ANOMALY_X3) tombe à la 3e.
 if ($currentUserId) {
-    $already = db_fetch_one(
-        'SELECT 1 FROM user_badges WHERE user_id = ? AND badge_id = ?',
-        [$currentUserId, 'ANOMALY']
-    );
-    if (!$already) {
-        db_execute(
+    db_execute('UPDATE users SET anomaly_visits = COALESCE(anomaly_visits, 0) + 1 WHERE id = ?', [$currentUserId]);
+    $visits = (int)(db_fetch_one('SELECT anomaly_visits FROM users WHERE id = ?', [$currentUserId])['anomaly_visits'] ?? 0);
+    if ($visits >= 3) {
+        $badgeAwarded = db_execute(
             'INSERT IGNORE INTO user_badges (user_id, badge_id, earned_at) VALUES (?, ?, NOW())',
-            [$currentUserId, 'ANOMALY']
-        );
-        $badgeAwarded = true;
+            [$currentUserId, 'ANOMALY_X3']
+        ) > 0;
     }
 }
 ?>
@@ -63,7 +61,7 @@ if ($currentUserId) {
             > FUITE DE DONNÉES EN COURS...
         </div>
         <?php if ($badgeAwarded): ?>
-            <div class="award-alert">> ACCRÉDITATION MISE À JOUR : SUCCÈS "VISION TROUBLE" DÉVERROUILLÉ.</div>
+            <div class="award-alert">> SÉQUENCE MISE À JOUR : BADGE "VISION TROUBLE" DÉVERROUILLÉ.</div>
         <?php endif; ?>
         <div style="margin-top:40px;">
             <a href="adn.php?id=<?= h($targetId) ?>" class="btn-base" style="background:transparent;border:1px solid var(--danger);color:var(--danger);">RETOUR AU SYSTÈME SÉCURISÉ</a>

@@ -19,7 +19,7 @@ require_once __DIR__ . '/../functions/utils.php';
 require_once __DIR__ . '/../functions/ratings_logic.php';
 require_once __DIR__ . '/../functions/series_aggregate_logic.php';
 require_once __DIR__ . '/../functions/notifications_logic.php';
-require_once __DIR__ . '/../functions/achievements_logic.php';
+require_once __DIR__ . '/../functions/badges.php';
 
 if (!isset($_SESSION['user_id'])) {
     echo json_encode(['success' => false, 'message' => 'Non connecté']);
@@ -138,7 +138,7 @@ try {
     exit;
 }
 
-check_and_award_achievements($userId);
+check_and_award_badges($userId);
 try { refresh_user_backdrop($userId); } catch (\Throwable $ignored) {}
 
 echo json_encode([

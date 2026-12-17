@@ -6,7 +6,7 @@ ini_set('log_errors', 1);
 require_once 'functions/utils.php'; 
 require_once 'config/settings.php';
 require_once 'functions/core_db.php';
-require_once 'functions/badges_logic.php';
+require_once 'functions/badges.php';
 require_once 'components/header.php';
 require_once 'components/nav.php';
 require_once 'components/footer.php';
@@ -109,7 +109,7 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
 
             <div class="main-column">
                 <div class="widget">
-                    <div class="widget-title">Accréditations & Protocoles</div>
+                    <div class="widget-title">Badges & Accréditation</div>
                     <div class="admin-search-box" style="margin-bottom:20px;">
                         <div class="autocomplete-wrapper">
                             <input type="text" id="userSearchDisplay" class="admin-select" placeholder="Pseudo citoyen..." autocomplete="off">

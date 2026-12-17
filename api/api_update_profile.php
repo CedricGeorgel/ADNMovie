@@ -7,7 +7,7 @@ require_once 'auth_helpers.php';
 start_persistent_session();
 require_once __DIR__ . '/../config/settings.php';
 require_once __DIR__ . '/../functions/core_db.php';
-require_once __DIR__ . '/../functions/achievements_logic.php';
+require_once __DIR__ . '/../functions/badges.php';
 
 header('Content-Type: application/json');
 
@@ -128,7 +128,7 @@ try {
 }
 
 // ── 3. Vérification des badges ────────────────────────────────
-$newBadges = check_and_award_achievements($userId);
+$newBadges = check_and_award_badges($userId);
 
 // Retourne tous les badges pour le front
 $badges = db_fetch_all(

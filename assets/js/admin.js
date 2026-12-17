@@ -99,7 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         container.innerHTML = '';
         if (!userBadges || userBadges.length === 0) {
-            container.innerHTML = '<span style="font-size:0.7rem; color:var(--text-dim);">Aucun succès</span>';
+            container.innerHTML = '<span style="font-size:0.7rem; color:var(--text-dim);">Aucun badge</span>';
             return;
         }
         [...userBadges]

@@ -98,6 +98,10 @@ $locType = 'text';
 if (filter_var($locationRaw, FILTER_VALIDATE_URL)) $locType = 'url';
 elseif (preg_match('/^\d+\s+(rue|boulevard|avenue|chemin|allée|place|route|impasse|quai)/i', $locationRaw)) $locType = 'address';
 
+// Passager Clandestin : à donner avant que la purge n'efface la liste des présents
+require_once __DIR__ . '/functions/badges.php';
+award_stowaway_badges();
+
 // Purge des événements passés (plus de 2 jours)
 db_execute(
     'DELETE FROM room_events WHERE event_date < DATE_SUB(CURDATE(), INTERVAL 2 DAY)',

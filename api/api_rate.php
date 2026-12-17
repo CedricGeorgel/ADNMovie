@@ -3,7 +3,7 @@ header('Content-Type: application/json');
 require_once __DIR__ . '/../config/settings.php';
 require_once __DIR__ . '/../functions/core_db.php';
 require_once __DIR__ . '/../functions/utils.php';
-require_once __DIR__ . '/../functions/achievements_logic.php';
+require_once __DIR__ . '/../functions/badges.php';
 require_once __DIR__ . '/../functions/ratings_logic.php';
 require_once __DIR__ . '/../functions/series_aggregate_logic.php';
 require_once __DIR__ . '/../functions/notifications_logic.php';
@@ -175,7 +175,7 @@ if ($contentKind === 'tv') {
 
     // Notifications amis + badges
     notify_friends_dna_vote($userId, $seriesId, $finalScores, 'tv');
-    check_and_award_achievements($userId);
+    check_and_award_badges($userId);
     try { refresh_user_backdrop($userId); } catch (\Throwable $ignored) {}
 
     echo json_encode([
@@ -317,7 +317,7 @@ try {
 }
 
 notify_friends_dna_vote($userId, $movieId, $finalScores, 'movie');
-check_and_award_achievements($userId);
+check_and_award_badges($userId);
 try { refresh_user_backdrop($userId); } catch (\Throwable $ignored) {}
 
 echo json_encode(['success' => true, 'dna' => $pDna]);

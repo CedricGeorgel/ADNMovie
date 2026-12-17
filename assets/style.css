@@ -695,7 +695,6 @@ hr.section-divider { border: none; border-top: 1px solid var(--border); margin: 
 
 .badge-item { background: rgba(255,255,255,0.03); border: 1px solid var(--border); padding: 12px 15px; border-radius: 12px; display: flex; align-items: center; gap: 15px; transition: 0.2s; position: relative; cursor: help; }
 .badge-item:hover { transform: translateX(5px); border-color: var(--pastel-blue); }
-.badge-icon-circle { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--bg-color); border: 1px solid var(--border); font-size: 0.9em; }
 
 .badge-tt {
     position: absolute; bottom: calc(100% + 10px); left: 50%;
@@ -1914,7 +1913,6 @@ body.konami-mode img {
 .user-badges-section { display:grid !important;grid-template-columns:repeat(3, 1fr) !important;gap:10px;align-content:start; }
 .badge-item { position:relative;cursor:help;padding:12px 8px !important;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:12px;display:flex;flex-direction:column !important;align-items:center;text-align:center;gap:8px !important;transition:0.2s; }
 .badge-item:hover { border-color:var(--pastel-blue);transform:translateY(-2px);background:rgba(255,255,255,0.05); }
-.badge-item i, .badge-item img { font-size:1.4rem;margin-bottom:2px; }
 .badge-name { display:block;line-height:1.2; }
 .hero-split-container { display:flex;background:var(--card-bg);border:1px solid var(--border);border-radius:20px;padding:30px;gap:30px;margin-top:32px;margin-bottom:40px;flex-wrap:wrap; }
 .hero-left-pane { flex:0 0 220px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px; }

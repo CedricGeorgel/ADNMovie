@@ -5,6 +5,7 @@
  */
 
 require_once __DIR__ . '/../functions/core_db.php';
+require_once __DIR__ . '/badges.php';
 
 // ---------------------------------------------------------------------------
 // CRÉATION & ADMISSION
@@ -37,6 +38,7 @@ function create_room(string $name, string $hostId, bool $isPublic = false): stri
         throw $e;
     }
 
+    try { check_and_award_badges($hostId); } catch (Throwable $e) { error_log("badges (Hôte du Cluster) : " . $e->getMessage()); }
     return $roomId;
 }
 
@@ -72,6 +74,7 @@ function add_user_to_room(string $roomId, string $userId): bool {
         [$roomId, $userId]
     );
 
+    try { check_and_award_badges($userId); } catch (Throwable $e) { error_log("badges (Unité Sociale) : " . $e->getMessage()); }
     return true;
 }
 

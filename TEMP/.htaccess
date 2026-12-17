@@ -5,3 +5,15 @@ Require all denied
 <IfModule !mod_authz_core.c>
 Deny from all
 </IfModule>
+
+# Exception temporaire : migration des badges, ouvrable dans le navigateur (le script vérifie le rôle admin).
+# À SUPPRIMER avec TEMP/migration_badges.php une fois la migration appliquée.
+<Files "migration_badges.php">
+    <IfModule mod_authz_core.c>
+        Require all granted
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Allow from all
+    </IfModule>
+</Files>

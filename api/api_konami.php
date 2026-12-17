@@ -1,7 +1,7 @@
 <?php
 /**
  * API_KONAMI.PHP — Déclenché par le Konami Code
- * Attribue le badge ANOMALY_X3 si pas encore obtenu.
+ * Attribue le badge KONAMI (« Anomalie Détectée ») s’il n’est pas encore obtenu.
  */
 header('Content-Type: application/json');
 require_once __DIR__ . '/../config/settings.php';
