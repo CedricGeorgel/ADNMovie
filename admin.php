@@ -20,7 +20,9 @@ require_role('admin');
 $currentUser  = get_user_by_id($_SESSION['user_id']);
 $bannerConfig = get_site_banner_config();
 $kofiPayments = kofi_recent(15);
-$kofiLabels   = ['pseudo' => 'pseudo', 'email' => 'e-mail', 'ambigu' => 'plusieurs pseudos', 'aucun' => 'non reconnu'];
+$kofiPending  = kofi_pending_count();
+$kofiLabels   = ['pseudo' => 'pseudo', 'email' => 'e-mail', 'manuel' => 'à la main',
+                 'ambigu' => 'Plusieurs pseudos dans le message', 'aucun' => 'Aucun Spécimen reconnu', 'ecarte' => 'Écarté'];
 
 $cronLogPath = 'config/cron_status.json';
 $cronHistory = [];
@@ -192,15 +194,22 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
                         </div>
                     </div>
 
-                    <div class="widget">
-                        <div class="widget-title">Soutiens Ko-fi</div>
-                        <p style="font-size:0.72rem;color:var(--text-dim);margin-bottom:12px;">Un paiement qui désigne un membre (pseudo dans le message, ou même e-mail) le rend Symbiote. Sinon, retrouve le membre plus haut et clique sur « Rendre Symbiote ».</p>
+                    <div class="widget" id="kofi"<?= $kofiPending ? ' data-force-open style="border-color:rgba(255,170,90,0.55);box-shadow:0 0 0 1px rgba(255,170,90,0.25);"' : '' ?>>
+                        <div class="widget-title">
+                            <span>Soutiens Ko-fi</span>
+                            <?php if ($kofiPending): ?><span class="wt-push" style="background:rgba(255,170,90,0.15);color:#ffaa5a;border:1px solid rgba(255,170,90,0.45);border-radius:20px;padding:2px 10px;font-size:0.65rem;letter-spacing:0.5px;"><?= $kofiPending ?> à traiter</span><?php endif; ?>
+                        </div>
+                        <p style="font-size:0.72rem;color:var(--text-dim);margin-bottom:12px;">Le statut Symbiote s'active tout seul quand le message contient un pseudo, ou que l'e-mail du paiement est celui d'un compte. Sinon, le paiement passe en orange : active le bon Spécimen, ou écarte-le s'il concerne un autre projet.</p>
                         <?php if (!$kofiPayments): ?>
                         <p style="font-size:0.75rem;color:var(--text-dim);">Aucun paiement reçu pour l'instant.</p>
                         <?php else: ?>
                         <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto;">
-                            <?php foreach ($kofiPayments as $k): $ok = !empty($k['user_id']); ?>
-                            <li style="padding:8px 10px;border-radius:8px;background:var(--card-bg);border:1px solid <?= $ok ? 'rgba(240,194,127,0.35)' : 'var(--border)' ?>;font-size:0.72rem;">
+                            <?php foreach ($kofiPayments as $k):
+                                $ok   = !empty($k['user_id']);
+                                $todo = !$ok && in_array($k['matched_by'], ['aucun', 'ambigu'], true);
+                                $edge = $ok ? 'rgba(240,194,127,0.35)' : ($todo ? 'rgba(255,170,90,0.6)' : 'var(--border)');
+                            ?>
+                            <li style="padding:8px 10px;border-radius:8px;background:<?= $todo ? 'rgba(255,170,90,0.08)' : 'var(--card-bg)' ?>;border:1px solid <?= $edge ?>;font-size:0.72rem;<?= !$ok && !$todo ? 'opacity:0.55;' : '' ?>">
                                 <div style="display:flex;justify-content:space-between;gap:8px;">
                                     <strong><?= h($k['from_name'] ?: 'Anonyme') ?></strong>
                                     <span style="color:var(--text-dim);white-space:nowrap;"><?= h($k['amount'] . ' ' . $k['currency']) ?>, <?= h(date('d/m/Y', strtotime($k['created_at']))) ?></span>
@@ -210,11 +219,21 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
                                 <?php endif; ?>
                                 <div style="margin-top:4px;color:<?= $ok ? '#f0c27f' : 'var(--text-dim)' ?>;">
                                     <?php if ($ok): ?>Symbiote : <a href="adn.php?id=<?= urlencode($k['user_id']) ?>" target="_blank" rel="noopener" style="color:inherit;"><?= h($k['username'] ?? $k['user_id']) ?></a> (<?= h($kofiLabels[$k['matched_by']] ?? $k['matched_by']) ?>)
-                                    <?php else: ?><?= h(ucfirst($kofiLabels[$k['matched_by']] ?? 'non reconnu')) ?><?php endif; ?>
+                                    <?php else: ?><span style="<?= $todo ? 'color:#ffaa5a;font-weight:700;' : '' ?>"><?= h($kofiLabels[$k['matched_by']] ?? 'Aucun Spécimen reconnu') ?></span><?php endif; ?>
                                 </div>
+                                <?php if ($todo): ?>
+                                <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+                                    <input type="text" class="admin-select kofi-user" list="kofiUsers" placeholder="Pseudo du Spécimen" aria-label="Pseudo du Spécimen à rendre Symbiote" style="flex:1;min-width:120px;margin:0;font-size:0.72rem;padding:6px 8px;">
+                                    <button type="button" class="btn-base active" style="font-size:0.68rem;padding:6px 10px;" onclick="kofiResolve(<?= (int)$k['id'] ?>, 'assign', this)">Rendre Symbiote</button>
+                                    <button type="button" class="btn-base" style="font-size:0.68rem;padding:6px 10px;" onclick="kofiResolve(<?= (int)$k['id'] ?>, 'ignore', this)">Écarter</button>
+                                </div>
+                                <?php endif; ?>
                             </li>
                             <?php endforeach; ?>
                         </ul>
+                        <?php if ($kofiPending): ?>
+                        <datalist id="kofiUsers"><?php foreach ($allUsers as $u): ?><option value="<?= h($u['username']) ?>"><?php endforeach; ?></datalist>
+                        <?php endif; ?>
                         <?php endif; ?>
                     </div>
 
@@ -248,9 +267,9 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
 
         <section style="margin-top:40px;">
             <div class="widget">
-                <div class="widget-title" style="display:flex;justify-content:space-between;align-items:center;">
+                <div class="widget-title">
                     Tentatives d'accès bloquées
-                    <span style="font-size:0.65rem;color:var(--text-dim);font-weight:400;">50 dernières</span>
+                    <span class="wt-push" style="font-size:0.65rem;color:var(--text-dim);font-weight:400;">50 dernières</span>
                 </div>
                 <?php if (empty($accessAttempts)): ?>
                     <p style="color:var(--text-dim);font-size:0.8rem;padding:10px 0;">Aucune tentative enregistrée.</p>
@@ -289,7 +308,8 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
             </div>
         </section>
 
-        <section class="admin-management-section" style="margin-top:40px;">
+        <section class="admin-management-section" id="management" style="margin-top:40px;">
+            <div class="widget-title">Roadmap, bugs et features</div>
             <?php $activeTab = $_GET['tab'] ?? 'roadmap'; ?>
             <div class="tabs-header" style="display:flex;gap:15px;border-bottom:1px solid var(--border);margin-bottom:20px;padding-bottom:10px;">
                 <button class="tab-btn <?= $activeTab === 'roadmap' ? 'active' : '' ?>" onclick="switchTab('roadmap', this)" style="background:none;border:none;font-weight:800;cursor:pointer;font-size:0.7rem;color:<?= $activeTab === 'roadmap' ? 'var(--pastel-blue)' : 'var(--text-dim)' ?>;">ROADMAP</button>
@@ -503,6 +523,60 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
     <script src="assets/js/ui.js" defer></script>
     <script src="assets/js/admin.js?v=<?= filemtime('assets/js/admin.js') ?>"></script>
     <script>
+    // Cartes repliables : clic (ou Entrée) sur le titre. Le navigateur garde les cartes repliées ;
+    // une carte marquée data-force-open (Ko-fi avec un paiement à traiter) reste toujours ouverte.
+    (function () {
+        const KEY = 'adn_admin_collapsed';
+        let saved = [];
+        try { saved = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
+        const cards = [...document.querySelectorAll('.widget, .admin-management-section')]
+            .filter(c => c.firstElementChild && c.firstElementChild.classList.contains('widget-title'));
+        const keyOf = c => c.id || c.firstElementChild.textContent.trim().split('\n')[0].trim();
+        const setOpen = (card, open) => {
+            card.classList.toggle('is-collapsed', !open);
+            card.firstElementChild.setAttribute('aria-expanded', open ? 'true' : 'false');
+        };
+        cards.forEach(card => {
+            const title = card.firstElementChild;
+            const key = keyOf(card);
+            card.classList.add('is-collapsible');
+            title.setAttribute('role', 'button');
+            title.setAttribute('tabindex', '0');
+            title.insertAdjacentHTML('beforeend', '<svg class="wt-chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+            setOpen(card, card.hasAttribute('data-force-open') || !saved.includes(key));
+            const toggle = e => {
+                if (e.target.closest('a, button:not(.widget-title), input, select, textarea')) return;
+                const open = card.classList.contains('is-collapsed');
+                setOpen(card, open);
+                saved = saved.filter(k => k !== key);
+                if (!open) saved.push(key);
+                try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (err) {}
+            };
+            title.addEventListener('click', toggle);
+            title.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(e); } });
+        });
+    })();
+
+    async function kofiResolve(id, action, btn) {
+        const row = btn.closest('li');
+        const username = action === 'assign' ? (row.querySelector('.kofi-user')?.value || '').trim() : '';
+        if (action === 'assign' && !username) { adnToast('Indique le pseudo du Spécimen.'); return; }
+        if (action === 'ignore' && !confirm('Écarter ce paiement (autre projet, test…) ?')) return;
+        row.querySelectorAll('button').forEach(b => b.disabled = true);
+        try {
+            const res = await fetch('api/api_kofi_resolve.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ id, action, username })
+            }).then(r => r.json());
+            adnToast(res.message || 'Une erreur est survenue. Veuillez réessayer.', res.success ? 'success' : undefined);
+            if (res.success) { location.hash = 'kofi'; location.reload(); return; }
+        } catch (e) {
+            adnToast('Une erreur est survenue. Veuillez réessayer.');
+        }
+        row.querySelectorAll('button').forEach(b => b.disabled = false);
+    }
+
     async function pushBroadcast() {
         const title = document.getElementById('pb-title').value.trim();
         const body  = document.getElementById('pb-body').value.trim();

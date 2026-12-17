@@ -4,8 +4,10 @@
  * Soutiens reçus par Ko-fi (webhook api/kofi_webhook.php) : chaque paiement est noté dans kofi_payments,
  * et s'il désigne un membre, celui-ci devient Symbiote (users.is_symbiote, voir soutenir.php).
  *
- * Le Ko-fi sert à plusieurs projets : un paiement qui ne désigne personne est seulement noté, et
- * l'admin le voit dans son widget « Soutiens Ko-fi » (on peut alors activer le membre à la main).
+ * Le Ko-fi sert à plusieurs projets : un paiement qui ne désigne personne (matched_by 'aucun' ou 'ambigu')
+ * est « à traiter » : les admins sont notifiés, et le widget « Soutiens Ko-fi » le met en évidence avec
+ * deux actions (api/api_kofi_resolve.php) : activer un membre (matched_by 'manuel') ou l'écarter,
+ * par exemple s'il concerne un autre projet (matched_by 'ecarte').
  *
  * Reconnaissance du membre, dans cet ordre :
  *   1. pseudo écrit dans le message (mot entier, casse ignorée, @ accepté) ; plusieurs pseudos → ambigu ;
@@ -100,13 +102,54 @@ function kofi_handle_payment(array $p): array {
     ]);
 
     if ($userId !== null) {
-        $was = (int)(db_fetch_one('SELECT is_symbiote FROM users WHERE id = ?', [$userId])['is_symbiote'] ?? 0);
-        if (!$was) {
-            db_execute('UPDATE users SET is_symbiote = 1 WHERE id = ?', [$userId]);
-            kofi_thank($userId, $messageId);
-        }
+        kofi_make_symbiote($userId, $messageId);
+    } else {
+        kofi_notify_admins((string)($p['from_name'] ?? ''), $messageId);
     }
     return ['status' => 'nouveau', 'user_id' => $userId, 'matched_by' => $how];
+}
+
+/** Rend le membre Symbiote et le remercie s'il ne l'était pas déjà. */
+function kofi_make_symbiote(string $userId, string $messageId): void {
+    $was = (int)(db_fetch_one('SELECT is_symbiote FROM users WHERE id = ?', [$userId])['is_symbiote'] ?? 0);
+    if ($was) return;
+    db_execute('UPDATE users SET is_symbiote = 1 WHERE id = ?', [$userId]);
+    kofi_thank($userId, $messageId);
+}
+
+/** Prévient les admins qu'un paiement n'a désigné aucun membre. Sans échec. */
+function kofi_notify_admins(string $fromName, string $messageId): void {
+    try {
+        $title = 'Soutien Ko-fi à traiter : ' . ($fromName !== '' ? mb_substr($fromName, 0, 60) : 'Anonyme');
+        foreach (db_fetch_all("SELECT id FROM users WHERE role IN ('admin', 'superadmin')") as $a) {
+            db_execute("INSERT IGNORE INTO notifications (user_id, type, source_id, title, link, is_read, created_at)
+                        VALUES (?, 'report', ?, ?, 'admin.php#kofi', 0, NOW())", [$a['id'], 'kofi-' . $messageId, $title]);
+        }
+    } catch (Throwable $e) {
+        error_log('kofi_notify_admins : ' . $e->getMessage());
+    }
+}
+
+/**
+ * Règle à la main un paiement à traiter : $username (pseudo exact, casse ignorée) devient Symbiote,
+ * ou, sans pseudo, le paiement est écarté. Retourne un message d'erreur, ou null si c'est fait.
+ */
+function kofi_resolve(int $paymentId, ?string $username): ?string {
+    kofi_ensure_table();
+    $pay = db_fetch_one('SELECT message_id, user_id, matched_by FROM kofi_payments WHERE id = ?', [$paymentId]);
+    if (!$pay) return 'Paiement introuvable.';
+    if ($pay['user_id'] !== null || $pay['matched_by'] === 'ecarte') return 'Ce paiement est déjà traité.';
+
+    if ($username === null) {
+        db_execute("UPDATE kofi_payments SET matched_by = 'ecarte' WHERE id = ?", [$paymentId]);
+    } else {
+        $hits = db_fetch_all('SELECT id FROM users WHERE LOWER(TRIM(username)) = LOWER(TRIM(?)) AND COALESCE(is_anonymized, 0) = 0', [$username]);
+        if (count($hits) !== 1) return count($hits) ? 'Plusieurs Spécimens portent ce pseudo.' : 'Spécimen introuvable.';
+        db_execute("UPDATE kofi_payments SET user_id = ?, matched_by = 'manuel' WHERE id = ?", [$hits[0]['id'], $paymentId]);
+        kofi_make_symbiote($hits[0]['id'], $pay['message_id']);
+    }
+    db_execute("UPDATE notifications SET is_read = 1 WHERE type = 'report' AND source_id = ?", ['kofi-' . $pay['message_id']]);
+    return null;
 }
 
 /** Notification (et push) au nouveau Symbiote. Sans échec : le statut est déjà donné. */
@@ -122,14 +165,24 @@ function kofi_thank(string $userId, string $messageId): void {
     }
 }
 
+/** Paiements à traiter : aucun membre désigné, et pas écartés. */
+function kofi_pending_count(): int {
+    try {
+        kofi_ensure_table();
+        return (int)(db_fetch_one("SELECT COUNT(*) AS n FROM kofi_payments WHERE user_id IS NULL AND matched_by IN ('aucun', 'ambigu')")['n'] ?? 0);
+    } catch (Throwable $e) {
+        return 0;
+    }
+}
+
 /** Derniers paiements reçus, pour l'admin (avec le pseudo du membre reconnu). */
 function kofi_recent(int $limit = 15): array {
     try {
         kofi_ensure_table();
-        return db_fetch_all('SELECT k.created_at, k.kofi_type, k.from_name, k.message, k.amount, k.currency,
+        return db_fetch_all('SELECT k.id, k.created_at, k.kofi_type, k.from_name, k.message, k.amount, k.currency,
                                     k.matched_by, k.user_id, u.username
                                FROM kofi_payments k LEFT JOIN users u ON u.id = k.user_id
-                              ORDER BY k.id DESC LIMIT ' . max(1, min(100, $limit)));
+                              ORDER BY (k.user_id IS NULL AND k.matched_by IN (\'aucun\', \'ambigu\')) DESC, k.id DESC LIMIT ' . max(1, min(100, $limit)));
     } catch (Throwable $e) {
         return [];
     }

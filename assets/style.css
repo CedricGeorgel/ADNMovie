@@ -1088,6 +1088,17 @@ hr.section-divider { border: none; border-top: 1px solid var(--border); margin: 
 .admin-bento-inputs { flex: 1; display: flex; flex-direction: column; gap: 10px; }
 .widget { background: rgba(15,15,15,0.6); border: 1px solid var(--border); border-radius: 24px; padding: 25px; backdrop-filter: blur(20px); }
 .widget-title { font-size: 0.7rem; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+/* Cartes repliables de l'admin (script dans admin.php) : seul le titre reste visible */
+.is-collapsible > .widget-title { cursor: pointer; user-select: none; border-radius: 6px; }
+.is-collapsible > .widget-title:hover { color: var(--text-main); }
+.is-collapsible > .widget-title:focus-visible { outline: 2px solid var(--pastel-blue); outline-offset: 4px; }
+.widget-title > .wt-push { margin-left: auto; }
+.widget-title > .wt-chevron { margin-left: auto; flex-shrink: 0; transition: transform .2s ease; }
+.widget-title > .wt-push ~ .wt-chevron { margin-left: 0; }
+.is-collapsed > :not(.widget-title) { display: none !important; }
+.is-collapsed > .widget-title { margin-bottom: 0; }
+.is-collapsed > .widget-title > .wt-chevron { transform: rotate(-90deg); }
+@media (prefers-reduced-motion: reduce) { .widget-title > .wt-chevron { transition: none; } }
 .widget-title::before { content: ''; width: 4px; height: 12px; background: var(--pastel-blue); border-radius: 2px; }
 .stats-banner { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4,1fr); gap: 20px; }
 .stat-mini    { text-align: center; }
