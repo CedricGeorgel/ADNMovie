@@ -733,7 +733,7 @@ if ($isOwnProfile && !empty($_SESSION['signal_perdu'])) {
                         <div id="tab-import" style="display:none;">
                             <p style="font-size:0.7rem;color:var(--text-dim);margin-bottom:16px;line-height:1.6;">
                                 Importez votre historique depuis <strong>SensCritique</strong>, <strong>TMDB</strong>, <strong>Letterboxd</strong> ou <strong>IMDb</strong>.<br>
-                                Les films importés sont marqués comme <em>vus</em> mais ne génèrent <strong>pas d'ADN</strong>, seules vos notationsÒ construisent votre séquence.
+                                Les films importés sont marqués comme <em>vus</em> mais ne génèrent <strong>pas d'ADN</strong>, seules vos notations construisent votre séquence.
                             </p>
 
                             <div style="font-size:0.6rem;color:var(--text-dim);background:var(--card-bg);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:16px;line-height:1.8;">
