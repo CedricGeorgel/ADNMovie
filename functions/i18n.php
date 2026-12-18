@@ -32,9 +32,34 @@ function i18n_lang(): string {
         }
         $_COOKIE[I18N_COOKIE] = $asked;
     }
-    $c = $_COOKIE[I18N_COOKIE] ?? I18N_DEFAULT;
+    // Ordre : ?lang= (retenu en cookie), puis le cookie, puis la langue du navigateur, puis le français
+    $c = $_COOKIE[I18N_COOKIE] ?? i18n_browser_lang($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? '');
     $lang = (is_string($c) && in_array($c, I18N_LANGS, true) && is_file(__DIR__ . "/../lang/$c.php")) ? $c : I18N_DEFAULT;
     return $lang;
+}
+
+/**
+ * Langue tirée de l'en-tête Accept-Language du navigateur.
+ * Pas d'en-tête (robots, aperçus de liens) : français. Le français demandé au moins autant que l'anglais : français.
+ * Ni français ni anglais demandés (navigateur allemand, espagnol…) : anglais, plus lisible pour un visiteur étranger.
+ */
+function i18n_browser_lang(string $header): string {
+    if (trim($header) === '') return I18N_DEFAULT;
+    $best = [];   // langue => préférence la plus haute (q)
+    foreach (explode(',', $header) as $i => $part) {
+        $bits = explode(';', trim($part));
+        $code = strtolower(substr(trim($bits[0]), 0, 2));
+        if ($code === '' || $code === '*') continue;
+        $q = 1.0;
+        foreach (array_slice($bits, 1) as $b) if (preg_match('/^\s*q\s*=\s*([0-9.]+)/', $b, $m)) $q = (float)$m[1];
+        if ($q <= 0) continue;
+        $q -= $i * 0.0001;   // à préférence égale, l'ordre de l'en-tête départage
+        $best[$code] = max($best[$code] ?? 0, $q);
+    }
+    $fr = $best['fr'] ?? 0; $en = $best['en'] ?? 0;
+    if ($fr > 0 && $fr >= $en) return 'fr';
+    if ($en > 0) return 'en';
+    return $best ? 'en' : I18N_DEFAULT;
 }
 
 /** Dictionnaire à plat (« section.cle » => texte) d'une langue, complété par le français. */
