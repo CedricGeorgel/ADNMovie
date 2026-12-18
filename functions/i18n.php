@@ -27,7 +27,9 @@ function i18n_lang(): string {
         if (!headers_sent()) {
             setcookie(I18N_COOKIE, $asked, [
                 'expires' => time() + 365 * 86400, 'path' => '/', 'samesite' => 'Lax', 'httponly' => true,
-                'secure' => !empty($_SERVER['HTTPS']) || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'),
+                'secure' => function_exists('request_is_https') ? request_is_https()
+                    : ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https'
+                       || str_contains(strtolower((string)($_SERVER['HTTP_CF_VISITOR'] ?? '')), '"scheme":"https"')),
             ]);
         }
         $_COOKIE[I18N_COOKIE] = $asked;

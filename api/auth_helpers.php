@@ -20,7 +20,9 @@ const REMEMBER_RENEW_BELOW = 60 * 60 * 24 * 15;
  */
 function request_is_https(): bool {
     if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') return true;
-    return strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+    if (strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https') return true;
+    // Derrière Cloudflare, X-Forwarded-Proto peut être réécrit par l'hébergeur : CF-Visitor garde le protocole du visiteur
+    return str_contains(strtolower((string)($_SERVER['HTTP_CF_VISITOR'] ?? '')), '"scheme":"https"');
 }
 
 /**
