@@ -9,7 +9,7 @@ $currentUser = isset($_SESSION['user_id']) ? get_user_by_id($_SESSION['user_id']
 $tab         = in_array($_GET['tab'] ?? '', ['cgu', 'confidentialite', 'cookies'])
                ? $_GET['tab']
                : 'cgu';
-$lastUpdate  = '4 mai 2026';
+$lastUpdate  = __('mentions_legales.date_maj_generale');
 $email       = LEGAL_CONTACT_EMAIL;
 ?>
 <!DOCTYPE html>
@@ -328,7 +328,7 @@ $email       = LEGAL_CONTACT_EMAIL;
         <section class="legal-section <?= $tab === 'cookies' ? 'active' : '' ?>">
 
             <h1 class="legal-h1"><?= _h('mentions_legales.gestion_cookies') ?></h1>
-            <p class="legal-meta"><?= _h('mentions_legales.derniere_mise_jour', ['lastUpdate' => $lastUpdate]) ?></p>
+            <p class="legal-meta"><?= _h('mentions_legales.derniere_mise_jour', ['lastUpdate' => __('mentions_legales.date_maj_cookies')]) ?></p>
 
             <div class="legal-article">
                 <h2><?= _h('mentions_legales.art_1_cookie') ?></h2>
@@ -339,7 +339,7 @@ $email       = LEGAL_CONTACT_EMAIL;
             <div class="legal-article">
                 <h2><?= _h('mentions_legales.art_2_cookies_utilises_adn_movie') ?></h2>
                 <div class="legal-highlight">
-                    <p><span class="legal-tag tag-green"><?= _h('mentions_legales.actuellement') ?></span> <?= __('mentions_legales.adn_movie_utilise_seul_cookie') ?></p>
+                    <p><span class="legal-tag tag-green"><?= _h('mentions_legales.actuellement') ?></span> <?= __('mentions_legales.adn_movie_utilise_deux_cookies') ?></p>
                 </div>
                 <table class="legal-table">
                     <thead>
@@ -355,18 +355,25 @@ $email       = LEGAL_CONTACT_EMAIL;
                         <tr>
                             <td><code>PHPSESSID</code></td>
                             <td><?= _h('mentions_legales.technique_session') ?></td>
-                            <td>30 jours</td>
+                            <td><?= _h('mentions_legales.duree_30_jours') ?></td>
                             <td><?= _h('mentions_legales.maintenir_connexion_entre_pages') ?></td>
+                            <td><span class="legal-tag tag-green"><?= _h('mentions_legales.non_exempte') ?></span></td>
+                        </tr>
+                        <tr>
+                            <td><code>adn_lang</code></td>
+                            <td><?= _h('mentions_legales.langue_preference') ?></td>
+                            <td><?= _h('mentions_legales.duree_1_an') ?></td>
+                            <td><?= _h('mentions_legales.retenir_langue_choisie') ?></td>
                             <td><span class="legal-tag tag-green"><?= _h('mentions_legales.non_exempte') ?></span></td>
                         </tr>
                     </tbody>
                 </table>
-                <p><?= __('mentions_legales.cookie_exempte_consentement_sens') ?></p>
+                <p><?= __('mentions_legales.cookies_exemptes_consentement') ?></p>
                 <p><?= __('mentions_legales.caracteristiques_techniques_cookie') ?></p>
             </div>
 
             <div class="legal-article">
-                <h2><?= _h('mentions_legales.art_3_gestion_cookie_session') ?></h2>
+                <h2><?= _h('mentions_legales.art_3_gestion_cookies') ?></h2>
                 <p><?= _h('mentions_legales.pouvez_tout_moment_supprimer_cookie') ?></p>
                 <ul>
                     <li><?= __('mentions_legales.chrome_parametres_confidentialite') ?></li>
@@ -374,6 +381,7 @@ $email       = LEGAL_CONTACT_EMAIL;
                     <li><?= __('mentions_legales.safari_preferences_confidentialite') ?></li>
                 </ul>
                 <p><?= _h('mentions_legales.suppression_cookie_entraine') ?></p>
+                <p><?= _h('mentions_legales.suppression_cookie_langue') ?></p>
             </div>
 
 

@@ -1559,6 +1559,8 @@ Code de corruption.', // functions/badges.php:209
         'cookies' => 'Cookies', // legal.php:48
         'conditions_generales_utilisation' => 'Conditions Générales d\'Utilisation', // legal.php:57
         'derniere_mise_jour' => 'Dernière mise à jour : {lastUpdate}', // legal.php:58, legal.php:135, legal.php:328
+        'date_maj_generale' => '4 mai 2026', // legal.php (CGU, confidentialité)
+        'date_maj_cookies' => '18 décembre 2026', // legal.php (Cookies)
         'art_1_presentation_service' => 'Art. 1 — Présentation du service', // legal.php:61
         'adn_movie_accessible_adresse' => 'ADN Movie (accessible à l\'adresse <strong>adnmovie.fr</strong>) est une plateforme de découverte et de recommandation cinématographique éditée par <strong>Cédric Georgel</strong>, particulier domicilié à Strasbourg, France.', // legal.php:62
         'service_permet_utilisateurs_noter' => 'Le service permet à ses utilisateurs de noter des films selon plusieurs critères, de générer un profil cinématographique personnel (« ADN »), de recevoir des recommandations personnalisées et de partager des séances de visionnage avec d\'autres membres.', // legal.php:63
@@ -1735,20 +1737,25 @@ Code de corruption.', // functions/badges.php:209
         'reglementation_applicable_article_82' => 'La réglementation applicable est l\'article 82 de la loi Informatique et Libertés (transposant la directive ePrivacy) et les {a}recommandations de la CNIL{/a}.', // legal.php:336
         'art_2_cookies_utilises_adn_movie' => 'Art. 2 — Cookies utilisés par ADN Movie', // legal.php:337
         'actuellement' => 'Actuellement', // legal.php:339
-        'adn_movie_utilise_seul_cookie' => 'ADN Movie n\'utilise <strong>qu\'un seul cookie</strong>, strictement nécessaire au fonctionnement du service. Aucun cookie tiers, aucun cookie publicitaire, aucun traceur analytique.', // legal.php:339
+        'adn_movie_utilise_deux_cookies' => 'ADN Movie n\'utilise <strong>que deux cookies</strong>, posés par le site lui-même : l\'un garde votre connexion, l\'autre votre choix de langue. Aucun cookie tiers, aucun cookie publicitaire, aucun traceur analytique.', // legal.php (Cookies, art. 2)
         'nom' => 'Nom', // legal.php:344
         'consentement_requis' => 'Consentement requis', // legal.php:348
         'technique_session' => 'Technique / Session', // legal.php:354
         'maintenir_connexion_entre_pages' => 'Maintenir votre connexion entre les pages. Sans ce cookie, vous seriez déconnecté à chaque navigation.', // legal.php:356
         'non_exempte' => 'Non — exempté', // legal.php:357
-        'cookie_exempte_consentement_sens' => 'Ce cookie est <strong>exempté de consentement</strong> au sens de l\'article 82 de la loi Informatique et Libertés et des recommandations CNIL, car il est strictement nécessaire à la fourniture du service que vous avez expressément demandé.', // legal.php:361
-        'caracteristiques_techniques_cookie' => 'Caractéristiques techniques : le cookie est protégé par les attributs <code>HttpOnly</code> (inaccessible au JavaScript), <code>Secure</code> (transmis uniquement en HTTPS en production) et <code>SameSite=Lax</code> (protection contre les attaques CSRF).', // legal.php:365
-        'art_3_gestion_cookie_session' => 'Art. 3 — Gestion de votre cookie de session', // legal.php:366
-        'pouvez_tout_moment_supprimer_cookie' => 'Vous pouvez à tout moment supprimer le cookie de session depuis les paramètres de votre navigateur :', // legal.php:367
+        'duree_30_jours' => '30 jours', // legal.php (Cookies, tableau)
+        'langue_preference' => 'Préférence', // legal.php (Cookies, tableau)
+        'duree_1_an' => '1 an', // legal.php (Cookies, tableau)
+        'retenir_langue_choisie' => 'Retenir la langue choisie (français ou anglais) avec le lien du pied de page. Sans ce cookie, le site suit la langue de votre navigateur.', // legal.php (Cookies, tableau)
+        'cookies_exemptes_consentement' => 'Ces deux cookies sont <strong>exemptés de consentement</strong> au sens de l\'article 82 de la loi Informatique et Libertés et des recommandations CNIL : le cookie de session est strictement nécessaire à la fourniture du service que vous avez expressément demandé, et le cookie de langue ne fait que retenir un choix d\'interface que vous avez fait vous-même.', // legal.php (Cookies, art. 2)
+        'caracteristiques_techniques_cookie' => 'Caractéristiques techniques : les deux cookies portent les attributs <code>HttpOnly</code> (inaccessibles au JavaScript), <code>Secure</code> (transmis uniquement en HTTPS en production) et <code>SameSite=Lax</code> (protection contre les attaques CSRF). Le cookie de langue ne contient que « fr » ou « en ».', // legal.php (Cookies, art. 2)
+        'art_3_gestion_cookies' => 'Art. 3 — Gestion de vos cookies', // legal.php (Cookies, art. 3)
+        'pouvez_tout_moment_supprimer_cookie' => 'Vous pouvez à tout moment supprimer ces cookies depuis les paramètres de votre navigateur :', // legal.php (Cookies, art. 3)
         'chrome_parametres_confidentialite' => '<strong>Chrome :</strong> Paramètres → Confidentialité et sécurité → Cookies et autres données de site → Afficher tous les cookies', // legal.php:369
         'firefox_preferences_vie_privee' => '<strong>Firefox :</strong> Préférences → Vie privée et sécurité → Cookies et données de sites → Gérer les données', // legal.php:370
         'safari_preferences_confidentialite' => '<strong>Safari :</strong> Préférences → Confidentialité → Gérer les données de sites web', // legal.php:371
-        'suppression_cookie_entraine' => 'La suppression de ce cookie entraîne votre déconnexion. Vos données et préférences restent sauvegardées sur nos serveurs et seront rechargées lors de votre prochaine connexion.', // legal.php:373
+        'suppression_cookie_entraine' => 'La suppression du cookie de session entraîne votre déconnexion. Vos données et préférences restent sauvegardées sur nos serveurs et seront rechargées lors de votre prochaine connexion.', // legal.php (Cookies, art. 3)
+        'suppression_cookie_langue' => 'La suppression du cookie de langue ramène simplement le site à la langue de votre navigateur.', // legal.php (Cookies, art. 3)
     ],
 
     // ====================================================================================================

@@ -26,7 +26,7 @@ function i18n_lang(): string {
     if (is_string($asked) && in_array($asked, I18N_LANGS, true)) {
         if (!headers_sent()) {
             setcookie(I18N_COOKIE, $asked, [
-                'expires' => time() + 365 * 86400, 'path' => '/', 'samesite' => 'Lax',
+                'expires' => time() + 365 * 86400, 'path' => '/', 'samesite' => 'Lax', 'httponly' => true,
                 'secure' => !empty($_SERVER['HTTPS']) || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'),
             ]);
         }
