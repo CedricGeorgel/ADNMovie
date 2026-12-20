@@ -76,6 +76,9 @@ function renderShareHelix(array $fScores, array $sScores, ?array $sf, ?array $ss
 $currentUserId = $_SESSION['user_id'] ?? null;
 $userId = $_GET['id'] ?? null;
 
+// Cartes bilan coupées (voir RECAP_CARDS_ENABLED) : retour au profil, sauf pour les admins
+if (!RECAP_CARDS_ENABLED && !($currentUserId && has_role('admin'))) { header('Location: user.php'); exit; }
+
 // Pas d'id dans l'URL → redirige vers la propre carte de l'utilisateur connecté
 if (!$userId) {
     if (!$currentUserId) { header('Location: login.php'); exit; }

@@ -27,6 +27,7 @@ assets/*
 !assets/style.css
 !assets/fiche.css
 !assets/mutagenes.css
+!assets/wrapped.css
 !assets/avatar-glitch.gif
 !assets/avatar-glitch.png
 !assets/default-avatar.jpg

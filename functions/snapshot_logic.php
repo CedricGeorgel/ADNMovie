@@ -5,6 +5,11 @@
  * Le snapshot lui-même est déclenché par cron_snapshot.php le 25 de chaque mois.
  */
 
+// Cartes bilan (share-card.php, bandeau de fin de trimestre) : coupées le 2026-12-20, remplacées par le Wrapped.
+// Remettre à true pour les rouvrir. Les admins y accèdent toujours.
+const RECAP_CARDS_ENABLED = false;
+
+
 // ── Utilitaires période ───────────────────────────────────────
 
 /**

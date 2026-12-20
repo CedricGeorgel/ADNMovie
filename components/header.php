@@ -5,6 +5,8 @@ require_once __DIR__ . '/../functions/i18n.php';
  */
 require_once __DIR__ . '/../functions/push_logic.php';
 require_once __DIR__ . '/../functions/criteria.php';
+require_once __DIR__ . '/../functions/snapshot_logic.php';
+require_once __DIR__ . '/../functions/wrapped_logic.php';
 require_once __DIR__ . '/nav.php';
 
 function get_site_banner_config(): array {
@@ -21,7 +23,18 @@ function get_active_banner(?string $userId): ?array {
     $daysInMonth = (int)date('t');
     $isQuarterEnd = in_array($month, [3, 6, 9, 12]) && ($daysInMonth - $day) < 14;
 
-    if ($isQuarterEnd && $userId) {
+    // « Ton année ciné » (wrapped.php) : du 20 décembre au 31 janvier, pour un membre qui a assez noté
+    $wrappedYear = wrapped_open_year();
+    if ($wrappedYear !== null && $userId && wrapped_note_count($userId, $wrappedYear) >= WRAPPED_MIN_NOTES) {
+        return [
+            'message'    => __('entete.annee_cine_prete', ['year' => $wrappedYear]),
+            'color'      => 'purple',
+            'link'       => 'wrapped.php',
+            'link_label' => __('entete.la_decouvrir'),
+        ];
+    }
+
+    if (RECAP_CARDS_ENABLED && $isQuarterEnd && $userId) {
         return [
             'message'  => __('entete.fin_trimestre_generez_partagez_bilan'),
             'color'    => 'purple',
