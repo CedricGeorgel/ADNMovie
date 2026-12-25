@@ -8,8 +8,7 @@
  *   - goût par critère : moyenne films + séries pondérée par le nombre de notes (badge_dna_traits) ;
  *   - archétype : badge DNA_<CRITÈRE>_<POS|NEG> du trait le plus marqué, phrase de la carte de partage ;
  *   - mutation : distance entre la photo mensuelle la plus ancienne de l'année et l'ADN films actuel
- *     (get_dna_mutation_rate) ;
- *   - jumeau : résonance génomique (cosinus des ADN films, comme adn.php) avec chacun de ses Liens.
+ *     (get_dna_mutation_rate).
  * Le niveau et les points restent cachés : rien ici ne les montre.
  */
 require_once __DIR__ . '/core_db.php';
@@ -55,17 +54,6 @@ function wrapped_bounds(int $year): array {
     return ["{$year}-01-01 00:00:00", "{$year}-12-31 23:59:59"];
 }
 
-/** Résonance génomique (0-100) entre deux ADN, formule de adn.php. Null si l'un est vide. */
-function wrapped_resonance(array $a, array $b): ?float {
-    $dot = $na = $nb = 0.0;
-    foreach (WRAPPED_CRITERIA as $c) {
-        $x = (float)($a[$c] ?? 0); $y = (float)($b[$c] ?? 0);
-        $dot += $x * $y; $na += $x * $x; $nb += $y * $y;
-    }
-    if ($na <= 0 || $nb <= 0) return null;
-    return round(($dot / (sqrt($na) * sqrt($nb)) + 1) / 2 * 100, 1);
-}
-
 /** ADN films d'un membre : critère => score (−10..+10). */
 function wrapped_film_dna(string $userId): array {
     $rows = db_fetch_all('SELECT criterio, avg_score FROM user_dna WHERE user_id = ? AND avg_score IS NOT NULL', [$userId]);
@@ -73,10 +61,10 @@ function wrapped_film_dna(string $userId): array {
 }
 
 /**
- * Toutes les données du bilan. $public : vue d'un visiteur (le jumeau, qui nommerait un autre membre, est retiré).
+ * Toutes les données du bilan. Aucun écran ne nomme un autre membre : la vue partagée montre la même chose.
  * Les écrans sans données sont absents (clé à null).
  */
-function wrapped_data(string $userId, int $year, bool $public = false): array {
+function wrapped_data(string $userId, int $year): array {
     [$from, $to] = wrapped_bounds($year);
     $names = criteria_field('name');
 
@@ -206,18 +194,6 @@ function wrapped_data(string $userId, int $year, bool $public = false): array {
         $gem = $best;
     }
 
-    // ── Jumeau ADN parmi les Liens (pas en vue publique) ─────────────────────
-    $twin = null;
-    if (!$public && $now) {
-        foreach (get_friends_for_wrapped($userId) as $fr) {
-            $pct = wrapped_resonance($now, wrapped_film_dna($fr['id']));
-            if ($pct !== null && ($twin === null || $pct > $twin['pct'])) {
-                $twin = ['id' => $fr['id'], 'name' => $fr['username'], 'avatar' => $fr['avatar'], 'pct' => $pct];
-            }
-        }
-        if ($twin) $twin['common'] = wrapped_common_trait($now, wrapped_film_dna($twin['id']));
-    }
-
     // ── Badges de l'année ────────────────────────────────────────────────────
     $lib = get_badge_library();
     $badges = [];
@@ -240,8 +216,6 @@ function wrapped_data(string $userId, int $year, bool $public = false): array {
         'loved'      => $loved,
         'hated'      => $hated,
         'gem'        => $gem,
-        'twin'       => $twin,
-        'has_links'  => $public ? null : (bool)db_fetch_one("SELECT 1 FROM friendships WHERE (requester_id = ? OR addressee_id = ?) AND status = 'accepted' LIMIT 1", [$userId, $userId]),
         'badges'     => $badges,
         'radar'      => $now ? array_map(fn($c) => round($now[$c] ?? 0, 2), WRAPPED_CRITERIA) : null,
     ];
@@ -258,31 +232,6 @@ function wrapped_item(array $r, string $kind): array {
         'rated_at' => (string)$r['rated_at'],
         'url'      => $kind === 'film' ? 'fiche.php?id=' . (int)$r['id'] : 'fiche.php?type=tv&id=' . (int)($r['tmdb_id'] ?? 0),
     ];
-}
-
-/** Liens acceptés (même requête que get_friends, sans dépendre de friends_logic.php). */
-function get_friends_for_wrapped(string $userId): array {
-    return db_fetch_all(
-        "SELECT u.id, u.username, u.avatar
-         FROM friendships f
-         JOIN users u ON ((f.requester_id = ? AND u.id = f.addressee_id) OR (f.addressee_id = ? AND u.id = f.requester_id))
-         WHERE f.status = 'accepted' AND u.is_anonymized = 0",
-        [$userId, $userId]
-    );
-}
-
-/** Le trait le plus marqué que deux ADN partagent (même signe), pour la phrase du jumeau. */
-function wrapped_common_trait(array $a, array $b): ?string {
-    $best = null; $bestV = 0.0;
-    foreach (WRAPPED_CRITERIA as $c) {
-        $x = (float)($a[$c] ?? 0); $y = (float)($b[$c] ?? 0);
-        if ($x * $y <= 0) continue;
-        $v = min(abs($x), abs($y));
-        if ($v > $bestV) { $bestV = $v; $best = $c; }
-    }
-    if ($best === null || $bestV < 1) return null;
-    $d = criteria_defs()[$best];
-    return __('wrapped.jumeau_commun', ['pole' => mb_strtolower(($a[$best] ?? 0) >= 0 ? $d['pos'] : $d['neg'])]);
 }
 
 /** Phrase de profil du trait dominant (textes de la carte de partage). */

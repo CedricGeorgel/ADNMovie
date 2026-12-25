@@ -1833,12 +1833,6 @@ Code de corruption.', // functions/badges.php:209
         'pepite_seul' => 'Tu es le seul Spécimen à l\'avoir noté. Fais-le tourner.', // wrapped.php
         'pepite_seul_ami' => '{pseudo} est le seul Spécimen à l\'avoir noté.', // wrapped.php
         'pepite_rares' => 'Seuls {n} Spécimens l\'ont noté.', // wrapped.php
-        'jumeau' => 'Ton jumeau ADN', // wrapped.php
-        'jumeau_resonance' => '{pct} % de résonance génomique.', // wrapped.php
-        'jumeau_commun' => 'Vous aimez tous les deux ce qui est {pole}.', // wrapped.php
-        'sans_lien_titre' => 'Pas encore de jumeau', // wrapped.php
-        'sans_lien_texte' => 'Tisse un lien avec un Spécimen : l\'an prochain, ton jumeau ADN apparaîtra ici.', // wrapped.php
-        'trouver_specimens' => 'Trouver des Spécimens', // wrapped.php
         'gagnes_en' => 'Gagnés en {year}', // wrapped.php
         'n_badges' => '{n} badges', // wrapped.php
         'un_badge' => '1 badge', // wrapped.php

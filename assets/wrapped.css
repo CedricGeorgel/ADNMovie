@@ -124,17 +124,7 @@ button { font: inherit; }
 @keyframes glow { 50% { box-shadow: 0 0 70px rgba(216,199,154,0.45); } }
 .s-pepite { text-align: center; }
 
-/* 6. Jumeau */
-.s-jumeau { text-align: center; }
-.wr-twins { display: flex; align-items: center; justify-content: center; gap: 0; margin: 10px 0 26px; }
-.wr-twins .av { position: relative; overflow: hidden; width: 76px; height: 76px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; font-weight: 900;
-    background: rgba(184,167,231,0.15); border: 2px solid var(--lavender); color: var(--lavender); }
-.wr-twins .av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.wr-twins .av.me { background: rgba(167,199,231,0.15); border-color: var(--blue); color: var(--blue); }
-.wr-twins .link { width: 90px; height: 2px; background: linear-gradient(90deg, var(--blue), var(--lavender)); position: relative; }
-.wr-twins .link span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--bg); padding: 4px 9px; border-radius: 20px; border: 1px solid var(--border); font-size: 0.78rem; font-weight: 800; white-space: nowrap; }
-
-/* 7. Badges (un seul mot « badge », pas d'icônes) */
+/* 6. Badges (un seul mot « badge », pas d'icônes) */
 .wr-badges { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
 .wr-badges span { padding: 8px 14px; border-radius: 8px; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;
     color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 12%, transparent);
@@ -162,7 +152,6 @@ button { font: inherit; }
 .wr-btn { display: block; width: 100%; border: 0; cursor: pointer; font-family: var(--font); text-align: center; padding: 13px; border-radius: 10px; font-weight: 800; font-size: 0.85rem; text-decoration: none; position: relative; z-index: 4; }
 .wr-btn.primary { background: var(--blue); color: #0a0c11; }
 .wr-btn.ghost { border: 1px solid var(--border); color: var(--text); background: transparent; }
-.wr-inline-btn { margin-top: 22px; }
 .s-final > .wr-btn + .wr-btn, .s-final > .wr-btn + button.wr-btn { margin-top: 10px; }
 .wr-replay { display: block; width: 100%; background: none; border: 0; cursor: pointer; text-align: center; margin-top: 12px; font-size: 0.78rem; color: var(--dim); text-decoration: none; position: relative; z-index: 4; }
 

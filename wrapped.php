@@ -36,7 +36,7 @@ $noteCount = wrapped_note_count($targetId, $year);
 $enough    = $noteCount >= WRAPPED_MIN_NOTES;
 if (!$enough && !$isOwner) { header('Location: ' . $adnUrl); exit; }
 
-$W      = $enough ? wrapped_data($targetId, $year, !$isOwner) : null;
+$W      = $enough ? wrapped_data($targetId, $year) : null;
 $pseudo = (string)$target['username'];
 $P      = h($pseudo);
 $me     = $isOwner;   // textes à la 2e personne (« ton ») ou à la 3e (« son »)
@@ -183,26 +183,6 @@ $ogTitle  = __('wrapped.og_titre', ['pseudo' => $pseudo, 'year' => $year]);
             <h2 class="wr-h2"><?= h($G['title']) ?></h2>
             <p class="wr-sub"><?= $t('pepite_note', ['note' => '<strong>' . $num($G['like']) . '</strong>']) ?>
                 <?= $G['raters'] <= 1 ? $t('pepite_seul') : _h('wrapped.pepite_rares', ['n' => '<strong>' . $G['raters'] . '</strong>']) ?></p>
-        </section>
-        <?php endif; ?>
-
-        <?php if ($me && ($W['twin'] || $W['has_links'] === false)): $T = $W['twin']; ?>
-        <!-- Jumeau ADN -->
-        <section class="wr-slide s-jumeau" data-dur="6500">
-            <p class="wr-kicker"><?= _h('wrapped.jumeau') ?></p>
-            <?php if ($T): ?>
-            <div class="wr-twins">
-                <div class="av me"><?= h(mb_strtoupper(mb_substr($pseudo, 0, 1))) ?></div>
-                <div class="link"><span><?= (int)round($T['pct']) ?> %</span></div>
-                <div class="av"><?php if ($T['avatar']): ?><img src="<?= h($T['avatar']) ?>" alt="" onerror="this.remove()"><?php endif; ?><?= h(mb_strtoupper(mb_substr($T['name'], 0, 1))) ?></div>
-            </div>
-            <h2 class="wr-h2"><?= h($T['name']) ?></h2>
-            <p class="wr-sub"><?= _h('wrapped.jumeau_resonance', ['pct' => (int)round($T['pct'])]) ?><?= $T['common'] ? ' ' . h($T['common']) : '' ?></p>
-            <?php else: ?>
-            <h2 class="wr-h2"><?= _h('wrapped.sans_lien_titre') ?></h2>
-            <p class="wr-sub"><?= _h('wrapped.sans_lien_texte') ?></p>
-            <a class="wr-btn ghost wr-inline-btn" href="communaute.php"><?= _h('wrapped.trouver_specimens') ?></a>
-            <?php endif; ?>
         </section>
         <?php endif; ?>
 
