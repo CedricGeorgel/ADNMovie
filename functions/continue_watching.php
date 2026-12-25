@@ -89,7 +89,8 @@ function cw_episode_title(int $seriesId, int $season, int $episode): ?string {
 }
 
 /**
- * Cartes "Continuer à regarder", les plus récentes d'abord.
+ * Lectures en cours : épisodes sortis depuis la dernière lecture en tête, puis les plus récentes,
+ * puis les séries à jour (is_waiting, hors limite), que l'accueil place après la watchlist.
  * Chaque carte : content_type, tmdb_id, season_number, episode_number, progress, duration,
  * updated_at, is_next, is_waiting, is_new_episode, title, poster, year,
  * episode_title (séries : titre TMDB de l'épisode, null s'il n'en a pas).
@@ -147,7 +148,7 @@ function get_continue_watching(string $userId, int $limit = 10): array {
                 AND (wp2.season_number > wp.season_number
                      OR (wp2.season_number = wp.season_number AND wp2.episode_number > wp.episode_number))
           )
-        ORDER BY wp.updated_at DESC LIMIT 10
+        ORDER BY wp.updated_at DESC LIMIT 20
     ", [$userId]);
 
     $nextCards = [];
@@ -183,12 +184,16 @@ function get_continue_watching(string $userId, int $limit = 10): array {
         $nextCards[] = $card + [
             'season_number' => $next['season'], 'episode_number' => $next['episode'],
             'is_next' => 1, 'is_waiting' => 0, 'is_new_episode' => $isNew ? 1 : 0,
+            // Tête de liste : nouvel épisode, ou épisode sorti depuis que le membre était à jour
+            'released_on' => ($isNew || ($next['air_date'] ?? '') >= substr($ep['updated_at'], 0, 10))
+                ? $next['air_date'] : null,
         ];
     }
 
     $all = array_merge($cwMovies, $cwEps, $nextCards);
-    usort($all, fn($a, $b) => strtotime($b['updated_at']) - strtotime($a['updated_at']));
-    $all = array_slice($all, 0, $limit);
+    usort($all, fn($a, $b) => [$b['released_on'] ?? '', $b['updated_at']] <=> [$a['released_on'] ?? '', $a['updated_at']]);
+    $waiting = array_filter($all, fn($c) => !empty($c['is_waiting']));
+    $all = array_merge(array_slice(array_filter($all, fn($c) => empty($c['is_waiting'])), 0, $limit), $waiting);
 
     foreach ($all as &$card) {
         $card['episode_title'] = ($card['content_type'] === 'tv' && empty($card['is_waiting']))

@@ -13,9 +13,11 @@ require_once 'functions/core_db.php'; // Sécurité : ajout explicite de la conn
 $currentUser = isset($_SESSION['user_id']) ? get_user_by_id($_SESSION['user_id']) : null;
 $userId      = $_SESSION['user_id'] ?? null;
 
-// ── À REGARDER : lectures en cours (VIP), puis watchlist (derniers ajouts d'abord) ─
+// ── À REGARDER : lectures en cours (VIP), watchlist (derniers ajouts d'abord), puis séries à jour ─
 $continueWatching = ($userId && has_vip_access()) ? get_continue_watching($userId) : [];
 $homeWatchlist    = $userId ? get_home_watchlist($userId, $continueWatching) : [];
+$cwWaiting        = array_filter($continueWatching, fn($c) => !empty($c['is_waiting']));
+$toWatch          = array_merge(array_diff_key($continueWatching, $cwWaiting), $homeWatchlist, $cwWaiting);
 
 // ── EN CE MOMENT AU CINÉMA (Via table locale alimentée par le CRON) ───────────
 $nowPlayingRows = db_fetch_all(
@@ -189,7 +191,7 @@ $classics = db_fetch_all(
     <main class="main-untitled">
         <div id="default-library-view">
 
-            <?php if ($continueWatching || $homeWatchlist): ?>
+            <?php if ($toWatch): ?>
             <div class="h-section" style="margin-top:0;">
                 <div class="h-section__header">
                     <span class="h-section__label"><?= _h('decouvrir.a_regarder') ?></span>
@@ -198,7 +200,11 @@ $classics = db_fetch_all(
                     <?php endif; ?>
                 </div>
                 <div class="h-scroll">
-                    <?php foreach ($continueWatching as $item):
+                    <?php foreach ($toWatch as $item):
+                        if (isset($item['added_at'])) { // carte de la watchlist
+                            renderMovieCard($item, ['show_badges' => false, 'content_type' => $item['content_type']]);
+                            continue;
+                        }
                         $isEp   = $item['content_type'] === 'tv';
                         $poster = $item['poster'] ?: 'assets/no-poster.svg';
                         $title  = $item['title'] ?? '';
@@ -283,10 +289,6 @@ $classics = db_fetch_all(
                         </div>
                     </div>
                     <?php endforeach; ?>
-                    <?php foreach ($homeWatchlist as $m) renderMovieCard($m, [
-                        'show_badges'  => false,
-                        'content_type' => $m['content_type'],
-                    ]); ?>
                 </div>
             </div>
             <hr class="section-divider">
