@@ -13,8 +13,9 @@ require_once 'functions/core_db.php'; // Sécurité : ajout explicite de la conn
 $currentUser = isset($_SESSION['user_id']) ? get_user_by_id($_SESSION['user_id']) : null;
 $userId      = $_SESSION['user_id'] ?? null;
 
-// ── CONTINUER À REGARDER ──────────────────────────────────────────────────────
+// ── À REGARDER : lectures en cours (VIP), puis watchlist (derniers ajouts d'abord) ─
 $continueWatching = ($userId && has_vip_access()) ? get_continue_watching($userId) : [];
+$homeWatchlist    = $userId ? get_home_watchlist($userId, $continueWatching) : [];
 
 // ── EN CE MOMENT AU CINÉMA (Via table locale alimentée par le CRON) ───────────
 $nowPlayingRows = db_fetch_all(
@@ -188,10 +189,13 @@ $classics = db_fetch_all(
     <main class="main-untitled">
         <div id="default-library-view">
 
-            <?php if (!empty($continueWatching)): ?>
+            <?php if ($continueWatching || $homeWatchlist): ?>
             <div class="h-section" style="margin-top:0;">
                 <div class="h-section__header">
-                    <span class="h-section__label"><?= _h('decouvrir.continuer_regarder') ?></span>
+                    <span class="h-section__label"><?= _h('decouvrir.a_regarder') ?></span>
+                    <?php if ($homeWatchlist): ?>
+                    <a class="h-section__count" href="collection.php?filter=wishlist"><?= _h('commun.watchlist') ?></a>
+                    <?php endif; ?>
                 </div>
                 <div class="h-scroll">
                     <?php foreach ($continueWatching as $item):
@@ -244,7 +248,7 @@ $classics = db_fetch_all(
                                 <div style="width:<?= $pct ?>%;height:100%;background:var(--pastel-blue);"></div>
                             </div>
                             <?php endif; ?>
-                            <button type="button" class="cw-end" aria-label="<?= _h('decouvrir.terminer_lecture_retirer_continuer') ?>"
+                            <button type="button" class="cw-end" aria-label="<?= _h('decouvrir.terminer_lecture_retirer') ?>"
                                     title="<?= _h('decouvrir.terminer_lecture') ?>" data-type="<?= h($item['content_type']) ?>" data-id="<?= (int)$item['tmdb_id'] ?>">
                                 <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
                             </button>
@@ -279,6 +283,10 @@ $classics = db_fetch_all(
                         </div>
                     </div>
                     <?php endforeach; ?>
+                    <?php foreach ($homeWatchlist as $m) renderMovieCard($m, [
+                        'show_badges'  => false,
+                        'content_type' => $m['content_type'],
+                    ]); ?>
                 </div>
             </div>
             <hr class="section-divider">

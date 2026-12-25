@@ -2,7 +2,8 @@
 require_once __DIR__ . '/i18n.php';
 /**
  * CONTINUE_WATCHING.PHP
- * Enregistrement de la progression de visionnage et construction de "Continuer à regarder".
+ * Enregistrement de la progression de visionnage et construction de la liste « À regarder »
+ * de l'accueil : lectures en cours (VIP), puis watchlist du membre.
  */
 require_once __DIR__ . '/core_db.php';
 require_once __DIR__ . '/api_tmdb.php';
@@ -196,4 +197,53 @@ function get_continue_watching(string $userId, int $limit = 10): array {
     }
     unset($card);
     return $all;
+}
+
+const HOME_WATCHLIST_LIMIT = 20;
+
+/**
+ * Watchlist du membre pour l'accueil, derniers ajouts d'abord (films et séries mélangés).
+ * $exclude : cartes déjà affichées (get_continue_watching). Sont aussi laissés de côté les titres notés,
+ * vus jusqu'au bout ou retirés de la liste de lecture depuis leur ajout ; ils restent dans collection.php.
+ * Chaque carte : content_type, id (TMDB), title, poster, year, added_at.
+ */
+function get_home_watchlist(string $userId, array $exclude = [], int $limit = HOME_WATCHLIST_LIMIT): array {
+    // user_id toujours comparé au paramètre, jamais entre tables : leurs collations diffèrent.
+    $notWatched = fn(string $type, string $id) => "
+          AND NOT EXISTS (SELECT 1 FROM watch_progress wp
+                          WHERE wp.user_id = ? AND wp.content_type = '$type' AND wp.tmdb_id = $id
+                            AND wp.updated_at >= w.added_at AND " . cw_done_sql('wp') . ")
+          AND NOT EXISTS (SELECT 1 FROM cw_dismissed d
+                          WHERE d.user_id = ? AND d.content_type = '$type' AND d.tmdb_id = $id
+                            AND d.dismissed_at >= w.added_at)";
+
+    $fetch = $limit + count($exclude);
+    $movies = db_fetch_all("
+        SELECT 'movie' AS content_type, m.tmdb_id AS id, m.title, m.poster, m.year, w.added_at
+        FROM user_wishlist w
+        JOIN movies m ON m.tmdb_id = w.movie_id
+        WHERE w.user_id = ? AND w.content_type = 'movie'
+          AND NOT EXISTS (SELECT 1 FROM ratings r
+                          WHERE r.user_id = ? AND r.movie_id = w.movie_id AND r.rated_at >= w.added_at)
+          " . $notWatched('movie', 'm.tmdb_id') . "
+        ORDER BY w.added_at DESC LIMIT $fetch
+    ", [$userId, $userId, $userId, $userId]);
+
+    $series = db_fetch_all("
+        SELECT 'tv' AS content_type, s.tmdb_id AS id, s.title, s.poster, s.year, w.added_at
+        FROM user_wishlist w
+        JOIN series s ON s.id = w.series_id
+        WHERE w.user_id = ? AND w.content_type = 'series'
+          AND NOT EXISTS (SELECT 1 FROM series_ratings r
+                          WHERE r.user_id = ? AND r.series_id = w.series_id AND r.rated_at >= w.added_at)
+          " . $notWatched('tv', 's.tmdb_id') . "
+        ORDER BY w.added_at DESC LIMIT $fetch
+    ", [$userId, $userId, $userId, $userId]);
+
+    $shown = [];
+    foreach ($exclude as $c) $shown[$c['content_type'] . $c['tmdb_id']] = true;
+
+    $all = array_filter(array_merge($movies, $series), fn($c) => !isset($shown[$c['content_type'] . $c['id']]));
+    usort($all, fn($a, $b) => strcmp($b['added_at'], $a['added_at']));
+    return array_slice($all, 0, $limit);
 }

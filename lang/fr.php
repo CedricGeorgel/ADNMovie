@@ -258,8 +258,8 @@ return [
     // ====================================================================================================
     'decouvrir' => [
         'titre_onglet_decouvrir' => 'Découvrir · ADN Movie', // home.php:154
-        'continuer_regarder' => '▶ Continuer à regarder', // home.php:192
-        'terminer_lecture_retirer_continuer' => 'Terminer cette lecture : la retirer de « Continuer à regarder »', // home.php:245
+        'a_regarder' => '▶ À regarder', // home.php
+        'terminer_lecture_retirer' => 'Terminer cette lecture : la retirer de « À regarder »', // home.php
         'terminer_lecture' => 'Terminer cette lecture', // home.php:246
         'a_jour' => 'À jour ✓', // home.php:257
         'vu_a' => 'Vu à {pct} %', // home.php:264

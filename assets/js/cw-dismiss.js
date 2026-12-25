@@ -1,5 +1,5 @@
 /**
- * cw-dismiss.js — croix « terminer cette lecture » sur les cartes de « Continuer à regarder ».
+ * cw-dismiss.js — croix « terminer cette lecture » sur les lectures en cours de « À regarder ».
  * Un clic retire la carte (film ou série entière) ; elle reviendra si le membre regarde de nouveau.
  */
 (function () {
@@ -9,7 +9,7 @@
         var section = card.closest('.h-section');
         var done = function () {
             card.remove();
-            if (section && !section.querySelector('.cw-card')) {
+            if (section && !section.querySelector('.movie-card')) {
                 var hr = section.nextElementSibling;
                 if (hr && hr.classList.contains('section-divider')) hr.remove();
                 section.remove();

@@ -225,8 +225,8 @@ return [
 
     'decouvrir' => [
         'titre_onglet_decouvrir' => 'Discover · ADN Movie',
-        'continuer_regarder' => '▶ Continue watching',
-        'terminer_lecture_retirer_continuer' => 'Finish this one: remove it from "Continue watching"',
+        'a_regarder' => '▶ Up next',
+        'terminer_lecture_retirer' => 'Finish this one: remove it from "Up next"',
         'terminer_lecture' => 'Finish this one',
         'a_jour' => 'Up to date ✓',
         'vu_a' => '{pct}% watched',
