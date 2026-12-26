@@ -18,8 +18,10 @@ start_persistent_session();
 /**
  * Charge ou crée un film : BDD d'abord, TMDB en fallback.
  * Sauvegarde tous les détails en BDD au premier accès.
+ *
+ * @param bool $localPoster false = garde l'affiche hébergée par TMDB (import en masse : pas de téléchargement)
  */
-function get_movie_smart(int $tmdbId): ?array {
+function get_movie_smart(int $tmdbId, bool $localPoster = true): ?array {
     // 1. Cherche en BDD avec tous les détails
     $movie = db_fetch_one('SELECT * FROM movies WHERE tmdb_id = ?', [$tmdbId]);
 
@@ -65,7 +67,7 @@ function get_movie_smart(int $tmdbId): ?array {
 
     // 3. Cache local du poster
     $posterUrl = $tmdb['poster'] ?? null;
-    if ($posterUrl && str_starts_with($posterUrl, 'http')) {
+    if ($localPoster && $posterUrl && str_starts_with($posterUrl, 'http')) {
         $posterDir  = __DIR__ . '/../assets/movie_posters/';
         $posterFile = $posterDir . $tmdbId . '.jpg';
         if (!is_dir($posterDir)) mkdir($posterDir, 0755, true);
@@ -107,6 +109,12 @@ function get_movie_smart(int $tmdbId): ?array {
     );
     // Audience TMDB (qualité, notoriété, date de sortie) pour le Séquenceur
     tmdb_store_audience('movie', $tmdbId, $tmdb['vote_average'] ?? null, $tmdb['vote_count'] ?? null, $tmdb['release_date'] ?? null);
+
+    // Plateformes : arrivées dans la même réponse TMDB
+    if (isset($tmdb['providers'])) {
+        db_execute('UPDATE movies SET providers_data = ?, providers_updated_at = NOW() WHERE tmdb_id = ?',
+                   [json_encode($tmdb['providers'], JSON_UNESCAPED_UNICODE), $tmdbId]);
+    }
 
     // 4b. Saga (collection TMDB) — mémorisée dès le premier accès
     try {
@@ -356,18 +364,29 @@ function _search_natural(string $q, int $minLocal): array {
     foreach ($series as &$s) { $s['source'] = 'local'; $s['content_type'] = 'tv'; }
     unset($s);
 
-    $local    = array_merge($movies, $series);
-    $localIds = array_column($local, 'id');
+    $local = array_merge($movies, $series);
 
-    // TMDB fallback si résultats locaux insuffisants
-    if (count($local) < $minLocal) {
-        $tmdbQ = trim($q) . ($year ? " {$year}" : '');
+    // Films et séries ont des numérotations TMDB séparées : on dédoublonne sur type + id
+    $seen = [];
+    foreach ($local as $l) $seen[$l['content_type'] . ':' . $l['id']] = true;
+
+    // Complément TMDB dès 3 caractères, même si la BDD a déjà des résultats : sinon une nouveauté
+    // reste introuvable quand ses homonymes sont déjà en base (série vs films Harry Potter).
+    $tmdbQ = trim(trim($q) . ($year ? " {$year}" : ''));
+    if (count($local) < $minLocal || mb_strlen($tmdbQ) >= 3) {
         foreach (search_tmdb_multi($tmdbQ) as $t) {
-            if (in_array($t['id'], $localIds)) continue;
+            $key = ($t['content_type'] ?? 'movie') . ':' . $t['id'];
+            if (isset($seen[$key])) continue;
+            $seen[$key] = true;
             $local[] = ['id' => $t['id'], 'title' => $t['title'] ?? null, 'poster' => $t['poster'] ?? null,
                         'year' => $t['year'] ?? null, 'source' => 'tmdb', 'content_type' => $t['content_type'] ?? 'movie'];
         }
     }
+
+    // Titre identique à la recherche → en tête (tri stable : l'ordre BDD puis TMDB est conservé sinon)
+    $wanted = mb_strtolower($tmdbQ);
+    $exact  = fn(array $r): int => mb_strtolower(trim((string)($r['title'] ?? ''))) === $wanted ? 1 : 0;
+    usort($local, fn($a, $b) => $exact($b) <=> $exact($a));
 
     return $local;
 }

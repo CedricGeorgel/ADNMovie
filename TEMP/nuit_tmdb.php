@@ -776,10 +776,11 @@ function step_provider(string $key, int $pid, string $type): void {
             try {
                 $res = call_item(function () use ($table, $started, $id, $isTv, $type, &$st) {
                     $row = db_fetch_one(
-                        "SELECT (providers_updated_at IS NULL OR providers_updated_at < ?) AS stale FROM {$table} WHERE tmdb_id = ?",
+                        "SELECT (providers_updated_at IS NULL OR providers_updated_at < ?) AS stale, " . ($isTv ? '0' : MOVIE_LIGHT_SQL) . " AS light FROM {$table} WHERE tmdb_id = ?",
                         [$started, $id]
                     );
-                    if (!$row)             return $isTv ? process_series($id, $st) : process_movie($id, $st);
+                    // Fiche légère (saga, similaires) = contenu pas encore importé pour de bon
+                    if (!$row || $row['light']) return $isTv ? process_series($id, $st) : process_movie($id, $st);
                     if ($row['stale'])     { $r = refresh_providers_only($type, $id); return $r === 'ok' ? 'prov_only' : $r; }
                     return 'skipped';
                 }, "{$label} #{$id}");

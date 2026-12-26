@@ -14,6 +14,8 @@ require_once __DIR__ . '/../functions/core_db.php';
 require_once __DIR__ . '/settings.php';
 require_once __DIR__ . '/../functions/auth_role_helper.php';
 require_once __DIR__ . '/../functions/badges.php';
+require_once __DIR__ . '/../functions/utils.php';
+require_once __DIR__ . '/../functions/similarity_logic.php';
 
 $isServerCron = (php_sapi_name() === 'cli'); // jamais déduit de REMOTE_ADDR (absent = non fiable)
 $isAdmin = has_role('admin');
@@ -51,6 +53,7 @@ $report = [
         'access_attempts_purged' => null, // int — tâche 9
         'new_episodes_notified'  => null, // int — tâche 10
         'watchlist_notified'     => null, // int — tâche 11
+        'similar_films_added'    => null, // int — tâche 13
     ],
     'errors'         => [],
 ];
@@ -400,13 +403,19 @@ try {
 
     // Films dont les providers sont absents (NULL) ou vieux de plus de 3 jours
     // Les NULL passent en premier grâce au ORDER BY … IS NOT NULL
-    $staleMovies = db_fetch_all(
+    // Vraies fiches (ouvertes ou notées) : 35 places. Films importés automatiquement : 15, pour ne pas retarder les autres.
+    similar_ensure_schema();
+    $staleSql = fn(string $scope, int $n): string =>
         "SELECT tmdb_id FROM movies
-         WHERE providers_updated_at IS NULL
-            OR providers_updated_at < DATE_SUB(NOW(), INTERVAL 3 DAY)
+         WHERE (providers_updated_at IS NULL
+            OR providers_updated_at < DATE_SUB(NOW(), INTERVAL 3 DAY))
+           AND NOT " . MOVIE_LIGHT_SQL . " AND {$scope}
          ORDER BY providers_updated_at IS NOT NULL ASC, providers_updated_at ASC
-         LIMIT 50",
-        []
+         LIMIT {$n}";
+    $autoMovies  = db_fetch_all($staleSql('auto_imported_at IS NOT NULL AND COALESCE(total_votes, 0) = 0', 15));
+    $staleMovies = array_merge(
+        db_fetch_all($staleSql('(auto_imported_at IS NULL OR total_votes > 0)', 50 - count($autoMovies))),
+        $autoMovies
     );
 
     $refreshed = 0;
@@ -748,6 +757,23 @@ try {
     if (function_exists('db_is_in_transaction') && db_is_in_transaction()) db_rollback();
     $report['errors'][] = "Tâche 12 : " . $e->getMessage();
     echo "[ERREUR] Tâche 12 : " . $e->getMessage() . "\n\n";
+}
+
+
+// ── TÂCHE 13 : Import des films similaires (TMDB, notés par l'Oracle) ─────────
+// Réglages (quota par jour, par passage, plafond) : config/features.php
+echo "-> Lancement Tâche 13 : Films similaires TMDB...\n";
+flush();
+try {
+    if (!defined('TMDB_API_KEY') || empty(TMDB_API_KEY)) throw new Exception("Clé TMDB_API_KEY manquante.");
+    $sim = similar_import_batch(SIMILAR_IMPORT_PER_RUN, SIMILAR_IMPORT_PER_DAY, SIMILAR_IMPORT_MAX_MOVIES,
+        $isServerCron ? 60 : 15);   // lancé depuis l'admin : court, Cloudflare coupe une page à 100 s
+    $report['tasks']['similar_films_added'] = $sim['rated'];
+    echo "[OK] Films similaires : {$sim['rated']} notés par l'Oracle, {$sim['added']} trouvés, {$sim['pending']} en attente ({$sim['stop']}).\n\n";
+} catch (Exception $e) {
+    $report['errors'][] = "Tâche 13 : " . $e->getMessage();
+    $report['tasks']['similar_films_added'] = 0;
+    echo "[ERREUR] Tâche 13 : " . $e->getMessage() . "\n\n";
 }
 
 

@@ -25,7 +25,7 @@ function _tmdb_cache(string $key, callable $fn, int $ttl = 86400): ?array {
 function fetch_tmdb_movie(int $tmdbId): ?array {
     $url = "https://api.themoviedb.org/3/movie/{$tmdbId}"
          . "?api_key=" . TMDB_API_KEY
-         . "&language=fr-FR&append_to_response=credits";
+         . "&language=fr-FR&append_to_response=credits,watch/providers";
 
     $response = @file_get_contents($url);
     if (!$response) return null;
@@ -62,6 +62,8 @@ function fetch_tmdb_movie(int $tmdbId): ?array {
         'vote_average' => isset($data['vote_average']) ? (float)$data['vote_average'] : null,
         'vote_count'   => isset($data['vote_count'])   ? (int)$data['vote_count']     : 0,
         'release_date' => !empty($data['release_date']) ? (string)$data['release_date'] : null,
+        // Plateformes FR (null = non renvoyées par TMDB)
+        'providers'    => isset($data['watch/providers']) ? ($data['watch/providers']['results']['FR'] ?? []) : null,
         // Saga / franchise TMDB (null = film isolé)
         'collection'   => !empty($data['belongs_to_collection']['id'])
                             ? ['id' => (int)$data['belongs_to_collection']['id'],
@@ -331,13 +333,14 @@ function fetch_tmdb_series_watch_providers(int $seriesId): array {
  * @return array
  */
 function search_tmdb_multi(string $query): array {
+    return _tmdb_cache('search_' . md5(mb_strtolower(trim($query))), function () use ($query) {
     $url = "https://api.themoviedb.org/3/search/multi"
          . "?api_key=" . TMDB_API_KEY
          . "&query=" . urlencode($query)
          . "&language=fr-FR";
 
-    $response = @file_get_contents($url);
-    if (!$response) return [];
+    $response = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 4]]));
+    if (!$response) return null; // échec réseau : pas mis en cache
 
     $data = json_decode($response, true);
     $results = [];
@@ -371,6 +374,7 @@ function search_tmdb_multi(string $query): array {
     }
 
     return $results;
+    }, 3600) ?? []; // 1h
 }
 
 /**

@@ -57,6 +57,29 @@ function saga_store(int $tmdbId, ?array $collection): void {
 }
 
 /**
+ * Ajoute à la BDD les films d'une saga qui n'y sont pas encore (1 seule requête, aucun appel TMDB).
+ * Fiche légère : synopsis reste NULL. Le cron (similar_complete_batch) ou la première visite
+ * la complétera via get_movie_smart() : détails, casting, plateformes et note de l'Oracle.
+ */
+function saga_import_missing(array $collection, array $knownIds): void {
+    $values = [];
+    foreach ($collection['parts'] as $p) {
+        if (in_array($p['id'], $knownIds, true) || $p['title'] === '') continue;
+        array_push($values, $p['id'], $p['title'], $p['poster'], $p['year'], (int)$collection['id'], $collection['name'] ?: null);
+    }
+    if (!$values) return;
+    try {
+        $rows = implode(', ', array_fill(0, intdiv(count($values), 6), '(?, ?, ?, ?, ?, ?, NOW())'));
+        db_execute(
+            "INSERT IGNORE INTO movies (tmdb_id, title, poster, year, collection_id, collection_name, created_at) VALUES {$rows}",
+            $values
+        );
+    } catch (Throwable $e) {
+        error_log('saga_import_missing : ' . $e->getMessage());
+    }
+}
+
+/**
  * Saga d'un film : tous les AUTRES films de la collection TMDB, dans l'ordre chronologique.
  * Fonctionne même si les autres films ne sont pas encore en base (ils y entreront au clic).
  *
@@ -123,6 +146,8 @@ function get_movie_saga(int $tmdbId): ?array {
         );
     }
 
+    saga_import_missing($collection, array_keys($local));
+
     // Tous les films de la saga, par date de sortie, y compris celui qu'on regarde
     $out = [];
     foreach ($parts as $p) {
@@ -143,6 +168,162 @@ function get_movie_saga(int $tmdbId): ?array {
         'total'    => count($parts),
         'parts'    => $out,
     ];
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// IMPORT DES FILMS SIMILAIRES (cron)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Condition SQL d'une fiche « légère » : ajoutée automatiquement (saga, similaires), en attente de ses détails
+ * et de l'Oracle.
+ */
+const MOVIE_LIGHT_SQL = '(synopsis IS NULL AND COALESCE(total_votes, 0) = 0)';
+
+/**
+ * Garantit les colonnes de l'import :
+ *   similar_fetched_at  similaires demandés à TMDB (NULL = pas encore)
+ *   auto_imported_at    fiche complétée et notée par le cron, pas par une visite (NULL = vraie fiche)
+ */
+function similar_ensure_schema(): void {
+    static $done = false;
+    if ($done) return;
+    $have = array_column(db_fetch_all(
+        "SELECT COLUMN_NAME FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'movies' AND COLUMN_NAME IN ('similar_fetched_at', 'auto_imported_at')"
+    ), 'COLUMN_NAME');
+    foreach (['similar_fetched_at', 'auto_imported_at'] as $col) {
+        if (!in_array($col, $have, true)) db_execute("ALTER TABLE movies ADD COLUMN {$col} DATETIME NULL DEFAULT NULL");
+    }
+    $done = true;
+}
+
+/** Requête TMDB des films recommandés. ['status' => int, 'results' => array] */
+function similar_fetch_tmdb(int $tmdbId): array {
+    $ch = curl_init("https://api.themoviedb.org/3/movie/{$tmdbId}/recommendations?api_key=" . TMDB_API_KEY . '&language=fr-FR');
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT        => 5,
+        CURLOPT_USERAGENT      => 'AdnMovie-App/2.0',
+    ]);
+    $body   = curl_exec($ch);
+    $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $data   = is_string($body) ? json_decode($body, true) : null;
+    if ($status === 200 && !is_array($data)) $status = 0;
+    return ['status' => $status, 'results' => $data['results'] ?? []];
+}
+
+/** Nombre de fiches légères en attente de leurs détails et de l'Oracle. */
+function similar_pending(): int {
+    return (int)db_fetch_one('SELECT COUNT(*) AS n FROM movies WHERE ' . MOVIE_LIGHT_SQL)['n'];
+}
+
+/**
+ * Un passage du cron : cherche des films similaires jusqu'à avoir de quoi remplir le lot, puis complète
+ * et fait noter le lot par l'Oracle. Récursif d'un passage à l'autre : les films importés seront explorés
+ * à leur tour, après les vraies fiches, les plus connus d'abord.
+ * S'arrête au quota du jour, au bout de $maxSeconds, ou dès que TMDB répond mal (429, panne).
+ *
+ * @param callable|null $fetch    similaires d'un film (remplaçable pour les tests)
+ * @param callable|null $complete détails + Oracle d'un film (idem)
+ * @return array ['explored' => int, 'added' => int, 'rated' => int, 'pending' => int, 'stop' => string]
+ */
+function similar_import_batch(int $perRun, int $perDay, int $maxMovies, int $maxSeconds, ?callable $fetch = null, ?callable $complete = null): array {
+    $out = ['explored' => 0, 'added' => 0, 'rated' => 0, 'pending' => 0, 'stop' => 'lot terminé'];
+    if ($perRun <= 0 || $perDay <= 0) return ['stop' => 'désactivé'] + $out;
+    similar_ensure_schema();
+    $deadline = microtime(true) + $maxSeconds;
+
+    $today = (int)db_fetch_one('SELECT COUNT(*) AS n FROM movies WHERE auto_imported_at >= CURDATE()')['n'];
+    $limit = min($perRun, $perDay - $today);
+    if ($limit <= 0) return ['stop' => 'quota du jour atteint', 'pending' => similar_pending()] + $out;
+
+    // On ne cherche que ce qu'on pourra noter : la file d'attente ne grossit pas indéfiniment
+    $missing = $limit - similar_pending();
+    if ($missing > 0) $out = similar_explore($missing, $maxMovies, $deadline, $fetch ?? 'similar_fetch_tmdb') + $out;
+    if (!str_starts_with($out['stop'], 'TMDB')) {
+        $done = similar_complete_batch($limit, $deadline, $complete ?? fn(int $id) => get_movie_smart($id, false), $fetch ?? 'similar_fetch_tmdb');
+        $out['rated'] = $done['rated'];
+        if ($done['stop'] !== '') $out['stop'] = $done['stop'];
+    }
+    $out['pending'] = similar_pending();
+    return $out;
+}
+
+/** Ajoute en fiches légères les similaires de films pas encore explorés, jusqu'à $wanted nouveaux films. */
+function similar_explore(int $wanted, int $maxMovies, float $deadline, callable $fetch): array {
+    $out   = ['explored' => 0, 'added' => 0, 'stop' => 'lot terminé'];
+    $count = (int)db_fetch_one('SELECT COUNT(*) AS n FROM movies')['n'];
+
+    $hasAudience = sim_has_audience_columns();
+    $fame  = $hasAudience ? 'COALESCE(tmdb_vote_count, 0) DESC,' : '';
+    $queue = db_fetch_all(
+        "SELECT tmdb_id FROM movies WHERE similar_fetched_at IS NULL AND tmdb_id > 0
+         ORDER BY (auto_imported_at IS NOT NULL OR synopsis IS NULL) ASC, total_votes DESC, {$fame} tmdb_id ASC LIMIT 50"
+    );
+    $cols = 'tmdb_id, title, poster, year, created_at' . ($hasAudience ? ', tmdb_vote_average, tmdb_vote_count, release_date' : '');
+    $row  = '(?, ?, ?, ?, NOW()' . ($hasAudience ? ', ?, ?, ?' : '') . ')';
+
+    foreach ($queue as $q) {
+        if ($out['added'] >= $wanted)        break;
+        if ($count >= $maxMovies)            { $out['stop'] = 'plafond de films atteint'; break; }
+        if (microtime(true) >= $deadline)    { $out['stop'] = 'temps écoulé'; break; }
+
+        $id  = (int)$q['tmdb_id'];
+        $res = $fetch($id);
+        // Film disparu de TMDB (404) : marqué comme exploré. Autre échec : on s'arrête, il sera retenté.
+        if ($res['status'] !== 200 && $res['status'] !== 404) { $out['stop'] = "TMDB HTTP {$res['status']}"; break; }
+
+        $values = []; $n = 0;
+        foreach ($res['results'] as $r) {
+            // Sans affiche, pour adultes ou quasi inconnu (< 50 votes TMDB) : la place est comptée, on laisse
+            if (empty($r['id']) || empty($r['title']) || empty($r['poster_path']) || !empty($r['adult'])) continue;
+            if ((int)($r['vote_count'] ?? 0) < 50) continue;
+            if ($count + $n >= $maxMovies) break;
+            $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($r['release_date'] ?? '')) ? $r['release_date'] : null;
+            array_push($values, (int)$r['id'], mb_substr($r['title'], 0, 255), 'https://image.tmdb.org/t/p/w500' . $r['poster_path'],
+                       $date ? (int)substr($date, 0, 4) : null);
+            if ($hasAudience) array_push($values, (float)($r['vote_average'] ?? 0), (int)$r['vote_count'], $date);
+            $n++;
+        }
+        if ($n) {
+            $added = db_execute("INSERT IGNORE INTO movies ({$cols}) VALUES " . implode(', ', array_fill(0, $n, $row)), $values);
+            $out['added'] += $added;
+            $count        += $added;
+        }
+        db_execute('UPDATE movies SET similar_fetched_at = NOW() WHERE tmdb_id = ?', [$id]);
+        $out['explored']++;
+        usleep(100_000);
+    }
+    return $out;
+}
+
+/** Complète des fiches légères (détails, plateformes, saga) et les fait noter par l'Oracle, les plus connues d'abord. */
+function similar_complete_batch(int $limit, float $deadline, callable $complete, callable $fetch): array {
+    $fame = sim_has_audience_columns() ? 'COALESCE(tmdb_vote_count, 0) DESC,' : '';
+    $ids  = array_column(db_fetch_all(
+        'SELECT tmdb_id FROM movies WHERE ' . MOVIE_LIGHT_SQL . " AND tmdb_id > 0 ORDER BY {$fame} tmdb_id ASC LIMIT {$limit}"
+    ), 'tmdb_id');
+
+    $rated = 0;
+    foreach ($ids as $id) {
+        if (microtime(true) >= $deadline) return ['rated' => $rated, 'stop' => 'temps écoulé'];
+        $id = (int)$id;
+        $complete($id);
+
+        $row = db_fetch_one('SELECT synopsis FROM movies WHERE tmdb_id = ?', [$id]);
+        if ($row && $row['synopsis'] === null) {
+            // Détails non reçus : film disparu de TMDB → sorti de la file ; sinon panne → on s'arrête
+            $status = $fetch($id)['status'];
+            if ($status !== 404) return ['rated' => $rated, 'stop' => "TMDB : détails du film {$id} non reçus"];
+            db_execute("UPDATE movies SET synopsis = '', similar_fetched_at = NOW() WHERE tmdb_id = ?", [$id]);
+            continue;
+        }
+        db_execute('UPDATE movies SET auto_imported_at = NOW() WHERE tmdb_id = ?', [$id]);
+        if (db_fetch_one("SELECT 1 FROM ratings WHERE movie_id = ? AND user_id = 'IA-ORACLE-001'", [$id])) $rated++;
+        usleep(100_000);
+    }
+    return ['rated' => $rated, 'stop' => ''];
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

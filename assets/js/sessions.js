@@ -307,9 +307,10 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 // Appel à l'API qui renvoie du JSON
                 const response = await fetch(`api/api_search.php?q=${encodeURIComponent(query)}`);
-                const results = await response.json();
+                // Une séance ne propose que des films : l'id d'une série désignerait un autre film
+                const results = (await response.json()).filter(m => m.content_type !== 'tv');
 
-                if (results && results.length > 0) {
+                if (results.length > 0) {
                     resultsOverlay.innerHTML = results.map(m => {
                         // Compatibilité avec différentes structures retournées par search_movies_hybrid()
                         const id       = m.tmdb_id || m.id || '';

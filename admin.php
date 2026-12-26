@@ -455,6 +455,13 @@ $userActivity = array_column($activityRows, 'cnt', 'user_id');
                             </div>
 
                             <div class="cron-task-row">
+                                <span class="cron-task-label">🎬 Films similaires ajoutés</span>
+                                <span class="cron-task-value <?= $cls($tasks['similar_films_added'] ?? null) ?>">
+                                    <?= $val($tasks['similar_films_added'] ?? null) ?>
+                                </span>
+                            </div>
+
+                            <div class="cron-task-row">
                                 <span class="cron-task-label">🔔 Notifs purgées</span>
                                 <span class="cron-task-value <?= $cls($tasks['notifications_purged'] ?? null) ?>">
                                     <?= $val($tasks['notifications_purged'] ?? null) ?>

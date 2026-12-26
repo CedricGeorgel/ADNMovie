@@ -22,6 +22,14 @@ const FEATURE_CHAT = false;
 // Messages privés entre membres (bulle de messages, page « Messages »).
 const FEATURE_DM = false;
 
+// Import automatique des films similaires (TMDB) par le cron, notés par l'Oracle.
+// 1 film importé ≈ 3 requêtes TMDB. Un quota à 0 éteint l'import.
+const SIMILAR_IMPORT_PER_DAY    = 1000;  // films notés par jour, tous passages du cron confondus
+const SIMILAR_IMPORT_PER_RUN    = 60;    // films notés par passage du cron
+// Plafond de la table movies : les recommandations chargent tous les films notés en mémoire.
+// Ne pas l'augmenter sans vérifier le memory_limit PHP de l'hébergement.
+const SIMILAR_IMPORT_MAX_MOVIES = 8000;
+
 /**
  * Indique si une fonctionnalité est active : 'comments' | 'content_comments' | 'chat' | 'dm'.
  * Une clé inconnue est considérée comme désactivée (comportement sûr).
