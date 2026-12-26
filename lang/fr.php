@@ -192,8 +192,23 @@ return [
     'recherche' => [
         'serie' => 'SÉRIE', // assets/js/search.js:17
         'affiner_recherche' => 'Affiner la recherche', // assets/js/search.js:47
-        'matrix_1999' => 'Matrix a:1999', // assets/js/search.js:48
-        'titre_met_avant_mots_cles_combinent' => 'Le titre se met avant les mots-clés, qui se combinent entre eux.', // assets/js/search.js:51
+        // Lettres des filtres : à déclarer aussi dans SEARCH_FILTERS (functions/utils.php)
+        'filtre_serie' => 's:',
+        'filtre_serie_nom' => 'série',
+        'filtre_serie_exemple' => 's:Harry Potter',
+        'filtre_film' => 'f:',
+        'filtre_film_nom' => 'film',
+        'filtre_film_exemple' => 'f:Dune a:2021',
+        'filtre_annee' => 'a:',
+        'filtre_annee_nom' => 'année',
+        'filtre_annee_exemple' => 'Matrix a:1999',
+        'filtre_realisateur' => 'r:',
+        'filtre_realisateur_nom' => 'réalisateur',
+        'filtre_realisateur_exemple' => 'r:Nolan',
+        'filtre_acteur' => 'c:',
+        'filtre_acteur_nom' => 'acteur',
+        'filtre_acteur_exemple' => 'c:Brad Pitt a:2019',
+        'titre_met_avant_mots_cles_combinent' => 'Le titre se met avant les filtres, ou juste après s: et f:. Les filtres se combinent entre eux.', // assets/js/search.js:51
         'film_serie' => 'Film ou série…', // assets/js/search.js:56
         'rechercher' => 'Rechercher…', // assets/js/search.js:56
         'recherche' => 'Recherche…', // assets/js/search.js:84

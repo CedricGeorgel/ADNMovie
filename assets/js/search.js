@@ -45,9 +45,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const HELP_HTML = `<div class="header-search-help">
         <div class="header-search-help-title">${__('recherche.affiner_recherche')}</div>
-        <div><code>a:</code> année <span>${__('recherche.matrix_1999')}</span></div>
-        <div><code>r:</code> réalisateur <span>r:Nolan</span></div>
-        <div><code>c:</code> acteur <span>c:Brad Pitt a:2019</span></div>
+        ${['serie', 'film', 'annee', 'realisateur', 'acteur'].map(f =>
+            `<div><code>${__(`recherche.filtre_${f}`)}</code> ${__(`recherche.filtre_${f}_nom`)} <span>${__(`recherche.filtre_${f}_exemple`)}</span></div>`).join('')}
         <div class="header-search-help-note">${__('recherche.titre_met_avant_mots_cles_combinent')}</div>
     </div>`;
     const showHelp = () => show(HELP_HTML);
@@ -74,6 +73,8 @@ document.addEventListener('DOMContentLoaded', () => {
     input.addEventListener('input', () => {
         const query = input.value.trim();
         clearTimeout(timer);
+        // Filtre seul, pas encore de valeur : on garde l'aide sous les yeux
+        if (/^[a-z]:$/i.test(query)) { controller?.abort(); lastQuery = ''; showHelp(); return; }
         if (query.length < 2) { lastQuery = ''; if (query.length === 0) showHelp(); else close(); return; }
 
         timer = setTimeout(async () => {

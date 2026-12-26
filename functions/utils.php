@@ -233,74 +233,105 @@ function upsert_series_metadata(int $tmdbId, array $tmdbData): void
 }
 
 /**
+ * Filtres de recherche. Toutes les lettres marchent dans les deux langues (aucune ne se contredit) ;
+ * l'aide affichée (assets/js/search.js, textes dans lang/) ne montre que celles de la langue du visiteur.
+ */
+const SEARCH_FILTERS = [
+    's' => 'tv',                              // série / series
+    'f' => 'movie',    'm' => 'movie',        // film / movie
+    'a' => 'year',     'y' => 'year',         // année / year
+    'r' => 'director', 'd' => 'director',     // réalisateur / director
+    'c' => 'cast',                            // casting / cast
+];
+
+/**
  * Recherche hybride : BDD en premier (films + séries), TMDB en complément.
  */
 function search_movies_hybrid(string $q, int $minLocal = 3): array {
     $q = trim($q);
     if ($q === '') return [];
 
-    // Mode structuré si la requête contient au moins un préfixe a:, r:, c:
-    if (preg_match('/\b[arc]:/i', $q)) {
+    // Mode structuré si la requête contient au moins un filtre (s:, a:, r:…)
+    if (preg_match('/(?<!\S)[' . implode('', array_keys(SEARCH_FILTERS)) . ']:/iu', $q)) {
         return _search_structured($q);
     }
     return _search_natural($q, $minLocal);
 }
 
 /**
- * Recherche structurée avec préfixes :
- *   a:2016        → année
- *   r:Ducournau   → réalisateur
- *   c:Brad Pitt   → acteur (cast)
- * Le texte sans préfixe = titre.
+ * Recherche structurée avec filtres (voir SEARCH_FILTERS), combinables :
+ *   s:Harry Potter    → séries seulement        f:Dune (ou m:)  → films seulement
+ *   a:2016 (ou y:)    → année                   r:Ducournau (ou d:) → réalisateur, créateur
+ *   c:Brad Pitt       → acteur
+ * Le texte sans filtre = titre ; celui qui suit s: ou f: aussi.
  */
 function _search_structured(string $q): array {
-    $year = null; $director = null; $cast = null;
+    $type = $year = $director = $cast = null;
+    $titleParts = [];
 
-    // Extraire chaque préfixe et sa valeur (jusqu'au préfixe suivant ou fin de chaîne)
-    preg_match_all('/\b(a|r|c):(.+?)(?=\s+(?:a|r|c):|$)/i', $q, $matches, PREG_SET_ORDER);
-    foreach ($matches as $m) {
-        $val = trim($m[2]);
-        $q   = str_replace($m[0], '', $q);
-        switch (strtolower($m[1])) {
-            case 'a': $year     = (int)$val; break;
-            case 'r': $director = $val;       break;
-            case 'c': $cast     = $val;       break;
-        }
-    }
-    $title = trim($q);
+    // Chaque filtre et sa valeur (jusqu'au filtre suivant ou la fin)
+    $letters = implode('', array_keys(SEARCH_FILTERS));
+    $rest = preg_replace_callback("/(?<!\\S)([{$letters}]):(.*?)(?=\\s+[{$letters}]:|$)/iu",
+        function ($m) use (&$type, &$year, &$director, &$cast, &$titleParts) {
+            $val = trim($m[2]);
+            switch ($f = SEARCH_FILTERS[strtolower($m[1])]) {
+                case 'tv':
+                case 'movie':    $type = $f; $titleParts[] = $val; break;
+                case 'year':     $year     = (int)$val ?: null; break;
+                case 'director': $director = $val !== '' ? $val : null; break;
+                case 'cast':     $cast     = $val !== '' ? $val : null; break;
+            }
+            return '';
+        }, $q);
+    $title = trim(preg_replace('/\s+/u', ' ', $rest . ' ' . implode(' ', $titleParts)));
 
-    // ── Films ────────────────────────────────────────────────────────────────
-    $where = []; $params = [];
-    if ($title !== '')   { $where[] = 'LOWER(title) LIKE ?';       $params[] = '%' . mb_strtolower($title) . '%'; }
-    if ($year)           { $where[] = 'year = ?';                   $params[] = $year; }
-    if ($director)       { $where[] = 'LOWER(director) LIKE ?';     $params[] = '%' . mb_strtolower($director) . '%'; }
-    if ($cast)           { $where[] = 'LOWER(cast_data) LIKE ?';    $params[] = '%' . mb_strtolower($cast) . '%'; }
-    if (empty($where)) return [];
-
-    $movies = db_fetch_all(
-        "SELECT tmdb_id AS id, title, poster, year, director
-         FROM movies WHERE " . implode(' AND ', $where) . " ORDER BY total_votes DESC LIMIT 10",
-        $params
-    ) ?: [];
-    foreach ($movies as &$m) { $m['source'] = 'local'; $m['content_type'] = 'movie'; }
-    unset($m);
-
-    // ── Séries (titre + année seulement, pas de cast/director en BDD) ────────
-    $sWhere = []; $sParams = [];
-    if ($title !== '') { $sWhere[] = 'LOWER(title) LIKE ?'; $sParams[] = '%' . mb_strtolower($title) . '%'; }
-    if ($year)         { $sWhere[] = 'year = ?';            $sParams[] = $year; }
-    $series = [];
-    if (!empty($sWhere) && !$director && !$cast) {
-        $series = db_fetch_all(
-            "SELECT tmdb_id AS id, title, poster, year
-             FROM series WHERE " . implode(' AND ', $sWhere) . " ORDER BY total_votes DESC LIMIT 5",
-            $sParams
+    // Mêmes conditions pour les films et les séries, seule la colonne réalisateur / créateur change
+    $find = function (string $table, string $people, string $contentType, int $limit) use ($title, $year, $director, $cast): array {
+        $where = []; $params = [];
+        if ($title !== '')       { $where[] = 'LOWER(title) LIKE ?';     $params[] = '%' . mb_strtolower($title) . '%'; }
+        if ($year)               { $where[] = 'year = ?';                $params[] = $year; }
+        if ($director !== null)  { $where[] = "LOWER({$people}) LIKE ?"; $params[] = '%' . mb_strtolower($director) . '%'; }
+        if ($cast !== null)      { $where[] = 'LOWER(cast_data) LIKE ?'; $params[] = '%' . mb_strtolower($cast) . '%'; }
+        if (!$where) return [];
+        $rows = db_fetch_all(
+            "SELECT tmdb_id AS id, title, poster, year, {$people} AS director
+             FROM {$table} WHERE " . implode(' AND ', $where) . " ORDER BY total_votes DESC LIMIT {$limit}",
+            $params
         ) ?: [];
-        foreach ($series as &$s) { $s['source'] = 'local'; $s['content_type'] = 'tv'; }
-        unset($s);
+        foreach ($rows as &$r) { $r['source'] = 'local'; $r['content_type'] = $contentType; }
+        return $rows;
+    };
+    $local = array_merge(
+        $type !== 'tv'    ? $find('movies', 'director', 'movie', 10) : [],
+        $type !== 'movie' ? $find('series', 'creator', 'tv', $type === 'tv' ? 10 : 5) : []
+    );
+
+    // TMDB ne sait pas croiser un titre avec un réalisateur ou un acteur : complément sur titre et année seulement
+    if (mb_strlen($title) < 2 || $director !== null || $cast !== null) return $local;
+    $tmdb = array_filter(search_tmdb_multi($title, $type, $year), fn($t) => !$year || (int)$t['year'] === $year);
+    return _search_merge_tmdb($local, $tmdb, $title);
+}
+
+/**
+ * Ajoute les résultats TMDB aux résultats locaux, sans doublon, puis met en tête les titres identiques à la recherche.
+ */
+function _search_merge_tmdb(array $local, array $tmdb, string $wanted): array {
+    // Films et séries ont des numérotations TMDB séparées : on dédoublonne sur type + id
+    $seen = [];
+    foreach ($local as $l) $seen[$l['content_type'] . ':' . $l['id']] = true;
+    foreach ($tmdb as $t) {
+        $key = ($t['content_type'] ?? 'movie') . ':' . $t['id'];
+        if (isset($seen[$key])) continue;
+        $seen[$key] = true;
+        $local[] = ['id' => $t['id'], 'title' => $t['title'] ?? null, 'poster' => $t['poster'] ?? null,
+                    'year' => $t['year'] ?? null, 'source' => 'tmdb', 'content_type' => $t['content_type'] ?? 'movie'];
     }
 
-    return array_merge($movies, $series);
+    // Tri stable : hors titre identique, l'ordre BDD puis TMDB est conservé
+    $wanted = mb_strtolower($wanted);
+    $exact  = fn(array $r): int => mb_strtolower(trim((string)($r['title'] ?? ''))) === $wanted ? 1 : 0;
+    usort($local, fn($a, $b) => $exact($b) <=> $exact($a));
+    return $local;
 }
 
 /**
@@ -366,29 +397,12 @@ function _search_natural(string $q, int $minLocal): array {
 
     $local = array_merge($movies, $series);
 
-    // Films et séries ont des numérotations TMDB séparées : on dédoublonne sur type + id
-    $seen = [];
-    foreach ($local as $l) $seen[$l['content_type'] . ':' . $l['id']] = true;
-
     // Complément TMDB dès 3 caractères, même si la BDD a déjà des résultats : sinon une nouveauté
     // reste introuvable quand ses homonymes sont déjà en base (série vs films Harry Potter).
     $tmdbQ = trim(trim($q) . ($year ? " {$year}" : ''));
-    if (count($local) < $minLocal || mb_strlen($tmdbQ) >= 3) {
-        foreach (search_tmdb_multi($tmdbQ) as $t) {
-            $key = ($t['content_type'] ?? 'movie') . ':' . $t['id'];
-            if (isset($seen[$key])) continue;
-            $seen[$key] = true;
-            $local[] = ['id' => $t['id'], 'title' => $t['title'] ?? null, 'poster' => $t['poster'] ?? null,
-                        'year' => $t['year'] ?? null, 'source' => 'tmdb', 'content_type' => $t['content_type'] ?? 'movie'];
-        }
-    }
+    $tmdb  = (count($local) < $minLocal || mb_strlen($tmdbQ) >= 3) ? search_tmdb_multi($tmdbQ) : [];
 
-    // Titre identique à la recherche → en tête (tri stable : l'ordre BDD puis TMDB est conservé sinon)
-    $wanted = mb_strtolower($tmdbQ);
-    $exact  = fn(array $r): int => mb_strtolower(trim((string)($r['title'] ?? ''))) === $wanted ? 1 : 0;
-    usort($local, fn($a, $b) => $exact($b) <=> $exact($a));
-
-    return $local;
+    return _search_merge_tmdb($local, $tmdb, $tmdbQ);
 }
 
 /**

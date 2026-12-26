@@ -329,14 +329,18 @@ function fetch_tmdb_series_watch_providers(int $seriesId): array {
  * Recherche multi-type (films + séries) sur TMDB.
  * Retourne un tableau de résultats normalisés (films et séries), ou [].
  *
- * @param string $query
+ * @param string      $query
+ * @param string|null $type 'movie' | 'tv' pour ne chercher que dans ce type
+ * @param int|null    $year année de sortie (transmise à TMDB seulement si $type est donné)
  * @return array
  */
-function search_tmdb_multi(string $query): array {
-    return _tmdb_cache('search_' . md5(mb_strtolower(trim($query))), function () use ($query) {
-    $url = "https://api.themoviedb.org/3/search/multi"
+function search_tmdb_multi(string $query, ?string $type = null, ?int $year = null): array {
+    $yearParam = ($type && $year) ? ($type === 'tv' ? '&first_air_date_year=' : '&year=') . $year : '';
+    return _tmdb_cache('search_' . md5(mb_strtolower(trim($query)) . ($type ? "|{$type}{$yearParam}" : '')), function () use ($query, $type, $yearParam) {
+    $url = "https://api.themoviedb.org/3/search/" . ($type ?? 'multi')
          . "?api_key=" . TMDB_API_KEY
          . "&query=" . urlencode($query)
+         . $yearParam
          . "&language=fr-FR";
 
     $response = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 4]]));
@@ -346,7 +350,7 @@ function search_tmdb_multi(string $query): array {
     $results = [];
 
     foreach ($data['results'] ?? [] as $item) {
-        $mediaType = $item['media_type'] ?? '';
+        $mediaType = $type ?? ($item['media_type'] ?? '');   // absent des recherches par type
 
         if ($mediaType === 'movie') {
             $results[] = [
