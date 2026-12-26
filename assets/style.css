@@ -419,6 +419,13 @@ hr.section-divider { border: none; border-top: 1px solid var(--border); margin: 
 .h-section__label { font-weight: 800; font-size: 1.1em; color: var(--text-main); }
 .h-section__count { font-size: 0.8em; color: var(--text-dim); text-transform: uppercase; font-weight: 700; }
 
+.watch-empty {
+    margin: 0; padding: 28px 20px; text-align: center; font-size: 0.9rem; line-height: 1.6; color: var(--text-dim);
+    background: rgba(255,255,255,0.02); border: 1px dashed var(--border); border-radius: 15px;
+}
+.watch-empty[hidden] { display: none; }
+.watch-empty a { color: var(--pastel-blue); font-weight: 700; white-space: nowrap; }
+
 .h-scroll {
     display: flex; gap: 20px; overflow-x: auto; padding-bottom: 15px;
     /* Marge pour le soulèvement des cartes au survol (overflow-x coupe aussi en vertical) */

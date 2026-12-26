@@ -191,7 +191,7 @@ $classics = db_fetch_all(
     <main class="main-untitled">
         <div id="default-library-view">
 
-            <?php if ($toWatch): ?>
+            <?php if ($userId): ?>
             <div class="h-section" style="margin-top:0;">
                 <div class="h-section__header">
                     <span class="h-section__label"><?= _h('decouvrir.a_regarder') ?></span>
@@ -199,6 +199,11 @@ $classics = db_fetch_all(
                     <a class="h-section__count" href="collection.php?filter=wishlist"><?= _h('commun.watchlist') ?></a>
                     <?php endif; ?>
                 </div>
+                <p class="watch-empty"<?= $toWatch ? ' hidden' : '' ?>>
+                    <?= _h('decouvrir.watchlist_vide') ?>
+                    <a href="recommendations.php"><?= _h('decouvrir.trouver_film') ?></a>
+                </p>
+                <?php if ($toWatch): ?>
                 <div class="h-scroll">
                     <?php foreach ($toWatch as $item):
                         if (isset($item['added_at'])) { // carte de la watchlist
@@ -290,6 +295,7 @@ $classics = db_fetch_all(
                     </div>
                     <?php endforeach; ?>
                 </div>
+                <?php endif; ?>
             </div>
             <hr class="section-divider">
             <?php endif; ?>

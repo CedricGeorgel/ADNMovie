@@ -382,6 +382,68 @@ function search_tmdb_multi(string $query, ?string $type = null, ?int $year = nul
 }
 
 /**
+ * Films et séries d'une personne sur TMDB, les plus connus d'abord (2 requêtes, mises en cache 24 h).
+ * TMDB cherche par nom : on retient la personne la plus connue dans ce métier (« Lynch » → David Lynch en réalisation).
+ *
+ * @param string $role 'cast' = joue dedans · 'director' = réalisateur d'un film, créateur ou réalisateur d'une série
+ * @return array même format que search_tmdb_multi()
+ */
+function search_tmdb_person(string $name, string $role): array {
+    $name = mb_strtolower(trim($name));
+    if (mb_strlen($name) < 3) return [];
+
+    return _tmdb_cache("person_{$role}_" . md5($name), function () use ($name, $role) {
+        $get = function (string $path, string $params = ''): ?array {
+            $res  = @file_get_contents("https://api.themoviedb.org/3/{$path}?api_key=" . TMDB_API_KEY . "&language=fr-FR{$params}",
+                                       false, stream_context_create(['http' => ['timeout' => 4]]));
+            $data = $res ? json_decode($res, true) : null;
+            return is_array($data) ? $data : null;   // null = échec réseau, pas mis en cache
+        };
+
+        $found = $get('search/person', '&query=' . urlencode($name));
+        if ($found === null) return null;
+        $people = $found['results'] ?? [];
+        if (!$people) return [];
+        $jobs   = $role === 'cast' ? ['Acting'] : ['Directing', 'Creator', 'Writing'];
+        $person = $people[0];
+        foreach ($jobs as $job) {
+            $match = array_filter($people, fn($p) => ($p['known_for_department'] ?? '') === $job);
+            if ($match) { $person = reset($match); break; }
+        }
+
+        $credits = $get('person/' . (int)$person['id'] . '/combined_credits');
+        if ($credits === null) return null;
+
+        $items = [];
+        foreach ($credits[$role === 'cast' ? 'cast' : 'crew'] ?? [] as $c) {
+            $tv = ($c['media_type'] ?? '') === 'tv';
+            if ($role === 'cast') {
+                // Invité d'une émission ou dans son propre rôle : pas un rôle
+                if (preg_match('/\b(self|himself|herself|themselves|lui-même|elle-même)\b/iu', (string)($c['character'] ?? ''))) continue;
+                if ($tv && array_intersect([10763, 10767], $c['genre_ids'] ?? [])) continue;   // journal, talk-show
+            } elseif (!in_array($c['job'] ?? '', $tv ? ['Creator', 'Director'] : ['Director'], true)) {
+                continue;
+            }
+            $title = (string)($c[$tv ? 'name' : 'title'] ?? '');
+            if (empty($c['id']) || $title === '') continue;
+            $date = (string)($c[$tv ? 'first_air_date' : 'release_date'] ?? '');
+            $type = $tv ? 'tv' : 'movie';
+            $items[$type . ':' . $c['id']] = [
+                'id'           => (int)$c['id'],
+                'title'        => $title,
+                'poster'       => !empty($c['poster_path']) ? 'https://image.tmdb.org/t/p/w500' . $c['poster_path'] : 'assets/no-poster.svg',
+                'year'         => $date !== '' ? (int)substr($date, 0, 4) : null,
+                'source'       => 'tmdb',
+                'content_type' => $type,
+                'votes'        => (int)($c['vote_count'] ?? 0),
+            ];
+        }
+        usort($items, fn($a, $b) => $b['votes'] <=> $a['votes']);
+        return $items;
+    }) ?? [];
+}
+
+/**
  * Mémorise l'audience TMDB d'un film ou d'une série : note moyenne, nombre de votes, date de sortie.
  * Sert au Séquenceur (qualité, notoriété, films pas encore sortis). Non bloquant : une erreur
  * (colonnes absentes avant la migration v8, etc.) est journalisée sans interrompre l'appelant.

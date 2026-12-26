@@ -10,9 +10,11 @@
         var done = function () {
             card.remove();
             if (section && !section.querySelector('.movie-card')) {
-                var hr = section.nextElementSibling;
-                if (hr && hr.classList.contains('section-divider')) hr.remove();
-                section.remove();
+                // Dernière carte retirée : le message « rien à regarder » prend la place
+                var list = section.querySelector('.h-scroll-wrapper') || section.querySelector('.h-scroll');
+                var empty = section.querySelector('.watch-empty');
+                if (list) list.remove();
+                if (empty) empty.hidden = false;
             }
         };
         if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return done();

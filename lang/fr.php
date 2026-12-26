@@ -274,6 +274,8 @@ return [
     'decouvrir' => [
         'titre_onglet_decouvrir' => 'Découvrir · ADN Movie', // home.php:154
         'a_regarder' => '▶ À regarder', // home.php
+        'watchlist_vide' => 'Rien à regarder pour le moment. Ajoutez des films et des séries à votre watchlist depuis leur fiche.', // home.php
+        'trouver_film' => 'Trouver un film →', // home.php
         'terminer_lecture_retirer' => 'Terminer cette lecture : la retirer de « À regarder »', // home.php
         'terminer_lecture' => 'Terminer cette lecture', // home.php:246
         'a_jour' => 'À jour ✓', // home.php:257

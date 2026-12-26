@@ -306,8 +306,21 @@ function _search_structured(string $q): array {
         $type !== 'movie' ? $find('series', 'creator', 'tv', $type === 'tv' ? 10 : 5) : []
     );
 
-    // TMDB ne sait pas croiser un titre avec un réalisateur ou un acteur : complément sur titre et année seulement
-    if (mb_strlen($title) < 2 || $director !== null || $cast !== null) return $local;
+    // Réalisateur et / ou acteur : filmographie TMDB, à laquelle on applique ensuite les autres filtres
+    if ($director !== null || $cast !== null) {
+        $key  = fn(array $t): string => $t['content_type'] . ':' . $t['id'];
+        $tmdb = search_tmdb_person($director ?? $cast, $director !== null ? 'director' : 'cast');
+        if ($director !== null && $cast !== null) {
+            $common = array_flip(array_map($key, search_tmdb_person($cast, 'cast')));
+            $tmdb   = array_filter($tmdb, fn($t) => isset($common[$key($t)]));
+        }
+        $tmdb = array_filter($tmdb, fn($t) => (!$type || $t['content_type'] === $type)
+            && (!$year || $t['year'] === $year)
+            && ($title === '' || mb_stripos($t['title'], $title) !== false));
+        return _search_merge_tmdb($local, array_slice($tmdb, 0, 20), $title);
+    }
+
+    if (mb_strlen($title) < 2) return $local;
     $tmdb = array_filter(search_tmdb_multi($title, $type, $year), fn($t) => !$year || (int)$t['year'] === $year);
     return _search_merge_tmdb($local, $tmdb, $title);
 }

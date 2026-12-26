@@ -240,6 +240,8 @@ return [
     'decouvrir' => [
         'titre_onglet_decouvrir' => 'Discover · ADN Movie',
         'a_regarder' => '▶ Up next',
+        'watchlist_vide' => 'Nothing to watch yet. Add films and series to your watchlist from their page.',
+        'trouver_film' => 'Find a film →',
         'terminer_lecture_retirer' => 'Finish this one: remove it from "Up next"',
         'terminer_lecture' => 'Finish this one',
         'a_jour' => 'Up to date ✓',
